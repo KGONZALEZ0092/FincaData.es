@@ -872,13 +872,19 @@
       ceeHtml().then((h) => { extra.cee = h; render(); });
     }
 
+    // Botón fijo para cerrar la ventana del informe. En la app instalada (móvil) la ventana no tiene barra del
+    // navegador y window.close() no siempre funciona: entonces se vuelve a la web.
+    function closeBtnHtml() {
+      const back = `${location.origin}${location.pathname}`.replace(/'/g, "");
+      return `<button type="button" aria-label="Cerrar" style="position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;z-index:2147483647;width:42px;height:42px;border-radius:50%;border:0;background:#0f172a;color:#fff;font:700 20px/42px Arial,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer" class="vv-close-x" onclick="(function(){try{window.close();}catch(e){}setTimeout(function(){if(!window.closed){if(window.opener){try{window.opener.focus();}catch(e){}}location.href='${back}';}},300);})()">✕</button><style>@media print{.vv-close-x{display:none!important}}</style>`;
+    }
     function printInWindow(win, html) {
       const bar = `<div class="print-bar"><span>Para guardarlo en PDF, elige «Guardar como PDF» en la ventana de imprimir.</span><button type="button" onclick="window.print()">🖨️ Imprimir o guardar en PDF</button></div>`;
       // Imprime cuando han cargado las imágenes (logo, fachada) o, como mucho, a los 5 s
       const auto = `<script>(function(){var done=false;function go(){if(done)return;done=true;setTimeout(function(){try{window.focus();window.print();}catch(e){}},300);}
         var p=[].slice.call(document.images).filter(function(i){return !i.complete;});var n=p.length;if(!n)return go();
         p.forEach(function(i){i.addEventListener("load",function(){if(--n<=0)go();});i.addEventListener("error",function(){if(--n<=0)go();});});setTimeout(go,5000);})();<\/script>`;
-      const doc = html.replace("<body>", `<body>${bar}`).replace("</body>", `${auto}</body>`);
+      const doc = html.replace(/<body([^>]*)>/, `<body$1>${bar}${closeBtnHtml()}`).replace("</body>", `${auto}</body>`);
       win.document.open();
       win.document.write(doc);
       win.document.close();
@@ -1341,7 +1347,7 @@
       const win = window.open("", "_blank");
       if (!win) { showToast("Permite las ventanas emergentes para ver la hoja"); return; }
       win.document.open();
-      win.document.write(hojaHtml(d).replace("<body>", `<body><div class="print-bar">Hoja de visita firmada<button type="button" onclick="window.print()">🖨️ Imprimir o guardar en PDF</button></div>`));
+      win.document.write(hojaHtml(d).replace("<body>", `<body>${closeBtnHtml()}<div class="print-bar">Hoja de visita firmada<button type="button" onclick="window.print()">🖨️ Imprimir o guardar en PDF</button></div>`));
       win.document.close();
     }
     function openVisitSheet(pre = {}, back) {
@@ -1497,7 +1503,7 @@
       const win = window.open("", "_blank");
       if (!win) { showToast("Permite las ventanas emergentes para ver el documento"); return; }
       win.document.open();
-      win.document.write(docHtml(d).replace("<body>", `<body><div class="print-bar">${esc((DOC_TYPES[d.type] || {}).title || "Documento")}<button type="button" onclick="window.print()">🖨️ Imprimir o guardar en PDF</button></div>`));
+      win.document.write(docHtml(d).replace("<body>", `<body>${closeBtnHtml()}<div class="print-bar">${esc((DOC_TYPES[d.type] || {}).title || "Documento")}<button type="button" onclick="window.print()">🖨️ Imprimir o guardar en PDF</button></div>`));
       win.document.close();
     }
     function chooseDocument(pre = {}, back) {
