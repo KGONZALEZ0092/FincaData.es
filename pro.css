@@ -544,3 +544,4 @@ img.img-fb { object-fit: contain !important; background: rgba(148,163,184,.12); 
 @media (max-width: 350px) {
   .lc-btns.lc-row > button { font-size: .64rem !important; padding: 6px 3px !important; }
 }
+.rb-levels { align-items: center; margin-bottom: 6px; } .rb-levels > span { font-size: .78rem; color: var(--tx-2, #94a3b8); }

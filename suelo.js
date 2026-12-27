@@ -204,5 +204,26 @@
     edifCache = { rc, ctx };
     edifRender(slot, ctx);
   }
-  window.VVSuelo = { run, kick, edif, neighbourFar };
+  // Datos para el informe PDF
+  function report() {
+    const V = VV(), int = V.fmtInt, eur = V.fmtEur, st = V.state || {};
+    const rc = String(st.rc || st.catastro?.rc || "").slice(0, 14);
+    const dec = (x) => x.toFixed(2).replace(".", ",");
+    const out = { suelo: [], edif: [] };
+    if (cache?.ctx && cache.key.startsWith(rc + "|")) {
+      const c = cache.ctx, { v, techo } = compute(c);
+      out.suelo.push(["Valor aproximado del suelo", v > 0 ? `≈ ${eur(r1k(v))} (${eur(r1k(v * 0.8))} – ${eur(r1k(v * 1.2))})` : "0 € (construir no sale rentable con estos valores)"]);
+      out.suelo.push(["Edificabilidad usada", `${dec(c.far)} m²/m² → ${int(Math.round(techo))} m² construibles`]);
+      if (c.off) out.suelo.push(["Precio oficial del suelo urbano", `${int(Math.round(c.off.v))} €/m² · ${c.off.label}`]);
+    }
+    if (edifCache?.rc === rc) {
+      const c = edifCache.ctx, own = planFar(rc), far = own || c.nb?.p75;
+      out.edif.push(["Construido ahora", `${int(Math.round(c.built))} m² en ${int(Math.round(c.land))} m² (${dec(c.built / c.land)} m²/m²)`]);
+      if (c.nb) out.edif.push(["Edificabilidad de la zona", `mediana ${dec(c.nb.med)} · máximo habitual ${dec(c.nb.p75)} m²/m² (${int(c.nb.n)} parcelas)`]);
+      if (own) out.edif.push(["Edificabilidad del planeamiento", `${dec(own)} m²/m² (indicada por el agente)`]);
+      if (far) { const sp = Math.round(far * c.land - c.built); out.edif.push(["Edificabilidad restante", sp > 20 ? `≈ ${int(sp)} m² más construibles` : "Agotada"]); }
+    }
+    return out;
+  }
+  window.VVSuelo = { run, kick, edif, neighbourFar, report };
 })();

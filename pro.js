@@ -312,6 +312,8 @@
       ["cee", "Certificado energético", true],
       ["afecciones", "Afecciones y terreno", false],
       ["urbanismo", "Urbanismo", false],
+      ["suelo", "Valor del suelo y edificabilidad", false],
+      ["ortofotos", "Fotos aéreas antiguas (1956 y actual)", false],
       ["entorno", "Servicios y distancias", true],
       ["gastos", "Gastos de compraventa", false],
       ["hipoteca", "Simulación de hipoteca", false],
@@ -320,6 +322,12 @@
       ["notas", "Notas del agente", true]
     ];
     const BASIC = ["ident", "catastro", "fachada", "valor", "comparables", "notas"];
+    // Niveles de detalle del informe según el cliente
+    const LEVELS = {
+      prop: { label: "Propietario", secs: ["ident", "catastro", "fachada", "valor", "comparables", "mercado", "evolucion", "docs", "notas"] },
+      comp: { label: "Comprador", secs: ["ident", "catastro", "fachada", "valor", "mercado", "cee", "afecciones", "entorno", "gastos", "hipoteca", "notas"] },
+      tec: { label: "Técnico / inversor", secs: ["ident", "catastro", "fachada", "valor", "comparables", "mercado", "evolucion", "cee", "afecciones", "urbanismo", "suelo", "ortofotos", "entorno", "rentabilidad", "notas"] }
+    };
     const DOCS = [
       ["nota", "Nota simple actualizada"],
       ["escritura", "Escritura de propiedad"],
@@ -446,6 +454,7 @@
       .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
       .fach { max-width: 100%; max-height: 240px; object-fit: contain; border-radius: 6px; }
       .doc-ok { color: #15803d; font-weight: 700; } .doc-no { color: #b45309; font-weight: 700; }
+      .orto figure { margin: 0; } .orto img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; background: #e5e7eb; } .orto figcaption { font-size: 8.5pt; color: #6b7280; margin-top: 2px; }
       .notes { white-space: pre-wrap; font-size: 9.5pt; }
       .foot { margin-top: 10px; font-size: 7.5pt; color: #6b7280; border-top: 1px solid #e5e7eb; padding-top: 6px; }
       .muted { color: #6b7280; }
@@ -540,6 +549,20 @@
         parts.push(rSec("Urbanismo", af?.urban?.length && sameSpot(af) ? af.urban.map(([k, val]) => rRow(k, val)).join("") : `<div class="muted">Sin datos de planeamiento integrados para esta ubicación.</div>`,
           "Fuente: Mapa Urbanístico de Catalunya. Confirmar con el planeamiento vigente."));
       }
+      if (S.suelo) {
+        const sl = window.VVSuelo?.report?.() || {};
+        const rows = [...(sl.suelo || []), ...(sl.edif || [])];
+        parts.push(rSec("Valor del suelo y edificabilidad", rows.length ? rows.map(([k, val]) => rRow(k, val)).join("") : `<div class="muted">Abre la ficha completa de la parcela para calcularlo.</div>`,
+          "Método residual simplificado y edificabilidad estimada con las parcelas edificadas de alrededor (Catastro). Orientativo: la edificabilidad real la fija el planeamiento."));
+      }
+      if (S.ortofotos) {
+        const lat = state.lat, lng = state.lng, dLat = 0.0018, dLng = 0.0018 / Math.cos((lat * Math.PI) / 180);
+        const bb = [lng - dLng, lat - dLat, lng + dLng, lat + dLat].map((x) => x.toFixed(6)).join(",");
+        const img = (layer, base = "https://www.ign.es/wms/pnoa-historico") => `${base}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=${layer}&STYLES=&SRS=EPSG:4326&BBOX=${bb}&WIDTH=600&HEIGHT=600&FORMAT=image/jpeg`;
+        parts.push(rSec("Fotos aéreas: antes y ahora", `<div class="two orto"><figure><img src="${img("AMS_1956-1957")}" alt="" /><figcaption>Vuelo americano, 1956-1957</figcaption></figure>
+          <figure><img src="${img("OI.OrthoimageCoverage", "https://www.ign.es/wms-inspire/pnoa-ma")}" alt="" /><figcaption>Ortofoto actual (PNOA)</figcaption></figure></div>`,
+          "Fuente: Instituto Geográfico Nacional (PNOA histórico y PNOA máxima actualidad). Unos 400 m alrededor de la parcela."));
+      }
       if (S.entorno) {
         const w = state.walk && Math.abs(state.walk.lat - state.lat) < 1e-6 ? state.walk : null;
         parts.push(rSec("Servicios y distancias", w ? `<div class="two">${w.cards.map(([k, val]) => rRow(k, val)).join("")}</div><div style="margin-top:4px;">${w.distances.map(([k, val]) => rRow(k, val)).join("")}</div>`
@@ -624,6 +647,7 @@
               </div>
               <div class="pro-card">
                 <h3>Qué incluir</h3>
+                <div class="rb-quick rb-levels"><span>Nivel:</span>${Object.entries(LEVELS).map(([k, l]) => `<button type="button" class="pro-btn sm ghost" data-quick="${k}">${esc(l.label)}</button>`).join("")}</div>
                 <div class="rb-quick"><button type="button" class="pro-btn sm ghost" data-quick="all">Todo</button><button type="button" class="pro-btn sm ghost" data-quick="basic">Lo básico</button><button type="button" class="pro-btn sm ghost" data-quick="none">Nada</button></div>
                 <div class="rb-sections">${secChecks}</div>
               </div>
@@ -740,7 +764,8 @@
       $("#rbBase", box).addEventListener("change", (e) => { rc.base = e.target.value; persist(); });
       $$("[data-quick]", box).forEach((b) => b.addEventListener("click", () => {
         const q = b.dataset.quick;
-        SECTIONS.forEach(([k]) => { rcfg.sections[k] = q === "all" ? true : q === "basic" ? BASIC.includes(k) : false; });
+        SECTIONS.forEach(([k]) => { rcfg.sections[k] = q === "all" ? true : q === "basic" ? BASIC.includes(k) : LEVELS[q] ? LEVELS[q].secs.includes(k) : false; });
+        $$("[data-quick]", box).forEach((x) => x.classList.toggle("ghost", x !== b));
         $$("[data-sec]", box).forEach((c) => { c.checked = rcfg.sections[c.dataset.sec]; });
         persist();
       }));
