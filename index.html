@@ -5925,6 +5925,21 @@
           year: /^\d{4}$/.test(year) ? year : "",
           floorsAbove,
           floorsBelow,
+          // Huella del edificio (m² en planta) a partir del contorno del Catastro
+          footprint: (() => {
+            let a = 0;
+            xmlAll(doc, "exterior").forEach((ex) => {
+              const n = (xmlFirst(ex, "posList")?.textContent || "").trim().split(/\s+/).map(Number);
+              const pts = [];
+              for (let i = 0; i + 1 < n.length; i += 2) pts.push([n[i], n[i + 1]]);
+              if (pts.length < 3) return;
+              const lat0 = pts[0][0], mLat = 111320, mLng = 111320 * Math.cos((lat0 * Math.PI) / 180);
+              let s2 = 0;
+              for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) s2 += pts[j][1] * mLng * pts[i][0] * mLat - pts[i][1] * mLng * pts[j][0] * mLat;
+              a += Math.abs(s2 / 2);
+            });
+            return a > 5 ? Math.round(a) : null;
+          })(),
           hasFachada: xmlAll(doc, "documentLink").some((el) => /FotoFachada/i.test(el.textContent))
         };
       }
@@ -9576,6 +9591,7 @@
   <script src="./ortofotos.js"></script>
   <script src="./suelo.js"></script>
   <script src="./seguimiento.js"></script>
+  <script src="./vistas.js"></script>
   <script src="./hoja.js"></script>
   <script src="./traducir.js"></script>
   <script src="./app.js"></script>

@@ -126,7 +126,7 @@
     "📏": "ruler", "📐": "ruler", "⚡": "bolt", "🧭": "compass", "🏥": "hospital", "⚠": "warn",
     "🖨": "printer", "🚗": "car", "★": "star", "⭐": "star", "📦": "box", "🛡": "shieldCheck",
     "🚌": "bus", "🎓": "school", "🏫": "school", "🛒": "cart", "🌳": "tree", "🌲": "tree", "🚆": "train", "🚉": "train",
-    "⏳": "hourglass", "🗺": "map", "☰": "list", "👤": "user", "🧑": "user", "🌓": "contrast", "☀": "sun", "🌙": "moon",
+    "🌊": "beach", "⛰": "tree", "⏳": "hourglass", "🗺": "map", "☰": "list", "👤": "user", "🧑": "user", "🌓": "contrast", "☀": "sun", "🌙": "moon",
     "🎥": "video", "✨": "sparkle", "🍽": "food", "💊": "pill", "🚦": "traffic", "🔒": "lock", "🔑": "key",
     "📂": "folder", "🕘": "clock", "⏱": "clock", "🆕": "tag", "🔖": "bookmark", "🛰": "satellite",
     "⛶": "fullscreen", "📷": "camera", "🖼": "image", "🏖": "beach", "🛣": "road", "✈": "plane",
