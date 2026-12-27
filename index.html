@@ -7807,6 +7807,7 @@
         }
         urban.innerHTML = uhtml;
         state.afecciones = summary;
+        window.VVSuelo?.edif?.();
       }
 
       // ---------- Herramientas: compartir, Street View, exportar parcela ----------
@@ -8370,6 +8371,7 @@
       function refreshValorAprox() {
         const slot = document.getElementById("mktValorSlot");
         if (slot) { slot.innerHTML = valorAproxHtml(); window.VVIcons?.apply?.(slot); }
+        window.VVSuelo?.edif?.();
       }
 
       async function loadMarket(lat, lng) {

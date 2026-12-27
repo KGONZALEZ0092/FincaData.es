@@ -145,5 +145,64 @@
     if (slot) { slot.dataset.run = "1"; run(slot); }
     if (tries > 0) kickT = setTimeout(() => kick(tries - 1), 150);
   }
-  window.VVSuelo = { run, kick };
+  // ---------- Edificabilidad restante de una parcela edificada ----------
+  // Lo que permite la zona (estimado con las parcelas vecinas o el dato del planeamiento que ponga el usuario)
+  // menos lo que ya hay construido según el Catastro.
+  const FAR_KEY = "viviendia_edif_plan";
+  const planFar = (rc) => { try { return JSON.parse(localStorage.getItem(FAR_KEY) || "{}")[rc] || null; } catch { return null; } };
+  const savePlanFar = (rc, v) => { try { const o = JSON.parse(localStorage.getItem(FAR_KEY) || "{}"); if (v) o[rc] = v; else delete o[rc]; localStorage.setItem(FAR_KEY, JSON.stringify(o)); } catch {} };
+  let edifSeq = 0, edifCache = null;
+  function builtOf(cat) {
+    const units = cat?.units || [];
+    const sum = units.reduce((a, u) => a + (u.sfc || 0), 0);
+    return cat?.building?.area || sum || 0;
+  }
+  function edifRender(slot, ctx) {
+    const V = VV(), esc = V.esc, int = V.fmtInt;
+    const dec = (x) => x.toFixed(2).replace(".", ",");
+    const own = planFar(ctx.rc);
+    const far = own || (ctx.nb ? ctx.nb.p75 : null);
+    const cur = ctx.built / ctx.land;
+    let out;
+    if (!far) out = `<span class="muted">No hay suficientes parcelas edificadas alrededor para estimarla. Escribe la edificabilidad del planeamiento.</span>`;
+    else {
+      const spare = Math.round(far * ctx.land - ctx.built);
+      out = spare > 20
+        ? `<strong>≈ ${esc(int(spare))} m² más construibles</strong> · ${esc(int(Math.round(far * ctx.land)))} m² permitidos − ${esc(int(Math.round(ctx.built)))} m² construidos`
+        : `<strong>Agotada</strong> · lo construido (${esc(int(Math.round(ctx.built)))} m²) ya alcanza ${own ? "la edificabilidad indicada" : "lo habitual en la zona"}`;
+    }
+    slot.innerHTML = `
+      <div class="afeccion-row"><span class="afeccion-label">Edificabilidad restante</span><span class="afeccion-val">${out}</span></div>
+      <div class="sl-box">
+        <div class="sl-hint">Construido ahora: ${esc(int(Math.round(ctx.built)))} m² en ${esc(int(Math.round(ctx.land)))} m² de parcela = <b>${esc(dec(cur))} m²/m²</b>.
+          ${ctx.nb ? `Parcelas edificadas de alrededor (${esc(int(ctx.nb.n))}): mediana ${esc(dec(ctx.nb.med))}, las más aprovechadas ${esc(dec(ctx.nb.p75))} m²/m².` : ""}
+          ${own ? "Se usa la edificabilidad del planeamiento que has indicado." : ctx.nb ? "Se toma como máximo lo que tienen las parcelas más aprovechadas de la zona." : ""}</div>
+        <label class="sl-row sl-cost"><span>Edificabilidad del planeamiento</span><span><input type="text" inputmode="decimal" id="edPlan" placeholder="${far ? esc(dec(far)) : "m²/m²"}" value="${own ? own : ""}"> m²/m²</span></label>
+        ${ctx.qual ? `<div class="sl-hint">Calificación urbanística: <b>${esc(ctx.qual)}</b>. Busca su edificabilidad en las normas del plan.</div>` : ""}
+      </div>
+      <div class="afeccion-row muted">Estimación orientativa: la edificabilidad real la fija el planeamiento del ayuntamiento (y puede haber alturas máximas, ocupación o retranqueos que la limiten).</div>`;
+    const inp = slot.querySelector("#edPlan");
+    inp.addEventListener("change", () => { const v = parseFloat(String(inp.value).replace(",", ".")); savePlanFar(ctx.rc, v > 0 && v <= 20 ? v : null); edifRender(slot, ctx); });
+  }
+  async function edif() {
+    const V = VV(), st = V.state || {}, cat = st.catastro;
+    const block = document.getElementById("urbanBlock");
+    if (!block || !cat) return;
+    let slot = document.getElementById("edifSlot");
+    const land = cat.parcel?.area, built = builtOf(cat);
+    if (!(land > 0) || !(built > 0) || cat.clase === "RU") { if (slot) slot.remove(); return; }
+    if (!slot) { slot = document.createElement("div"); slot.id = "edifSlot"; block.appendChild(slot); }
+    const rc = String(st.rc || cat.rc || "").slice(0, 14);
+    const lat = st.lat, lng = st.lng;
+    const qualOf = () => (st.afecciones?.urban || []).find((r) => r[0] === "Calificación")?.[1] || "";
+    if (edifCache?.rc === rc) { edifCache.ctx.qual = qualOf(); return edifRender(slot, edifCache.ctx); }
+    const my = ++edifSeq;
+    slot.innerHTML = `<div class="afeccion-row muted">Calculando la edificabilidad con lo construido alrededor…</div>`;
+    const nb = await neighbourFar(lat, lng, rc).catch(() => null);
+    if (my !== edifSeq || !slot.isConnected) return;
+    const ctx = { rc, land, built, nb, qual: qualOf() };
+    edifCache = { rc, ctx };
+    edifRender(slot, ctx);
+  }
+  window.VVSuelo = { run, kick, edif, neighbourFar };
 })();
