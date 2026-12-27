@@ -29,7 +29,7 @@ def num(s):
     try: return float(s) if s and s != "." else None
     except ValueError: return None
 
-MAX = 40 * 1024 * 1024  # las tablas provinciales ocupan pocos MB; la nacional, cientos: se descarta
+MAX = 120 * 1024 * 1024  # las tablas provinciales ocupan pocos MB; la nacional, cientos: se descarta
 
 def download(url, path):
     """Descarga en streaming y devuelve False si supera MAX (tabla nacional)."""
