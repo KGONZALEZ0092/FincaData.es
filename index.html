@@ -1226,7 +1226,7 @@
 
     .tramite-buttons-row {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 6px;
     }
 
@@ -3004,7 +3004,6 @@
         <div class="tramite-section">
           <div class="tramite-section-title">Documentos y trámites</div>
           <div class="tramite-buttons-row">
-          <button type="button" class="btn-tramite btn-cert" id="btnCertEnergetico"><span class="tram-ico">⚡</span><span class="tram-txt"><b>Certificado energético</b><small>Consultar registro</small></span></button>
           <button type="button" class="btn-tramite btn-pdf" id="btnInformePdf"><span class="tram-ico">📄</span><span class="tram-txt"><b>Informe PDF</b><small>Descargar ficha</small></span></button>
           <button type="button" class="btn-tramite btn-nota" id="btnNotaSimple"><span class="tram-ico">🏛️</span><span class="tram-txt"><b>Nota simple</b><small>Registro Propiedad</small></span></button>
           </div>
@@ -6780,7 +6779,8 @@
           if (ceeInlineKey !== rc) return;
           const date = (d) => (d ? new Date(d).toLocaleDateString("es-ES") : "—");
           if (!list.length) {
-            body.innerHTML = `<div><strong>No consta ningún certificado registrado</strong> para esta finca.</div><div class="cee-inl-meta">Si se vende o alquila, el propietario debe encargarlo a un técnico y registrarlo en el ICAEN.</div>`;
+            body.innerHTML = `<div><strong>No consta ningún certificado registrado</strong> para esta finca.</div><div class="cee-inl-meta">Si se vende o alquila, el propietario debe encargarlo a un técnico y registrarlo en el ICAEN.</div>${more("Ver detalle y fuente")}`;
+            bindMore();
             return;
           }
           if (list.length === 1) {
@@ -6790,7 +6790,7 @@
                 <div class="cee-inl-grade">${ceeBadge(r.qualificacio_d_emissions)}<div><b>Emisiones</b><small>${esc(fmtNum(r.emissions_de_co2))} kg CO₂/m²·año</small></div></div>
               </div>
               <div class="cee-inl-meta">${esc(ceeUnitLabel(r))} · registrado el ${esc(date(r.data_entrada))}${r.history.length ? ` · anteriores: ${r.history.map((h) => `${esc(h.qualificaci_de_consum_d || "—")} (${esc(new Date(h.data_entrada).getFullYear())})`).join(", ")}` : ""}</div>
-              ${more("Ver detalle")}`;
+              ${more("Ver detalle y fuente")}`;
           } else {
             const shown = list.slice(0, 5);
             body.innerHTML = `<div class="cee-inl-meta">${list.length} inmuebles de esta finca tienen certificado. Elige un piso en la lista de inmuebles para ver solo el suyo.</div>
@@ -6815,6 +6815,7 @@
         const lat = state.catastro?.parcel?.ref?.[0] ?? state.lat;
         const lng = state.catastro?.parcel?.ref?.[1] ?? state.lng;
         const ministry = `<a class="tram-link" href="https://www.miteco.gob.es/es/energia/eficiencia/certificacion-energetica.html" target="_blank" rel="noopener">Certificación energética (Ministerio) ↗</a>`;
+        const icaenData = `<a class="tram-link" href="https://analisi.transparenciacatalunya.cat/d/j6ii-t3w2" target="_blank" rel="noopener">Ver en el registro oficial (Generalitat · ICAEN) ↗</a>`;
         if (!inCatalonia(lat, lng)) {
           openTramiteModal(`${modalHead("⚡ Certificado de eficiencia energética", `Referencia ${esc(rc)}`)}
             <div class="tram-card">
@@ -6839,7 +6840,7 @@
           if (!list.length) {
             body.innerHTML = `<p><strong>No hay ningún certificado registrado</strong> para la referencia ${esc(rc.slice(0, 14))} en el registro de Cataluña.</p>
               <p>Si el inmueble se vende o alquila, el propietario debe encargarlo a un técnico y registrarlo en el ICAEN.</p>
-              <div class="tram-actions">${ministry}</div>`;
+              <div class="tram-actions">${icaenData}</div>`;
             return;
           }
           const unitLabel = ceeUnitLabel;
@@ -6857,10 +6858,12 @@
                   <div class="cee-date">Registrado el ${esc(date(r.data_entrada))}${r.history.length ? ` · ${r.history.length} certificado(s) anterior(es): ${r.history.map((h) => `${esc(h.qualificaci_de_consum_d || "—")} (${esc(new Date(h.data_entrada).getFullYear())})`).join(", ")}` : ""}</div>
                 </div>`).join("")}
             </div>
-            <p class="tram-note">El registro público no incluye el documento firmado: para obtener una copia, pídesela al propietario o al técnico certificador.</p>`;
+            <p class="tram-note">El registro público no incluye el documento firmado: para obtener una copia, pídesela al propietario o al técnico certificador. Busca la referencia <b>${esc(rc.slice(0, 14))}</b> en el registro para comprobar los datos en la fuente.</p>
+            <div class="tram-actions"><button type="button" class="tram-btn" id="btnCeeCopy2">📋 Copiar referencia</button>${icaenData}</div>`;
+          document.getElementById("btnCeeCopy2")?.addEventListener("click", (e) => copyText(rc.slice(0, 14), `RC copiada: ${rc.slice(0, 14)}`, e.currentTarget));
         } catch (err) {
           if (!document.getElementById("ceeBody")) return;
-          body.innerHTML = `<p>El registro de certificados no responde ahora mismo.</p><div class="tram-actions"><button type="button" class="tram-btn" id="btnCeeRetry">Reintentar</button>${ministry}</div>`;
+          body.innerHTML = `<p>El registro de certificados no responde ahora mismo.</p><div class="tram-actions"><button type="button" class="tram-btn" id="btnCeeRetry">Reintentar</button>${icaenData}</div>`;
           document.getElementById("btnCeeRetry")?.addEventListener("click", showCertificadoEnergetico);
         }
       }
@@ -7458,6 +7461,9 @@
 
       const AGE_BANDS = [[1900, "#7f1d1d", "Antes de 1900"], [1940, "#b91c1c", "1900–1939"], [1960, "#ea580c", "1940–1959"], [1980, "#f59e0b", "1960–1979"], [2000, "#84cc16", "1980–1999"], [2010, "#10b981", "2000–2009"], [9999, "#0ea5e9", "Desde 2010"]];
       const THEMATIC_LAYERS = [
+        { key: "precio", group: "Mercado", label: "Precio de la vivienda (€/m²)", note: "Valor tasado oficial (> 25.000 hab.) y estimación para el resto", color: "#f97316", make: () => new PriceLayer() },
+        { key: "alquiler", group: "Mercado", label: "Precio del alquiler (€/m²/mes)", note: "Índice del Ministerio por sección censal · visible al acercarte", color: "#0ea5e9", make: () => new RentLayer() },
+        { key: "rentab", group: "Mercado", label: "Rentabilidad del alquiler (%)", note: "Rentabilidad bruta: alquiler oficial frente a valor tasado · municipios > 25.000 hab.", color: "#16a34a", make: () => new YieldLayer() },
         { key: "inund_t10", group: "Riesgos", label: "Inundable fluvial · 10 años", note: "Alta probabilidad", color: "#1d4ed8", make: () => wmsOverlay(IDEE_INUNDACIONES, "NZ.Flood.FluvialT10", { attribution: "© MITECO SNCZI" }) },
         { key: "inund_t100", group: "Riesgos", label: "Inundable fluvial · 100 años", note: "Probabilidad media", color: "#3b82f6", make: () => wmsOverlay(IDEE_INUNDACIONES, "NZ.Flood.FluvialT100", { attribution: "© MITECO SNCZI" }) },
         { key: "inund_t500", group: "Riesgos", label: "Inundable fluvial · 500 años", note: "Baja probabilidad", color: "#93c5fd", make: () => wmsOverlay(IDEE_INUNDACIONES, "NZ.Flood.FluvialT500", { attribution: "© MITECO SNCZI" }) },
@@ -7466,9 +7472,6 @@
         { key: "ruido_road", group: "Ruido (mapa europeo, cobertura parcial)", label: "Ruido del tráfico (Lden)", note: "Carreteras y calles · Agencia Europea de Medio Ambiente", color: "#dc2626", make: () => new NoiseLayer("road", { pane: "thematicPane", maxZoom: 20, attribution: "Ruido © EEA" }) },
         { key: "ruido_rail", group: "Ruido (mapa europeo, cobertura parcial)", label: "Ruido del ferrocarril (Lden)", note: "Agencia Europea de Medio Ambiente", color: "#b91c1c", make: () => new NoiseLayer("rail", { pane: "thematicPane", maxZoom: 20, attribution: "Ruido © EEA" }) },
         { key: "ruido_air", group: "Ruido (mapa europeo, cobertura parcial)", label: "Ruido de aeropuertos (Lden)", note: "Agencia Europea de Medio Ambiente", color: "#7f1d1d", make: () => new NoiseLayer("air", { pane: "thematicPane", maxZoom: 20, attribution: "Ruido © EEA" }) },
-        { key: "alquiler", group: "Mercado", label: "Precio del alquiler (€/m²/mes)", note: "Índice del Ministerio por sección censal · visible al acercarte", color: "#0ea5e9", make: () => new RentLayer() },
-        { key: "rentab", group: "Mercado", label: "Rentabilidad del alquiler (%)", note: "Rentabilidad bruta: alquiler oficial frente a valor tasado · municipios > 25.000 hab.", color: "#16a34a", make: () => new YieldLayer() },
-        { key: "precio", group: "Mercado", label: "Precio de la vivienda (€/m²)", note: "Valor tasado oficial (> 25.000 hab.) y estimación para el resto", color: "#f97316", make: () => new PriceLayer() },
         { key: "natura_es", group: "Medio natural (toda España)", label: "Red Natura 2000", note: "ZEC y ZEPA · Agencia Europea de Medio Ambiente", color: "#22c55e", make: () => new ArcGisExportLayer(EEA_NATURA, "0,1", { pane: "thematicPane", maxZoom: 20, attribution: "Red Natura 2000 © EEA" }) },
         { key: "natura", group: "Medio natural (Cataluña)", label: "Red Natura 2000 (detalle)", note: "ZEC y ZEPA", color: "#16a34a", make: () => new ArcGisExportLayer(DIBA_SITAC, "8", { pane: "thematicPane", maxZoom: 20, attribution: "© Diputació de Barcelona · Generalitat" }) },
         { key: "pein", group: "Medio natural (Cataluña)", label: "Espacios PEIN", note: "Plan de espacios de interés natural", color: "#65a30d", make: () => new ArcGisExportLayer(DIBA_SITAC, "7", { pane: "thematicPane", maxZoom: 20, attribution: "© Diputació de Barcelona · Generalitat" }) },

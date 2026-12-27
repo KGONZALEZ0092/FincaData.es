@@ -12,8 +12,8 @@
   const IGN = "https://www.ign.es/wms-inspire/geofisica";
   const SCHOOLS_CAT = "https://analisi.transparenciacatalunya.cat/resource/kvmv-ahh4.json";
   const OVERPASS = "https://overpass-api.de/api/interpreter";
-  let cache = { key: "", seismic: null, cee: null, schools: null, crime: null };
-  let crimeData = null, timer = null, last = null;
+  let cache = { key: "", seismic: null, cee: null, schools: null, crime: null, demo: null };
+  let crimeData = null, vteData = null, timer = null, last = null;
 
   const key = () => `${String(V().state?.rc || "").slice(0, 20)}@${(+V().state?.lat || 0).toFixed(5)}`;
   const latlng = () => { const st = V().state || {}; const r = st.catastro?.parcel?.ref; return r ? [r[0], r[1]] : [st.lat, st.lng]; };
@@ -48,13 +48,77 @@
     } catch { return null; }
   }
   async function crime(code) {
-    if (!crimeData) crimeData = await V().fetchJsonCached(`${V().DATA_BASE}/criminalidad.json`).catch(() => null);
+    if (!crimeData) crimeData = await V().fetchJsonCached(`${V().DATA_BASE}criminalidad.json`).catch(() => null);
     if (!crimeData || !code) return null;
     const m = crimeData.mun[code];
     const p = crimeData.prov[code.slice(0, 2)];
     return { m, p, meta: crimeData.meta };
   }
   const NIVEL_CAT = { einf1c: "Infantil 0-3", einf2c: "Infantil 3-6", epri: "Primaria", eso: "ESO", batx: "Bachillerato", cfpm: "FP grado medio", cfps: "FP grado superior", ee: "Educación especial", pfi: "PFI" };
+  // Población y hogares: INE (Atlas de Distribución de Renta: indicadores demográficos y renta por sección censal)
+  // y viviendas turísticas por municipio (INE, estadística experimental)
+  async function demo(lat, lng, ine) {
+    const B = V().DATA_BASE;
+    const sec = await V().rentSectionAt?.(lat, lng).catch(() => null);
+    const c = sec?.c && sec.c.length === 10 ? sec.c : null;
+    const muni = ine || (c ? c.slice(0, 5) : null);
+    const prov = (c || muni || "").slice(0, 2);
+    const [d, renta] = await Promise.all([
+      prov ? V().fetchJsonCached(`${B}demo_secc/${prov}.json`).catch(() => null) : null,
+      V().rentaSeccionAt?.(lat, lng).catch(() => null)
+    ]);
+    if (!vteData) vteData = await V().fetchJsonCached(`${B}viviendas_turisticas.json`).catch(() => null);
+    const out = { y: d?.y, y0: d?.y0, sec: c && d?.s?.[c] ? d.s[c] : null, mun: muni && d?.m?.[muni] ? d.m[muni] : null, mun0: muni ? d?.m0?.[muni] : null,
+      renta: renta?.v ? { hogar: renta.v[0], persona: renta.v[1], y: renta.y } : null, code: c, muni,
+      vte: muni && vteData?.mun?.[muni] ? { v: vteData.mun[muni], meta: vteData.meta, prov: vteData.prov?.[prov] } : (vteData ? { v: null, meta: vteData.meta, prov: vteData.prov?.[prov] } : null) };
+    return out.sec || out.mun || out.renta || out.vte?.v ? out : null;
+  }
+  const MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  const periodo = (p) => { const m = /^(\d{4})M(\d{2})$/.exec(p || ""); return m ? `${MES[+m[2] - 1]} de ${m[1]}` : p || ""; };
+  const demoSrc = (dm) => `Fuente: INE · ${dm.y ? `Atlas de Distribución de Renta de los Hogares (${dm.y}, sección censal${dm.code ? ` ${dm.code}` : ""})` : "Atlas de Distribución de Renta de los Hogares"}${dm.vte ? ` y Medición de viviendas turísticas (${periodo(dm.vte.meta?.periodo)}, estadística experimental)` : ""}.`;
+  const DEMO = ["Edad media", "Menores de 18", "65 años o más", "Tamaño medio del hogar", "Hogares de una persona", "Población", "Población española"];
+  function demoRows(dm) {
+    if (!dm) return [];
+    const rows = [], s = dm.sec, m = dm.mun;
+    const pair = (i, fmt) => { const a = s?.[i], b = m?.[i]; if (a == null && b == null) return null; return a != null ? `${fmt(a)}${b != null ? ` · municipio ${fmt(b)}` : ""}` : `${fmt(b)} (municipio)`; };
+    const pct = (v) => `${dec(v)} %`;
+    if (dm.renta) rows.push(["Renta media del barrio", `${eur(dm.renta.hogar)} por hogar · ${eur(dm.renta.persona)} por persona (${dm.renta.y})`]);
+    if (m?.[5] != null) {
+      const ev = dm.mun0 ? ((m[5] - dm.mun0) / dm.mun0) * 100 : null;
+      rows.push(["Población del municipio", `${int(m[5])} hab.${ev != null ? ` · ${ev >= 0 ? "+" : ""}${dec(ev)} % desde ${dm.y0}` : ""}${s?.[5] != null ? ` · ${int(s[5])} en la sección censal` : ""}`]);
+    }
+    let v;
+    if ((v = pair(0, (x) => `${dec(x)} años`))) rows.push(["Edad media", v]);
+    if ((v = pair(1, pct))) rows.push(["Menores de 18 años", v]);
+    if ((v = pair(2, pct))) rows.push(["65 años o más", v]);
+    if ((v = pair(3, (x) => `${dec(x)} personas`))) rows.push(["Tamaño medio del hogar", v]);
+    if ((v = pair(4, pct))) rows.push(["Hogares de una persona", v]);
+    if ((v = pair(6, (x) => `${dec(100 - x)} %`))) rows.push(["Población extranjera", v]);
+    const t = dm.vte;
+    if (t?.v) {
+      const [n, plazas, p, prev] = t.v, var1 = prev ? ((n - prev) / prev) * 100 : null;
+      rows.push(["Viviendas turísticas", `${int(n)} (${int(plazas)} plazas)${p != null ? ` · ${dec(p, 2)} % de las viviendas` : ""} · media nacional ${dec(t.meta.pct_nacional, 2)} %${var1 != null ? ` · ${var1 >= 0 ? "+" : ""}${dec(var1)} % en un año` : ""}`]);
+    } else if (t) rows.push(["Viviendas turísticas", "Sin viviendas turísticas registradas en el municipio"]);
+    return rows;
+  }
+  function demoProfile(dm) {
+    const s = dm?.sec || dm?.mun;
+    if (!s) return null;
+    const tags = [];
+    if (s[1] != null && s[1] >= 20) tags.push("barrio familiar, con muchos niños");
+    if (s[2] != null && s[2] >= 25) tags.push("población mayor");
+    if (s[0] != null && s[0] < 40) tags.push("población joven");
+    if (s[4] != null && s[4] >= 35) tags.push("muchos hogares de una persona");
+    if (dm.vte?.v?.[2] != null && dm.vte.v[2] >= 3) tags.push("presión turística alta");
+    return tags.length ? tags.join(" · ") : "perfil de población en la media";
+  }
+  const demoHtml = (dm) => {
+    const rows = demoRows(dm);
+    if (!rows.length) return `<div class="an-muted">Sin datos de población para esta zona.</div>`;
+    const prof = demoProfile(dm);
+    return `${prof ? `<div class="an-row"><span>Perfil</span><b>${esc(prof[0].toUpperCase() + prof.slice(1))}</b></div>` : ""}${rows.map(([k, v]) => `<div class="an-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}<div class="an-muted">${esc(demoSrc(dm))}</div>`;
+  };
+
   async function schools(lat, lng) {
     const R = 1500, dLat = R / 111000, dLng = R / (111000 * Math.cos((lat * Math.PI) / 180));
     if (V().inCatalonia?.(lat, lng)) {
@@ -220,7 +284,9 @@
     if (st.ibi?.anual) neg.push(`Ten en cuenta el IBI (≈ ${eur(Math.round(st.ibi.anual / 10) * 10)}/año) y pide el último recibo pagado.`);
     neg.push("Visita el inmueble a distintas horas y comprueba ruido, luz natural, humedades y el estado de las zonas comunes.");
 
-    return { global, parts, alerts, good, y, age, epoch, ref, grants: grantsL, neg, seismic: ext.seismic, sl, crime: ext.crime, schools: ext.schools, cee: ext.cee, yieldPct, trend, nota: Boolean(nota) };
+    const vt = ext.demo?.vte?.v;
+    if (vt?.[2] != null && vt[2] >= 3) alerts.push(["info", `Municipio con muchas viviendas turísticas (${dec(vt[2], 1)} %): revisa la normativa local de pisos turísticos`]);
+    return { global, parts, alerts, good, y, age, epoch, ref, grants: grantsL, neg, seismic: ext.seismic, sl, crime: ext.crime, schools: ext.schools, cee: ext.cee, demo: ext.demo, yieldPct, trend, nota: Boolean(nota) };
   }
 
   // ---------- interfaz ----------
@@ -262,6 +328,7 @@
       <details class="an-det"><summary>🔨 Coste de reforma y ayudas</summary>${a.ref ? `<div class="an-row"><span>Reforma estimada</span><b>${eur(a.ref.lo)} – ${eur(a.ref.hi)} · ${esc(a.ref.scope)}${a.ref.energy ? " + mejora energética (ventanas, aislamiento)" : ""}</b></div>` : `<div class="an-muted">Falta el año o la superficie para estimarla.</div>`}
         ${a.grants.map(([t, d]) => `<div class="an-row"><span>${esc(t)}</span><b>${esc(d)}</b></div>`).join("")}<div class="an-muted">Costes orientativos de mercado según la antigüedad y la superficie. Pide siempre presupuesto a un profesional.</div></details>
       <details class="an-det"><summary>🛡 Seguridad y riesgo sísmico</summary>${crimeHtml(a.crime)}${seisHtml(a.seismic, a.sl)}<div class="an-muted">Fuentes: Ministerio del Interior (Balance de Criminalidad) e INE; Instituto Geográfico Nacional.</div></details>
+      <details class="an-det"><summary>👥 Población y barrio</summary>${demoHtml(a.demo)}</details>
       <details class="an-det"><summary>🎓 Colegios cercanos${a.schools?.list?.length ? ` (${a.schools.list.length})` : ""}</summary>${schoolsHtml(a.schools)}</details>
       <details class="an-det"><summary>🤝 Puntos para negociar</summary><ol class="an-neg">${a.neg.map((t) => `<li>${esc(t)}</li>`).join("")}</ol></details>
       <div class="an-muted">Puntuación orientativa calculada con los datos públicos de la ficha${a.nota ? " y la nota simple subida" : ""}. No sustituye una inspección técnica ni el consejo de un profesional.</div>`;
@@ -276,7 +343,7 @@
     const k = key();
     const [lat, lng] = latlng();
     if (cache.key !== k) {
-      cache = { key: k, seismic: undefined, cee: undefined, schools: undefined, crime: undefined };
+      cache = { key: k, seismic: undefined, cee: undefined, schools: undefined, crime: undefined, demo: undefined };
       render(null);
       const set = (name) => (v) => { if (cache.key === k) { cache[name] = v; later(); } };
       // El código INE del municipio sale del mapa sísmico del IGN (los códigos del Catastro no siempre coinciden)
@@ -284,7 +351,9 @@
       seisP.then(set("seismic"));
       ceeLetter(st.rc, lat, lng).then(set("cee"), () => set("cee")(null));
       schools(lat, lng).then(set("schools"), () => set("schools")(null));
-      seisP.then(async (s) => s?.ine || (await V().zoneCodes?.(lat, lng).catch(() => null))?.muni || null).then((c) => crime(c)).then(set("crime"), () => set("crime")(null));
+      const ineP = seisP.then(async (s) => s?.ine || (await V().zoneCodes?.(lat, lng).catch(() => null))?.muni || null);
+      ineP.then((c) => crime(c)).then(set("crime"), () => set("crime")(null));
+      ineP.then((c) => demo(lat, lng, c)).then(set("demo"), () => set("demo")(null));
     }
     last = compute(cache);
     render(last);
@@ -345,5 +414,5 @@
     setInterval(() => { if (V().state?.catastro && !V().state.noParcel) { const sig = JSON.stringify([V().state.afecciones?.rows?.length, V().state.ite?.level, V().state.ibi?.anual, V().state.rentEst?.rate, V().state.walk?.total, V().state.valSup, V().state.rc]); if (sig !== init.sig) { init.sig = sig; later(); } } }, 1500);
   }
   if (window.VV) init(); else window.addEventListener("vv:ready", init, { once: true });
-  window.VVAnalisis = { run: later, report, satHtml, schoolsHtml, crimeHtml, seisHtml, ring, COL, label, PARTS, _compute: () => compute(cache) };
+  window.VVAnalisis = { run: later, report, satHtml, schoolsHtml, crimeHtml, seisHtml, demoRows, demoProfile, demoSrc, ring, COL, label, PARTS, _compute: () => compute(cache) };
 })();

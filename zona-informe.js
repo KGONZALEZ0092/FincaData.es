@@ -86,6 +86,7 @@
       ov.addEventListener("pointercancel", up);
     }
 
+    function clearZone() { if (zoneLayer) { map.removeLayer(zoneLayer); zoneLayer = null; } }
     function showZone(poly) {
       if (zoneLayer) map.removeLayer(zoneLayer);
       zoneLayer = L.polygon(poly, { color: "#a855f7", weight: 3, fillColor: "#a855f7", fillOpacity: 0.08, dashArray: "6 5" }).addTo(map);
@@ -165,7 +166,8 @@
     // ---------- Resultado ----------
     function openPanel(html) {
       const ui = window.VVPro?._ui;
-      if (ui?.openModal) return ui.openModal(html, { wide: true });
+      // Al cerrar la ventana (✕, fondo, Escape o cualquier botón) se quita también el contorno dibujado
+      if (ui?.openModal) return ui.openModal(html, { wide: true, onClose: clearZone });
       showToast("No se puede abrir la ventana del informe");
       return null;
     }
@@ -248,7 +250,7 @@
       window.VVIcons?.apply?.(body);
       $("#zrPdf", box).addEventListener("click", () => printReport(d));
       $("#zrRedraw", box).addEventListener("click", () => { window.VVPro?._ui?.closeModal?.(); startDraw(); });
-      $("#zrClear", box).addEventListener("click", () => { if (zoneLayer) { map.removeLayer(zoneLayer); zoneLayer = null; } window.VVPro?._ui?.closeModal?.(); });
+      $("#zrClear", box).addEventListener("click", () => { clearZone(); window.VVPro?._ui?.closeModal?.(); });
       $("#zrRetry", box)?.addEventListener("click", () => { window.VVPro?._ui?.closeModal?.(); runReport(d.poly); });
     }
 

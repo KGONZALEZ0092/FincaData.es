@@ -319,6 +319,7 @@
       ["nota", "Resumen de la nota simple", false],
       ["epoca", "Riesgos por época, reforma y ayudas", false],
       ["seguridad", "Seguridad y riesgo sísmico", false],
+      ["poblacion", "Población y barrio (INE)", false],
       ["escuelas", "Colegios cercanos", false],
       ["negociacion", "Puntos para negociar", false],
       ["entorno", "Servicios y distancias", true],
@@ -332,8 +333,8 @@
     // Niveles de detalle del informe según el cliente
     const LEVELS = {
       prop: { label: "Propietario", secs: ["ident", "resumen", "catastro", "fachada", "satelite", "valor", "comparables", "mercado", "evolucion", "docs", "notas"] },
-      comp: { label: "Comprador", secs: ["ident", "resumen", "catastro", "fachada", "satelite", "valor", "mercado", "cee", "afecciones", "nota", "epoca", "seguridad", "escuelas", "negociacion", "entorno", "gastos", "hipoteca", "notas"] },
-      tec: { label: "Técnico / inversor", secs: ["ident", "resumen", "catastro", "fachada", "satelite", "valor", "comparables", "mercado", "evolucion", "cee", "afecciones", "urbanismo", "suelo", "ortofotos", "nota", "epoca", "seguridad", "escuelas", "negociacion", "entorno", "rentabilidad", "notas"] }
+      comp: { label: "Comprador", secs: ["ident", "resumen", "catastro", "fachada", "satelite", "valor", "mercado", "cee", "afecciones", "nota", "epoca", "seguridad", "poblacion", "escuelas", "negociacion", "entorno", "gastos", "hipoteca", "notas"] },
+      tec: { label: "Técnico / inversor", secs: ["ident", "resumen", "catastro", "fachada", "satelite", "valor", "comparables", "mercado", "evolucion", "cee", "afecciones", "urbanismo", "suelo", "ortofotos", "nota", "epoca", "seguridad", "poblacion", "escuelas", "negociacion", "entorno", "rentabilidad", "notas"] }
     };
     const DOCS = [
       ["nota", "Nota simple actualizada"],
@@ -602,6 +603,11 @@
       if (S.seguridad && an) {
         const strip = (h) => h.replace(/<div class="an-row"><span>([\s\S]*?)<\/span><b[^>]*>([\s\S]*?)<\/b><\/div>/g, (m0, a1, b1) => rRow(a1.replace(/<[^>]+>/g, ""), b1.replace(/<[^>]+>/g, ""))).replace(/<div class="an-muted">([\s\S]*?)<\/div>/g, '<div class="muted">$1</div>');
         parts.push(rSec("Seguridad y riesgo sísmico", strip(AN.crimeHtml(an.crime) + AN.seisHtml(an.seismic, an.sl)), "Fuentes: Ministerio del Interior (Balance de Criminalidad), INE e Instituto Geográfico Nacional."));
+      }
+      if (S.poblacion && an) {
+        const rows = AN.demoRows(an.demo), prof = AN.demoProfile(an.demo);
+        if (rows.length) parts.push(rSec("Población y barrio", `${prof ? rRow("Perfil", prof[0].toUpperCase() + prof.slice(1)) : ""}${rows.map(([k, v]) => rRow(k, v)).join("")}`,
+          AN.demoSrc(an.demo)));
       }
       if (S.escuelas && an) {
         const sc = an.schools;
