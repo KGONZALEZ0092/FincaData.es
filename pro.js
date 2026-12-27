@@ -314,6 +314,7 @@
       ["urbanismo", "Urbanismo", false],
       ["suelo", "Valor del suelo y edificabilidad", false],
       ["ortofotos", "Fotos aéreas antiguas (1956 y actual)", false],
+      ["nota", "Resumen de la nota simple", false],
       ["entorno", "Servicios y distancias", true],
       ["gastos", "Gastos de compraventa", false],
       ["hipoteca", "Simulación de hipoteca", false],
@@ -325,8 +326,8 @@
     // Niveles de detalle del informe según el cliente
     const LEVELS = {
       prop: { label: "Propietario", secs: ["ident", "catastro", "fachada", "valor", "comparables", "mercado", "evolucion", "docs", "notas"] },
-      comp: { label: "Comprador", secs: ["ident", "catastro", "fachada", "valor", "mercado", "cee", "afecciones", "entorno", "gastos", "hipoteca", "notas"] },
-      tec: { label: "Técnico / inversor", secs: ["ident", "catastro", "fachada", "valor", "comparables", "mercado", "evolucion", "cee", "afecciones", "urbanismo", "suelo", "ortofotos", "entorno", "rentabilidad", "notas"] }
+      comp: { label: "Comprador", secs: ["ident", "catastro", "fachada", "valor", "mercado", "cee", "afecciones", "nota", "entorno", "gastos", "hipoteca", "notas"] },
+      tec: { label: "Técnico / inversor", secs: ["ident", "catastro", "fachada", "valor", "comparables", "mercado", "evolucion", "cee", "afecciones", "urbanismo", "suelo", "ortofotos", "nota", "entorno", "rentabilidad", "notas"] }
     };
     const DOCS = [
       ["nota", "Nota simple actualizada"],
@@ -554,6 +555,11 @@
         const rows = [...(sl.suelo || []), ...(sl.edif || [])];
         parts.push(rSec("Valor del suelo y edificabilidad", rows.length ? rows.map(([k, val]) => rRow(k, val)).join("") : `<div class="muted">Abre la ficha completa de la parcela para calcularlo.</div>`,
           "Método residual simplificado y edificabilidad estimada con las parcelas edificadas de alrededor (Catastro). Orientativo: la edificabilidad real la fija el planeamiento."));
+      }
+      if (S.nota) {
+        const nr = window.VVNota?.report?.();
+        parts.push(rSec("Nota simple (resumen)", nr ? nr.map(([k, val]) => rRow(k, val)).join("") : `<div class="muted">No se ha subido la nota simple de este inmueble (Nota simple → Resumir mi nota simple).</div>`,
+          "Resumen automático de la nota simple del Registro de la Propiedad aportada. Orientativo: no sustituye la nota completa."));
       }
       if (S.ortofotos) {
         const lat = state.lat, lng = state.lng, dLat = 0.0018, dLng = 0.0018 / Math.cos((lat * Math.PI) / 180);

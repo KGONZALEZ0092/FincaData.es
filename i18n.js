@@ -12,7 +12,8 @@
   const lang = (() => { try { return localStorage.getItem(KEY) || "es"; } catch (_) { return "es"; } })();
   window.VVLang = {
     lang,
-    set(l) { try { localStorage.setItem(KEY, l); } catch (_) {} const u = new URL(location.href); u.searchParams.delete("lang"); location.replace(u.toString()); },
+    // Siempre recarga la página: con un «#…» en la dirección, location.replace a la misma URL no recargaba
+    set(l) { try { localStorage.setItem(KEY, l); } catch (_) {} const u = new URL(location.href); u.searchParams.delete("lang"); try { history.replaceState(history.state, "", u.toString()); } catch (_) {} location.reload(); },
     t: (s) => s
   };
   document.documentElement.lang = lang;

@@ -6882,7 +6882,12 @@
               <button type="button" class="tram-btn primary" id="btnNotaGo">📋 Copiar y abrir Registradores ↗</button>
               <button type="button" class="tram-btn" id="btnNotaCopy">Solo copiar referencia</button>
             </div>
+          </div>
+          <div class="tram-card">
+            <p style="margin:0 0 8px;"><strong>¿Ya tienes la nota simple?</strong> Súbela (PDF o fotos) y te resumimos la titularidad, las cargas y la superficie, comparadas con el Catastro. Se lee en tu dispositivo, sin enviarla a ningún servidor.</p>
+            <div class="tram-actions"><button type="button" class="tram-btn primary" id="btnNotaResumen">📄 Resumir mi nota simple</button></div>
           </div>`);
+        document.getElementById("btnNotaResumen")?.addEventListener("click", () => { document.getElementById("reportModal")?.classList.remove("open"); window.VVNota?.open(); });
         document.getElementById("btnNotaCopy")?.addEventListener("click", (e) => copyText(rc, `RC copiada: ${rc}`, e.currentTarget));
         document.getElementById("btnNotaGo")?.addEventListener("click", () => {
           copyText(rc, `RC copiada: ${rc}. Pégala en la sede de Registradores`);
@@ -9592,6 +9597,7 @@
   <script src="./suelo.js"></script>
   <script src="./seguimiento.js"></script>
   <script src="./vistas.js"></script>
+  <script src="./notasimple.js"></script>
   <script src="./hoja.js"></script>
   <script src="./traducir.js"></script>
   <script src="./app.js"></script>
