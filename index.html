@@ -2117,6 +2117,9 @@
       box-shadow: 0 20px 60px rgba(0, 0, 0, calc(0.85 * var(--sh-k)));
     }
 
+    .svc-note { margin: 6px 0 0; padding: 7px 10px; border-radius: 10px; font-size: .76rem; line-height: 1.4; background: rgba(245, 158, 11, .12); border: 1px solid rgba(245, 158, 11, .45); color: var(--tx-warn, #b45309); }
+    .svc-list { display: grid; gap: 3px; font-size: .78rem; }
+    .svc-list .svc-ok { color: var(--tx-ok, #16a34a); } .svc-list .svc-cache { color: var(--tx-warn, #d97706); } .svc-list .svc-down { color: var(--tx-err, #dc2626); }
     .cat-status {
       font-size: 0.78rem;
       font-weight: 600;
@@ -2738,6 +2741,10 @@
           </div>
         </div>
         <div class="set-row">
+          <b>Estado de los servicios oficiales</b>
+          <div class="svc-list" id="svcList"><span class="muted">Aún no se ha consultado ninguno en esta sesión.</span></div>
+        </div>
+        <div class="set-row">
           <b>Mapa al abrir la web</b>
           <div class="set-seg" id="setBase">
             <button type="button" data-base-set="satellite">🛰 Satélite</button>
@@ -2913,6 +2920,7 @@
         <div class="cat-status" id="catStatus" role="status">
           Pincha sobre una parcela del mapa o busca una dirección, referencia catastral o coordenadas.
         </div>
+        <div class="svc-note" id="svcNote" role="status" hidden></div>
 
         <div class="data-cell">
           <div class="data-label" id="pubRcLabel">Referencia catastral de la parcela</div>
@@ -5738,13 +5746,50 @@
         if (/^HTTP 5/.test(m)) return `da un error interno (${m})`;
         return m || "no está disponible";
       }
+      // Caché de consultas a servicios oficiales (Catastro, certificados…): si el servicio cae, se usa la última respuesta guardada
+      const SVC_CACHE = "viviendia-datos-v1";
+      const SVC_MAX = 400;              // respuestas guardadas como máximo
+      const SVC_MAX_AGE = 180 * 86400000; // 6 meses
+      const svcStatus = {};             // estado por servicio: { ok, cache, down, at, cachedAt }
+      const svcName = (url) => (/catastro\.(meh|hacienda)/.test(url) ? "Catastro" : /transparenciacatalunya/.test(url) ? "Certificados energéticos (ICAEN)" : /fomento\.gob|mivau/.test(url) ? "Urbanismo (SIU)" : /diba\.cat/.test(url) ? "Urbanismo (MUC)" : /miteco|eea\.europa/.test(url) ? "Riesgos y ruido (MITECO/EEA)" : null);
+      const cacheable = (url) => !!svcName(url) && !/GetMap|ServidorWMS|OVCFotoFachada/i.test(url);
+      async function svcCachePut(url, text) {
+        if (!("caches" in window) || text.length > 3e6) return;
+        try {
+          const c = await caches.open(SVC_CACHE);
+          await c.put(url, new Response(text, { headers: { "x-saved": String(Date.now()) } }));
+          if (Math.random() < 0.05) { // limpieza ocasional de lo más antiguo
+            const keys = await c.keys();
+            if (keys.length > SVC_MAX) for (const k of keys.slice(0, keys.length - SVC_MAX)) await c.delete(k);
+          }
+        } catch (_) {}
+      }
+      async function svcCacheGet(url) {
+        if (!("caches" in window)) return null;
+        try {
+          const res = await (await caches.open(SVC_CACHE)).match(url);
+          if (!res) return null;
+          const at = +res.headers.get("x-saved") || 0;
+          if (Date.now() - at > SVC_MAX_AGE) return null;
+          return { text: await res.text(), at };
+        } catch (_) { return null; }
+      }
+      function svcMark(url, st, at) {
+        const n = svcName(url);
+        if (!n) return;
+        const prev = svcStatus[n] || {};
+        svcStatus[n] = { state: st, at: Date.now(), cachedAt: st === "cache" ? at : prev.cachedAt };
+        document.dispatchEvent(new CustomEvent("vv:svc", { detail: { name: n, ...svcStatus[n] } }));
+      }
       async function catFetch(url, { json = true, timeout = 10000, retries = 2 } = {}) {
         let lastErr = null;
         for (let attempt = 0; attempt <= retries; attempt++) {
           try {
             const r = await fetchTextWithTimeout(url, timeout);
             if (!r.ok) throw new Error(`HTTP ${r.status}`);
-            return json ? JSON.parse(r.text) : r.text;
+            const out = json ? JSON.parse(r.text) : r.text;
+            if (cacheable(url)) { svcMark(url, "ok"); svcCachePut(url, r.text); }
+            return out;
           } catch (err) {
             lastErr = err;
             if (attempt < retries) {
@@ -5752,6 +5797,14 @@
               await new Promise((res) => setTimeout(res, 700 * (attempt + 1)));
             }
           }
+        }
+        // El servicio no responde: última respuesta guardada, si la hay
+        if (cacheable(url)) {
+          const hit = await svcCacheGet(url);
+          if (hit) {
+            try { const out = json ? JSON.parse(hit.text) : hit.text; svcMark(url, "cache", hit.at); return out; } catch (_) {}
+          }
+          svcMark(url, "down");
         }
         throw lastErr || new Error("Catastro no disponible");
       }
@@ -6131,12 +6184,42 @@
       });
 
       let inspectQuerySeq = 0;
+      // Aviso en la ficha cuando un servicio oficial no responde o se usan datos guardados
+      let svcSeen = {};
+      function renderSvcNote() {
+        const el = document.getElementById("svcNote");
+        if (!el) return;
+        const d = (t) => new Date(t).toLocaleDateString("es-ES");
+        const cache = Object.entries(svcSeen).filter(([, v]) => v.cachedAt);
+        const down = Object.entries(svcSeen).filter(([, v]) => v.down && !v.cachedAt);
+        const parts = [];
+        if (cache.length) parts.push(`⚠️ ${cache.map(([n, v]) => `${esc(n)} no responde ahora: se muestran los datos guardados el ${esc(d(v.cachedAt))}${v.down ? " (algún dato no estaba guardado y aparece como «No disponible»)" : ""}`).join(". ")}.`);
+        if (down.length) parts.push(`⚠️ Sin respuesta de ${down.map(([n]) => esc(n)).join(", ")}. Esos datos aparecen como «No disponible»; vuelve a probar en unos minutos.`);
+        el.innerHTML = parts.join("<br>");
+        el.hidden = !parts.length;
+      }
+      function renderSvcList() {
+        const el = document.getElementById("svcList");
+        if (!el) return;
+        const t = (x) => new Date(x).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+        const rows = Object.entries(svcStatus).map(([n, v]) => `<div><b class="svc-${v.state}">${v.state === "ok" ? "● Funciona" : v.state === "cache" ? "● Usando datos guardados" : "● No responde"}</b> · ${esc(n)} <span class="muted">(${t(v.at)})</span></div>`);
+        el.innerHTML = rows.length ? rows.join("") : `<span class="muted">Aún no se ha consultado ninguno en esta sesión.</span>`;
+      }
+      document.addEventListener("vv:svc", (e) => {
+        const { name, state: st } = e.detail;
+        // Dentro de una misma ficha se acumula lo ocurrido con cada servicio
+        const v = svcSeen[name] || (svcSeen[name] = {});
+        if (st === "cache") v.cachedAt = Math.min(v.cachedAt || Infinity, e.detail.cachedAt || Date.now());
+        if (st === "down") v.down = true;
+        renderSvcNote();
+        renderSvcList();
+      });
 
       async function inspectPointData(lat, lng, presetRc = "", autoTry = 0) {
         const inspectSeq = ++inspectQuerySeq;
         const isStale = () => inspectSeq !== inspectQuerySeq;
         catOnRetry = (n, total) => {
-          if (!isStale()) setCatStatus(`El Catastro tarda en responder. Reintentando (${n}/${total})...`, "loading");
+          if (!isStale() && !state.catastro) setCatStatus(`El Catastro tarda en responder. Reintentando (${n}/${total})...`, "loading");
         };
         state.lat = lat;
         state.lng = lng;
@@ -6145,6 +6228,8 @@
         setDataPopupVisible(true);
 
         setText("pubCoords", `${lat.toFixed(6)}, ${lng.toFixed(6)}`);
+        svcSeen = {};
+        renderSvcNote();
         resetCatastroPanel();
         resetAfecciones();
         resetMarket();
