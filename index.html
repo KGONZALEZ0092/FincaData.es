@@ -2927,10 +2927,10 @@
 
       <div id="popupBodyContent" style="display:flex; flex-direction:column; gap:7px;">
 
+        <div class="svc-note" id="svcCacheNote" role="status" hidden></div>
         <div class="cat-status" id="catStatus" role="status">
           Pincha sobre una parcela del mapa o busca una dirección, referencia catastral o coordenadas.
         </div>
-        <div class="svc-note" id="svcNote" role="status" hidden></div>
 
         <div class="data-cell">
           <div class="data-label" id="pubRcLabel">Referencia catastral de la parcela</div>
@@ -3154,6 +3154,7 @@
             <button type="button" class="cat-link-pill" id="btnProShare">📤 Compartir ficha</button>
           </div>
         </div>
+        <div class="svc-note" id="svcNote" role="status" hidden></div>
       </div>
     </section>
 
@@ -6276,11 +6277,14 @@
         const d = (t) => new Date(t).toLocaleDateString("es-ES");
         const cache = Object.entries(svcSeen).filter(([, v]) => v.cachedAt);
         const down = Object.entries(svcSeen).filter(([, v]) => v.down && !v.cachedAt);
-        const parts = [];
-        if (cache.length) parts.push(`⚠️ ${cache.map(([n, v]) => `${esc(n)} no responde ahora: se muestran los datos guardados el ${esc(d(v.cachedAt))}${v.down ? " (algún dato no estaba guardado y aparece como «No disponible»)" : ""}`).join(". ")}.`);
+        const parts = [], top = [];
+        if (cache.length) top.push(`⚠️ ${cache.map(([n, v]) => `${esc(n)} no responde ahora: se muestran los datos guardados el ${esc(d(v.cachedAt))}${v.down ? " (algún dato no estaba guardado y aparece como «No disponible»)" : ""}`).join(". ")}.`);
         if (down.length) parts.push(`⚠️ Sin respuesta de ${down.map(([n]) => esc(n)).join(", ")}. Esos datos aparecen como «No disponible»; vuelve a probar en unos minutos.`);
         el.innerHTML = parts.join("<br>");
         el.hidden = !parts.length;
+        // Los datos guardados del Catastro se avisan arriba; los servicios sin respuesta, al final de la ficha
+        const topEl = document.getElementById("svcCacheNote");
+        if (topEl) { topEl.innerHTML = top.join("<br>"); topEl.hidden = !top.length; }
       }
       function renderSvcList() {
         const el = document.getElementById("svcList");
