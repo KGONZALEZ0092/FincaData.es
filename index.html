@@ -6731,7 +6731,10 @@
           if (!list.length) return `${line("Certificado registrado", "No consta ninguno para esta finca")}<div style="font-size:0.72rem;color:#94a3b8;">Fuente: registro de certificados de Cataluña (ICAEN), datos abiertos de la Generalitat.</div>`;
           const date = (d) => (d ? new Date(d).toLocaleDateString("es-ES") : "—");
           const shown = list.slice(0, 12);
-          return shown.map((r) => line(
+          // Un solo inmueble: etiqueta de calificación con sus datos
+          const one = list.length === 1 ? list[0] : null;
+          const label = one && window.VVCeeLabel ? `<div class="cee-lbl-wrap">${window.VVCeeLabel.svg({ cons: one.qualificaci_de_consum_d, consVal: one.energia_prim_ria_no_renovable, emi: one.qualificacio_d_emissions, emiVal: one.emissions_de_co2, source: "Datos del registro de certificados de Cataluña (ICAEN)", date: `registrado el ${date(one.data_entrada)}` })}</div>` : "";
+          return label + shown.map((r) => line(
             list.length > 1 ? ceeUnitLabel(r) : "Último certificado",
             `Consumo ${r.qualificaci_de_consum_d || "—"} (${fmtNum(r.energia_prim_ria_no_renovable)} kWh/m²·año) · Emisiones ${r.qualificacio_d_emissions || "—"} (${fmtNum(r.emissions_de_co2)} kg CO₂/m²·año) · registrado el ${date(r.data_entrada)}${r.history.length ? ` · anteriores: ${r.history.map((h) => `${h.qualificaci_de_consum_d || "—"} (${new Date(h.data_entrada).getFullYear()})`).join(", ")}` : ""}`
           )).join("") + (list.length > shown.length ? `<div style="color:#94a3b8;">… y ${list.length - shown.length} inmuebles más con certificado.</div>` : "")
@@ -9598,6 +9601,7 @@
   <script src="./seguimiento.js"></script>
   <script src="./vistas.js"></script>
   <script src="./notasimple.js"></script>
+  <script src="./cee-etiqueta.js"></script>
   <script src="./hoja.js"></script>
   <script src="./traducir.js"></script>
   <script src="./app.js"></script>

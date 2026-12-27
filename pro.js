@@ -457,6 +457,7 @@
       .doc-ok { color: #15803d; font-weight: 700; } .doc-no { color: #b45309; font-weight: 700; }
       .orto figure { margin: 0; } .orto img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; background: #e5e7eb; } .orto figcaption { font-size: 8.5pt; color: #6b7280; margin-top: 2px; }
       .notes { white-space: pre-wrap; font-size: 9.5pt; }
+      .cee-lbl-wrap { margin: 2px 0 6px; } .cee-lbl-wrap svg { width: 100%; max-width: 120mm; height: auto; }
       .foot { margin-top: 10px; font-size: 7.5pt; color: #6b7280; border-top: 1px solid #e5e7eb; padding-top: 6px; }
       .muted { color: #6b7280; }
     `;
@@ -539,7 +540,13 @@
         parts.push(rSec("Evolución del precio (10 años)", chart || `<div class="muted">Sin serie histórica para este punto.</div>`,
           "Fuente: Ministerio de Vivienda y Agenda Urbana, valor tasado medio de vivienda libre (trimestral)."));
       }
-      if (S.cee) parts.push(rSec("Certificado energético", extra.cee || `<div class="muted">Consultando…</div>`));
+      if (S.cee) {
+        // Datos del certificado aportados por el agente (fuera de Cataluña el registro no es público)
+        const own = (rc.ceeCons || rc.ceeEmi) && window.VVCeeLabel
+          ? `<div class="cee-lbl-wrap">${window.VVCeeLabel.svg({ cons: rc.ceeCons, consVal: rc.ceeConsVal, emi: rc.ceeEmi, emiVal: rc.ceeEmiVal, source: "Datos del certificado energético aportado", date: rc.ceeDate ? `emitido el ${rc.ceeDate}` : "" })}</div>` : "";
+        const reg = extra.cee || `<div class="muted">Consultando…</div>`;
+        parts.push(rSec("Certificado energético", own ? own + (/cee-lbl-wrap/.test(reg) ? "" : `<div class="muted" style="font-size:8pt">${reg.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 220)}</div>`) : reg));
+      }
       if (S.afecciones) {
         const af = state.afecciones;
         parts.push(rSec("Afecciones y terreno", af && sameSpot(af) ? af.rows.map(([k, val]) => rRow(k, val)).join("") : `<div class="muted">Sin consultar para este punto.</div>`,
@@ -658,6 +665,17 @@
                 <div class="rb-sections">${secChecks}</div>
               </div>
               <div class="pro-card">
+                <h3>Certificado energético</h3>
+                <div class="pro-muted" style="margin-bottom:6px;">Si tienes el certificado, escribe sus letras y valores y saldrá la etiqueta en el informe (en Cataluña se busca sola en el registro).</div>
+                <div class="pro-grid2">
+                  <label class="pro-field">Letra de consumo<select id="rbCeeC"><option value="">—</option>${"ABCDEFG".split("").map((l) => `<option ${rc.ceeCons === l ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+                  <label class="pro-field">kWh/m²·año<input id="rbCeeCv" inputmode="decimal" value="${esc(rc.ceeConsVal || "")}" /></label>
+                  <label class="pro-field">Letra de emisiones<select id="rbCeeE"><option value="">—</option>${"ABCDEFG".split("").map((l) => `<option ${rc.ceeEmi === l ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+                  <label class="pro-field">kg CO₂/m²·año<input id="rbCeeEv" inputmode="decimal" value="${esc(rc.ceeEmiVal || "")}" /></label>
+                  <label class="pro-field">Fecha del certificado<input id="rbCeeD" placeholder="dd/mm/aaaa" value="${esc(rc.ceeDate || "")}" /></label>
+                </div>
+              </div>
+              <div class="pro-card">
                 <h3>Precio recomendado</h3>
                 <div class="pro-grid2">
                   <label class="pro-field">Base del precio
@@ -762,6 +780,11 @@
         else if (t.id === "rbAjd") rc.ajd = num(t.value);
         else if (t.id === "rbAlq") rc.alquiler = t.value;
         else if (t.id === "rbNotes") rc.notes = t.value;
+        else if (t.id === "rbCeeC") rc.ceeCons = t.value;
+        else if (t.id === "rbCeeCv") rc.ceeConsVal = t.value;
+        else if (t.id === "rbCeeE") rc.ceeEmi = t.value;
+        else if (t.id === "rbCeeEv") rc.ceeEmiVal = t.value;
+        else if (t.id === "rbCeeD") rc.ceeDate = t.value;
         else return;
         persist();
       });
