@@ -1367,6 +1367,10 @@
       gap: 6px;
     }
 
+    .rc-link-green.rc-long { font-size: 1rem; letter-spacing: 0.02em; }
+    .rc-sub { margin-top: 5px; font-size: 0.76rem; color: var(--tx-3); line-height: 1.35; }
+    .rc-sub b { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--tx-2); letter-spacing: 0.03em; }
+    .rc-sub button { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; padding: 0 2px; text-decoration: underline; }
     .rc-link-green {
       color: var(--tx-green);
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -2903,7 +2907,7 @@
         </div>
 
         <div class="data-cell">
-          <div class="data-label">Referencia catastral de la parcela</div>
+          <div class="data-label" id="pubRcLabel">Referencia catastral de la parcela</div>
           <div class="rc-row">
             <a
               id="pubRc"
@@ -2917,6 +2921,7 @@
             <button type="button" class="btn-copy-rc btn-icon-only" id="btnCopyRc" aria-label="Copiar referencia catastral" title="Copiar referencia catastral">📋</button>
             <button type="button" class="btn-copy-rc" id="btnPassport" aria-label="Pasaporte del inmueble" title="Pasaporte del inmueble: documentación, riesgos, IBI e historial">🪪 Pasaporte</button>
           </div>
+          <div class="rc-sub" id="pubRcSub" hidden></div>
         </div>
 
         <div class="data-cell">
@@ -5362,6 +5367,27 @@
         if (pubRc) {
           pubRc.textContent = rc || "Pincha una parcela en el mapa";
           pubRc.href = cat ? catSedeUrl(cat, rc) : "https://www1.sedecatastro.gob.es/CYCBienInmueble/OVCConCiud.aspx";
+          pubRc.classList.toggle("rc-long", rc.length > 14);
+        }
+        // Referencia del inmueble (20 caracteres) frente a la de la parcela (14)
+        const lbl = document.getElementById("pubRcLabel");
+        const sub = document.getElementById("pubRcSub");
+        if (lbl && sub) {
+          const isUnit = rc.length === 20;
+          const nUnits = cat?.units?.length || 0;
+          lbl.textContent = isUnit ? "Referencia catastral del inmueble" : "Referencia catastral de la parcela";
+          if (isUnit && cat?.rc14) {
+            sub.innerHTML = `Parcela: <b>${esc(cat.rc14)}</b> <button type="button" id="btnCopyRc14">Copiar</button>${nUnits > 1 ? ` · ${esc(fmtInt(nUnits))} inmuebles en la parcela` : ""}`;
+            sub.hidden = false;
+            document.getElementById("btnCopyRc14")?.addEventListener("click", (e) => copyText(cat.rc14, `Referencia de la parcela copiada: ${cat.rc14}`, e.currentTarget));
+          } else if (cat && nUnits > 1) {
+            sub.innerHTML = `Edificio con ${esc(fmtInt(nUnits))} inmuebles: elige uno en <button type="button" id="btnGoUnits">«Inmuebles de la parcela»</button> para ver su referencia.`;
+            sub.hidden = false;
+            document.getElementById("btnGoUnits")?.addEventListener("click", () => document.getElementById("catUnitsBlock")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+          } else {
+            sub.hidden = true;
+            sub.innerHTML = "";
+          }
         }
       }
 
@@ -6186,7 +6212,9 @@
           cat.parcel = parcel;
           cat.building = building;
           state.catastro = cat;
-          state.rc = requestedRc && requestedRc.length === 20 ? requestedRc : rc14;
+          // Con un solo inmueble, su referencia completa (20 caracteres); con varios, la de la parcela hasta elegir uno
+          state.rc = requestedRc && requestedRc.length === 20 ? requestedRc
+            : cat.units.length === 1 && cat.units[0].rc?.length === 20 ? cat.units[0].rc : rc14;
           state.municipio = titleCase(cat.municipio) || state.municipio;
           state.provincia = titleCase(cat.provincia) || state.provincia;
 
