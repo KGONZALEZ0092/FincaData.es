@@ -150,6 +150,18 @@
     } catch { return null; }
   }
 
+  // Una sola consulta por punto: la usan el análisis y «Entorno y servicios a pie»
+  const schoolMemo = new Map();
+  function schoolsAt(lat, lng) {
+    const k = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+    if (!schoolMemo.has(k)) {
+      const pr = schools(lat, lng).then((r) => { if (!r) schoolMemo.delete(k); return r; }, () => { schoolMemo.delete(k); return null; });
+      schoolMemo.set(k, pr);
+      if (schoolMemo.size > 30) schoolMemo.delete(schoolMemo.keys().next().value);
+    }
+    return schoolMemo.get(k);
+  }
+
   // ---------- reglas ----------
   function yearOf() {
     const cat = V().state?.catastro, st = V().state;
@@ -350,7 +362,7 @@
       const seisP = seismic(lat, lng).catch(() => null);
       seisP.then(set("seismic"));
       ceeLetter(st.rc, lat, lng).then(set("cee"), () => set("cee")(null));
-      schools(lat, lng).then(set("schools"), () => set("schools")(null));
+      schoolsAt(lat, lng).then(set("schools"), () => set("schools")(null));
       const ineP = seisP.then(async (s) => s?.ine || (await V().zoneCodes?.(lat, lng).catch(() => null))?.muni || null);
       ineP.then((c) => crime(c)).then(set("crime"), () => set("crime")(null));
       ineP.then((c) => demo(lat, lng, c)).then(set("demo"), () => set("demo")(null));
@@ -414,5 +426,5 @@
     setInterval(() => { if (V().state?.catastro && !V().state.noParcel) { const sig = JSON.stringify([V().state.afecciones?.rows?.length, V().state.ite?.level, V().state.ibi?.anual, V().state.rentEst?.rate, V().state.walk?.total, V().state.valSup, V().state.rc]); if (sig !== init.sig) { init.sig = sig; later(); } } }, 1500);
   }
   if (window.VV) init(); else window.addEventListener("vv:ready", init, { once: true });
-  window.VVAnalisis = { run: later, report, satHtml, schoolsHtml, crimeHtml, seisHtml, demoRows, demoProfile, demoSrc, ring, COL, label, PARTS, _compute: () => compute(cache) };
+  window.VVAnalisis = { schoolsAt, run: later, report, satHtml, schoolsHtml, crimeHtml, seisHtml, demoRows, demoProfile, demoSrc, ring, COL, label, PARTS, _compute: () => compute(cache) };
 })();

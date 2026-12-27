@@ -1503,6 +1503,14 @@
       gap: 6px;
     }
 
+    /* Secciones plegables de la ficha: se pliegan tocando su título */
+    .fold-head { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+    .fold-head::after { content: ""; flex: 0 0 auto; width: 7px; height: 7px; margin: 0 3px 0 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .18s; opacity: .75; }
+    .fold-head:hover::after { opacity: 1; }
+    .folded > .fold-head::after { transform: rotate(-45deg); }
+    .folded > :not(.fold-head) { display: none !important; }
+    .tramite-section-title.fold-head { display: flex; align-items: center; justify-content: space-between; }
+    .cat-basic-block { gap: 8px; }
     .data-extra-heading {
       font-size: 0.8rem;
       font-weight: 800;
@@ -2940,6 +2948,8 @@
           <div class="rc-sub" id="pubRcSub" hidden></div>
         </div>
 
+        <div class="data-extra-block cat-basic-block" id="catBasicBlock">
+        <div class="data-extra-heading"><span>🏠 Datos catastrales</span></div>
         <div class="data-cell">
           <div class="data-label">Dirección catastral</div>
           <div class="data-value" id="pubDir">—</div>
@@ -2984,6 +2994,7 @@
           <div class="data-label">Coordenadas</div>
           <div class="data-value" id="pubCoords">—</div>
         </div>
+        </div>
 
         <div class="data-extra-block an-block" id="anBlock" hidden>
           <div class="data-extra-heading">
@@ -3001,7 +3012,7 @@
           <div id="ceeInlineBody" class="cee-inline-body"></div>
         </div>
 
-        <div class="tramite-section">
+        <div class="tramite-section" id="tramiteBlock">
           <div class="tramite-section-title">Documentos y trámites</div>
           <div class="tramite-buttons-row">
           <button type="button" class="btn-tramite btn-pdf" id="btnInformePdf"><span class="tram-ico">📄</span><span class="tram-txt"><b>Informe PDF</b><small>Descargar ficha</small></span></button>
@@ -3236,6 +3247,47 @@
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
       const APP_VERSION = "v1.2";
+      // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
+      (function initFoldSections() {
+        const KEY = "viviendia_folded_v1";
+        let folded = {};
+        try { folded = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (_) {}
+        const HEAD = ".data-extra-block > .data-extra-heading, .tramite-section > .tramite-section-title";
+        const keyOf = (blk) => blk.id || (blk.querySelector(":scope > .data-extra-heading span, :scope > .tramite-section-title")?.textContent || "").trim().slice(0, 40);
+        const prep = (root) => root.querySelectorAll(HEAD).forEach((h) => {
+          if (h.classList.contains("fold-head")) return;
+          const blk = h.parentElement;
+          h.classList.add("fold-head");
+          h.setAttribute("role", "button");
+          h.setAttribute("tabindex", "0");
+          const k = keyOf(blk);
+          if (k && folded[k]) blk.classList.add("folded");
+          h.setAttribute("aria-expanded", String(!blk.classList.contains("folded")));
+          h.title = "Mostrar u ocultar esta sección";
+        });
+        const toggle = (h) => {
+          const blk = h.parentElement, k = keyOf(blk);
+          const now = !blk.classList.contains("folded");
+          blk.classList.toggle("folded", now);
+          h.setAttribute("aria-expanded", String(!now));
+          if (k) { if (now) folded[k] = 1; else delete folded[k]; try { localStorage.setItem(KEY, JSON.stringify(folded)); } catch (_) {} }
+        };
+        document.addEventListener("click", (e) => {
+          const h = e.target.closest(".fold-head");
+          if (!h || e.target.closest("button, a, input, select, label")) return;
+          toggle(h);
+        });
+        document.addEventListener("keydown", (e) => {
+          const h = e.target.closest?.(".fold-head");
+          if (h && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggle(h); }
+        });
+        let queued = false;
+        const run = () => { queued = false; prep(document); };
+        run();
+        const root = document.getElementById("leftPublicBox") || document.body;
+        new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(run); } }).observe(root, { childList: true, subtree: true });
+      })();
+
       const DEFAULT_GPS = { lat: 41.4938, lng: 2.2945, city: "Alella", prov: "Barcelona" };
       // Pantalla al abrir la web: Viviendia Data (por defecto) o los anuncios
       const START_KEY = "viviendia_start";
@@ -5494,7 +5546,7 @@
         if (walkSummary) {
           walkSummary.textContent = allFailed
             ? "El servicio de lugares (ArcGIS) no responde ahora mismo: no se puede calcular el entorno."
-            : `Lugares registrados en ArcGIS a menos de 600 m, en línea recta. Pulsa el número para ver la lista completa («${WALK_CAP}+»: hay más). Si no hay ninguno, se indica el más cercano hasta 10 km.`;
+            : `Lugares a menos de 600 m, en línea recta. Pulsa el número para ver la lista completa («${WALK_CAP}+»: hay más). Si no hay ninguno, se indica el más cercano hasta 10 km. Colegios: ${buckets?.eduSrc ? buckets.eduSrc.replace(/ \(.*\)$/, "") : "ArcGIS"}; resto: ArcGIS.`;
         }
 
         if (walkGrid && !walkGrid.dataset.bound) {
@@ -5633,6 +5685,8 @@
 
         const failed = new Set();
         const q = (cats, max, radius) => searchArcgisCategory(cats, lat, lng, max, radius, ctrl.signal).catch(() => null);
+        // Colegios: directorio oficial (Generalitat en Cataluña) u OpenStreetMap, más fiables que el buscador de lugares
+        const eduOfficial = (window.VVAnalisis?.schoolsAt?.(lat, lng) || Promise.resolve(null)).catch(() => null);
         try {
           let [
             busList,
@@ -5679,7 +5733,14 @@
           const pick = (l, def) => ok(l).map((x) => ({ dist: x.dist, name: x.name || def }));
           buckets.transport = pick(busList, "Parada de transporte");
           if (trainList?.[0]) nearestRail = { dist: trainList[0].dist, name: trainList[0].name || "Estación de tren / metro" };
-          buckets.education = pick(schoolList, "Centro educativo");
+          const edu = await eduOfficial;
+          if (edu?.list) {
+            const near = edu.list.filter((x) => x.d <= WALK_RADIUS);
+            buckets.education = near.slice(0, WALK_CAP).map((x) => ({ dist: x.d, name: `${x.name}${x.tipo ? ` (${x.tipo.toLowerCase()})` : ""}` }));
+            buckets.eduSrc = edu.src;
+            if (!near.length) { if (edu.list[0]) buckets.eduFar = { dist: edu.list[0].d, name: edu.list[0].name }; schoolList = []; }
+            else schoolList = near;
+          } else buckets.education = pick(schoolList, "Centro educativo");
           buckets.health = pick(healthList, "Salud / Farmacia");
           buckets.shops = pick(shopList, "Supermercado");
           buckets.food = pick(foodList, "Restauración");
@@ -5697,6 +5758,7 @@
           const farLists = await Promise.all(emptyKeys.map((k) => q(FAR[k][0], 5, 10000)));
           buckets.far = {};
           emptyKeys.forEach((k, i) => { const f = farLists[i]?.[0]; if (f) buckets.far[k] = { dist: f.dist, name: f.name || FAR[k][1] }; });
+          if (buckets.eduFar) buckets.far.education = buckets.eduFar;
 
           if (townhallList[0]) {
             nearestTownhall = { dist: townhallList[0].dist, name: townhallList[0].name || `Centro / Ayuntamiento (${cityName || "local"})` };
