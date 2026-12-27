@@ -1256,6 +1256,8 @@
     .btn-cert { border-left-color: #f59e0b; }
     /* Trámites: bloque propio, separado de la fila de herramientas */
     .tramite-section { border: 1px dashed var(--accent-border, rgba(148,163,184,.4)); border-radius: 14px; padding: 8px; background: var(--accent-soft, transparent); display: flex; flex-direction: column; gap: 6px; }
+    .set-help-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .set-help-btns .set-link { text-decoration: none; }
     .tramite-section { display: flex; flex-direction: column; gap: 8px; }
     .tramite-section > .cat-links-row { margin: 0; }
     .tramite-section-title { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--accent-light); padding: 0 2px; }
@@ -2727,6 +2729,13 @@
     <div class="set-box" role="dialog" aria-modal="true" aria-labelledby="setTitle">
       <div class="set-head"><h2 id="setTitle">⚙️ Ajustes</h2><button type="button" class="set-close" id="btnSettingsClose" aria-label="Cerrar">✕</button></div>
       <div class="set-body">
+        <div class="set-row set-help">
+          <b>¿Necesitas ayuda o algo no funciona?</b>
+          <div class="set-help-btns">
+            <button type="button" class="set-link" data-feedback>💬 Enviar comentario</button>
+            <a class="set-link" href="guia.html" target="_blank" rel="noopener">📘 Guía rápida</a>
+          </div>
+        </div>
         <div class="set-row">
           <b>Tema</b>
           <div class="set-seg" id="setTheme">
@@ -3152,6 +3161,7 @@
             <button type="button" class="cat-link-pill" id="btnProCalc">🧮 Calculadoras</button>
             <button type="button" class="cat-link-pill" id="btnProSave">💼 Guardar en cartera</button>
             <button type="button" class="cat-link-pill" id="btnProShare">📤 Compartir ficha</button>
+            <button type="button" class="cat-link-pill" data-feedback="dato" title="Avísanos si algún dato de esta ficha está mal o falta">💬 ¿Algún dato mal?</button>
           </div>
         </div>
         <div class="svc-note" id="svcNote" role="status" hidden></div>
@@ -9680,6 +9690,7 @@
   <script src="./notasimple.js"></script>
   <script src="./cee-etiqueta.js"></script>
   <script src="./analisis.js"></script>
+  <script src="./feedback.js"></script>
   <script src="./hoja.js"></script>
   <script src="./traducir.js"></script>
   <script src="./app.js"></script>

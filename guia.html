@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía rápida de Viviendia Data</title>
+<meta name="description" content="Cómo sacar partido a Viviendia Data en 10 minutos: ficha de cualquier parcela, informe para el cliente, nota simple, prospección y presentación.">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --v: #7c3aed; --v2: #a855f7; --ink: #0f172a; --mute: #475569; --line: #e2e8f0; --bg: #f8fafc; --soft: #f5f3ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  a { color: var(--v); }
+  .in { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+  header { background: #0b1220; color: #fff; }
+  header .in { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; }
+  .brand { display: flex; align-items: center; gap: 8px; font: 700 1.2rem "Space Grotesk", Inter, sans-serif; color: #e9d5ff; text-decoration: none; }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; }
+  .btn { display: inline-block; text-decoration: none; font-weight: 700; border-radius: 10px; padding: 8px 14px; background: var(--v2); color: #fff; border: 0; cursor: pointer; font: inherit; font-weight: 700; }
+  .btn.ghost { background: transparent; border: 1px solid rgba(255,255,255,.35); color: #fff; }
+  h1 { font: 700 clamp(1.7rem, 4vw, 2.4rem)/1.15 "Space Grotesk", Inter, sans-serif; margin: 34px 0 8px; letter-spacing: -0.02em; }
+  .lead { color: var(--mute); font-size: 1.05rem; margin: 0 0 22px; }
+  h2 { font: 700 1.2rem "Space Grotesk", Inter, sans-serif; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; }
+  .n { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; background: var(--v); color: #fff; display: grid; place-items: center; font: 700 .9rem Inter, sans-serif; }
+  .step { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin: 0 0 12px; break-inside: avoid; }
+  .step p { margin: 4px 0; }
+  .step ul { margin: 6px 0 0; padding-left: 20px; }
+  .step li { margin: 3px 0; }
+  .tip { background: var(--soft); border-left: 4px solid var(--v2); border-radius: 8px; padding: 8px 12px; margin-top: 8px; font-size: .92rem; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .warn { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 14px; padding: 14px 18px; margin: 16px 0; }
+  .warn h2 { color: #9a3412; }
+  footer { color: var(--mute); font-size: .85rem; padding: 18px 0 40px; }
+  kbd { background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 5px; padding: 0 5px; font: 600 .85em Inter, sans-serif; }
+  @media (max-width: 680px) { .grid { grid-template-columns: 1fr; } }
+  @media print {
+    header .btns, .noprint { display: none !important; }
+    header { background: #fff; color: var(--ink); border-bottom: 2px solid var(--v); }
+    .brand { color: var(--v); }
+    body { background: #fff; font-size: 12.5px; }
+    h1 { margin-top: 14px; }
+    .step { padding: 10px 14px; margin-bottom: 8px; }
+    @page { size: A4; margin: 12mm; }
+  }
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a class="brand" href="./"><img src="icons/icon-192.png" alt="" />Viviendia Data</a>
+  <div class="btns"><button class="btn ghost" type="button" onclick="window.print()">🖨 Imprimir</button> <a class="btn" href="./">Abrir Viviendia</a></div>
+</div></header>
+
+<main class="in">
+  <h1>Guía rápida de Viviendia Data</h1>
+  <p class="lead">Todo lo público de un inmueble (Catastro, urbanismo, riesgos, valor y entorno) en una ficha, y un informe con tu marca para el cliente. En 10 minutos lo tienes dominado.</p>
+
+  <div class="step">
+    <h2><span class="n">1</span>Encuentra el inmueble</h2>
+    <ul>
+      <li><b>Pincha en el mapa</b> sobre la parcela, o pulsa la 🔍 y escribe una <b>dirección</b>, una <b>referencia catastral</b> o unas <b>coordenadas</b>.</li>
+      <li>Si es un edificio con varios pisos, elige el tuyo en <b>«Inmuebles de la parcela»</b>: la ficha pasa a mostrar la referencia de ese piso (20 caracteres).</li>
+      <li>El botón 📋 junto a la referencia la copia; tócala para abrir su ficha en la Sede del Catastro.</li>
+    </ul>
+  </div>
+
+  <div class="step">
+    <h2><span class="n">2</span>Lee la ficha</h2>
+    <ul>
+      <li><b>Análisis del inmueble</b>: puntuación de 0 a 100, alertas (certificado, amianto, inundación, radón, ruido, ITE…), riesgos por la época del edificio, coste de reforma y ayudas, seguridad, población del barrio, colegios y <b>puntos para negociar</b>.</li>
+      <li><b>Certificado energético</b> (en Cataluña sale solo, del registro oficial), <b>afecciones</b>, <b>urbanismo</b>, <b>precio de la zona</b>, <b>IBI e ITE</b>, valor del suelo, placas solares y vistas, entorno a pie y distancias clave.</li>
+      <li>Toca el <b>título</b> de cualquier sección para plegarla. La web recuerda cuáles dejas cerradas.</li>
+    </ul>
+    <div class="tip">💡 Si un servicio oficial no responde, al final de la ficha aparece un aviso «Sin respuesta de…». Esos datos salen como «No disponible»: prueba de nuevo en unos minutos.</div>
+  </div>
+
+  <div class="step">
+    <h2><span class="n">3</span>Prepara el informe para el cliente</h2>
+    <ul>
+      <li>En <b>Documentos, trámites y enlaces</b> (al final de la ficha) pulsa <b>Informe PDF</b>.</li>
+      <li>Elige el nivel: <b>Propietario</b> (captación), <b>Comprador</b> o <b>Técnico / inversor</b>, y marca o desmarca las secciones. La vista previa se actualiza al momento.</li>
+      <li>Ajusta la valoración: superficie, base de precio (zona, comparables o tu €/m²) y ajustes (reforma, terraza, vistas…). La <b>precisión</b> indica cuánto puede variar el precio; si es baja, usa comparables o tu propio €/m².</li>
+      <li>Pon tu <b>logo, nombre y color</b> en <b>Oficina → Perfil</b> y saldrán en todos tus informes.</li>
+    </ul>
+  </div>
+
+  <div class="grid">
+    <div class="step">
+      <h2><span class="n">4</span>Nota simple</h2>
+      <p>Pide la nota oficial en el Registro (unos 9 €) con el botón <b>Nota simple</b>. Después <b>súbela</b> (PDF o foto) y Viviendia te hace un resumen: titulares, cargas, hipoteca, y si cuadra con el Catastro. Todo se lee en tu dispositivo.</p>
+    </div>
+    <div class="step">
+      <h2><span class="n">5</span>Visita y escaparate</h2>
+      <p><b>Modo presentación</b> para enseñar el inmueble en una tablet, y <b>cartel A4</b> con QR para el escaparate. Los encontrarás en la Oficina y en tus anuncios.</p>
+    </div>
+    <div class="step">
+      <h2><span class="n">6</span>Captación</h2>
+      <p><b>Prospección</b> (icono de barras): busca solares, edificios antiguos o casas con edificabilidad sin agotar en la zona visible y expórtalos a Excel. <b>Informe de zona</b>: dibuja un barrio y obtén precios, edificios y oportunidades.</p>
+    </div>
+    <div class="step">
+      <h2><span class="n">7</span>Para impresionar</h2>
+      <p><b>Vista 3D y sol</b> (sombras a cualquier hora y fecha), <b>fotos aéreas antiguas</b> desde 1956, capas de <b>precio, alquiler y rentabilidad</b> por zona e isócronas.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <h2><span class="n">8</span>Guarda y comparte</h2>
+    <ul>
+      <li><b>Guardar en cartera</b> para tener tus inmuebles en la Oficina, con visitas, agenda y documentos.</li>
+      <li><b>Compartir ficha</b> genera un enlace público para el cliente (WhatsApp, email). <b>Comparar</b> pone varios inmuebles lado a lado.</li>
+      <li>En el móvil, <b>Ajustes → Instalar Viviendia como app</b> para abrirla a pantalla completa desde la pantalla de inicio.</li>
+    </ul>
+  </div>
+
+  <div class="warn">
+    <h2>Ten en cuenta</h2>
+    <ul>
+      <li>Todos los datos vienen de <b>fuentes oficiales públicas</b> (Catastro, IGN, MITECO, INE, Ministerio de Vivienda, Generalitat…). A veces un servicio no responde o tarda.</li>
+      <li>Las valoraciones son <b>estimaciones orientativas</b>, no una tasación oficial. El resumen de la nota simple no sustituye leerla entera.</li>
+      <li>Es una <b>versión de prueba</b>: tu opinión nos ayuda muchísimo.</li>
+    </ul>
+  </div>
+
+  <div class="step noprint">
+    <h2><span class="n">💬</span>¿Algo no funciona o echas algo en falta?</h2>
+    <p>Usa <b>«💬 ¿Algún dato mal?»</b> en la ficha o <b>Ajustes → Enviar comentario</b>. Si es sobre una parcela, se incluye su referencia para que lo revisemos rápido.</p>
+  </div>
+</main>
+<footer class="in">Viviendia · datos públicos oficiales. <a href="privacidad.html">Privacidad</a> · <a href="aviso-legal.html">Aviso legal</a></footer>
+</body>
+</html>

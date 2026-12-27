@@ -26,6 +26,10 @@ window.VIVIENDIA_CONFIG = {
   // Ponlo a true cuando hayas publicado la función buyer-alerts y su programación.
   alertsEnabled: false,
 
+  // Email al que llegan los comentarios si la tabla feedback de Supabase no está creada
+  // (si lo dejas vacío se usa legal.email). Ver supabase/feedback.sql.
+  feedbackEmail: "",
+
   legal: {
     titular: "",      // Nombre y apellidos, o razón social
     nif: "",          // NIF / CIF

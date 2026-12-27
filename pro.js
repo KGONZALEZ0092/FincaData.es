@@ -402,7 +402,11 @@
       if (nAdj) { pct += nAdj; why.push(`${nAdj} ${nAdj === 1 ? "ajuste manual" : "ajustes manuales"}`); }
       pct = Math.round(Math.min(25, Math.max(4, pct)));
       const level = pct <= 7 ? "alta" : pct <= 12 ? "media" : "baja";
-      return { pct, level, why };
+      // Cómo afinar la estimación (se muestra cuando la precisión no es alta)
+      const tip = level === "alta" ? "" : rc.base === "comparables" ? "Para afinarla, quita de la lista los comparables que no se parezcan o introduce el precio por m² que conozcas."
+        : rc.base === "manual" ? "" : pm2s.length >= 3 ? "Para afinarla, usa como base los comparables cercanos o introduce el precio por m² que conozcas de la zona."
+        : "Para afinarla, introduce el precio por m² que conozcas de operaciones recientes de la zona.";
+      return { pct, level, why, tip };
     }
     function valuation(rc) {
       const zonePm2 = state.market?.price && sameSpot(state.market) ? state.market.price : null;
@@ -418,7 +422,8 @@
       return {
         zonePm2, comp, basePm2, sup, adjs, adjTotal, pm2, total, conf, rangePct: r, rangeAuto: num(rcfg.range) == null,
         min: total ? Math.round((total * (1 - r / 100)) / 1000) * 1000 : null,
-        confText: `Confianza ${num(rcfg.range) == null ? conf.level : "fijada por el agente"} (±${r} %)${num(rcfg.range) == null ? `: ${conf.why.join(", ")}` : ""}`,
+        confText: `Precisión ${num(rcfg.range) == null ? conf.level : "fijada por el agente"} (±${r} %)${num(rcfg.range) == null ? `: ${conf.why.join(", ")}` : ""}`,
+        confTip: num(rcfg.range) == null ? conf.tip : "",
         max: total ? Math.round((total * (1 + r / 100)) / 1000) * 1000 : null,
         baseLabel: rc.base === "manual" ? "Precio por m² introducido por el agente" : rc.base === "comparables" ? `Mediana de ${comp.list.length} comparables cercanos` : (state.market?.label ? `Precio de la zona · ${state.market.label}` : "Precio de la zona")
       };
@@ -793,7 +798,7 @@
         const v = valuation(rc);
         const res = $("#rbResult", box);
         if (res) res.innerHTML = v.total
-          ? `<div class="pro-muted">${esc(eurM2(v.basePm2))} ${v.adjTotal ? `${v.adjTotal > 0 ? "+" : ""}${v.adjTotal} %` : ""} → ${esc(eurM2(v.pm2))}</div><div class="pro-big">${esc(eur(v.total))}</div><div class="pro-muted">Horquilla ${esc(eur(v.min))} – ${esc(eur(v.max))}</div><div class="pro-muted conf-${esc(v.conf.level)}">${esc(v.confText)}</div>`
+          ? `<div class="pro-muted">${esc(eurM2(v.basePm2))} ${v.adjTotal ? `${v.adjTotal > 0 ? "+" : ""}${v.adjTotal} %` : ""} → ${esc(eurM2(v.pm2))}</div><div class="pro-big">${esc(eur(v.total))}</div><div class="pro-muted">Horquilla ${esc(eur(v.min))} – ${esc(eur(v.max))}</div><div class="pro-muted conf-${esc(v.conf.level)}">${esc(v.confText)}</div>${v.confTip ? `<div class="pro-muted conf-tip">💡 ${esc(v.confTip)} La horquilla indica entre qué valores es razonable que esté el precio.</div>` : ""}`
           : `<div class="pro-muted">Indica la superficie y un precio por m² para calcular el precio.</div>`;
         const ccaaEl = $("#rbCcaa", box);
         if (ccaaEl) ccaaEl.textContent = `${extra.ccaa}: ITP ${pctTxt(rc.itp ?? CCAA[extra.ccaa]?.itp)} · AJD ${pctTxt(rc.ajd ?? CCAA[extra.ccaa]?.ajd)} (tipos generales orientativos).`;
