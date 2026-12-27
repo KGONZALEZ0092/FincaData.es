@@ -2985,6 +2985,14 @@
           <div class="data-value" id="pubCoords">—</div>
         </div>
 
+        <div class="data-extra-block an-block" id="anBlock" hidden>
+          <div class="data-extra-heading">
+            <span>📊 Análisis del inmueble</span>
+            <span class="mini-pill-tag" id="anScore">—</span>
+          </div>
+          <div id="anBody"></div>
+        </div>
+
         <div class="data-extra-block cee-inline" id="ceeInlineBlock" hidden>
           <div class="data-extra-heading">
             <span>⚡ Certificado energético</span>
@@ -9577,7 +9585,7 @@
       window.VV = {
         state, map: mainMap, get sb() { return sb; }, get user() { return currentUser; },
         esc, fmtInt, fmtEur, fmtDec, fmtPct, showToast, fetchJsonCached, DATA_BASE, CAT_FACHADA_URL, CAT_INSPIRE_BASE, CAT_JSON_BASE,
-        catFetch, parseXml, xmlAll, xmlFirst, ceeReportHtml, inCatalonia, zoneCodes, pointInGeometry, rentSectionAt: (a, b) => rentSectionAt(a, b), rentaSeccionAt: (a, b) => rentaSeccionAt(a, b), checkNatura: (a, b) => checkNatura(a, b), setThematicLayer: (k, on) => setThematicLayer(k, on),
+        catFetch, parseXml, xmlAll, xmlFirst, ceeReportHtml, fetchCeeCatalonia, ceeLatestList, inCatalonia, zoneCodes, pointInGeometry, rentSectionAt: (a, b) => rentSectionAt(a, b), rentaSeccionAt: (a, b) => rentaSeccionAt(a, b), checkNatura: (a, b) => checkNatura(a, b), setThematicLayer: (k, on) => setThematicLayer(k, on),
         inspectPointData, getAllListings, setDataPopupVisible, setAppMode: (m) => setAppMode(m), openLogin: (m) => openLoginModal(m),
         portalState, listingMatchesSearch, pointInPoly, analyzeListing, listingPriceCheck, ibiEstimate, iteStatus, checkSiu, listingRiskCheck, listingCatastroCheck, listingCostsCheck, catDnprc, catSummarize, renderPins: () => renderMapPropertyPins(), openListing: (id) => openListingDetail(id), formatPrice,
         showSearch: () => { if (!state.searchExpanded) { setSearchMapMode(true); mainMap.invalidateSize({ animate: false, pan: false }); } },
@@ -9602,6 +9610,7 @@
   <script src="./vistas.js"></script>
   <script src="./notasimple.js"></script>
   <script src="./cee-etiqueta.js"></script>
+  <script src="./analisis.js"></script>
   <script src="./hoja.js"></script>
   <script src="./traducir.js"></script>
   <script src="./app.js"></script>

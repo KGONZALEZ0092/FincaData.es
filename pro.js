@@ -303,8 +303,10 @@
     // ---------------------------------------------------------------- informe: configuración
     const SECTIONS = [
       ["ident", "Identificación del inmueble", true],
+      ["resumen", "Puntuación y alertas", true],
       ["catastro", "Datos catastrales", true],
       ["fachada", "Foto de fachada", true],
+      ["satelite", "Fotos de satélite", true],
       ["valor", "Precio recomendado y ajustes", true],
       ["comparables", "Comparables cercanos", true],
       ["mercado", "Mercado de la zona (venta y alquiler)", true],
@@ -315,6 +317,10 @@
       ["suelo", "Valor del suelo y edificabilidad", false],
       ["ortofotos", "Fotos aéreas antiguas (1956 y actual)", false],
       ["nota", "Resumen de la nota simple", false],
+      ["epoca", "Riesgos por época, reforma y ayudas", false],
+      ["seguridad", "Seguridad y riesgo sísmico", false],
+      ["escuelas", "Colegios cercanos", false],
+      ["negociacion", "Puntos para negociar", false],
       ["entorno", "Servicios y distancias", true],
       ["gastos", "Gastos de compraventa", false],
       ["hipoteca", "Simulación de hipoteca", false],
@@ -325,9 +331,9 @@
     const BASIC = ["ident", "catastro", "fachada", "valor", "comparables", "notas"];
     // Niveles de detalle del informe según el cliente
     const LEVELS = {
-      prop: { label: "Propietario", secs: ["ident", "catastro", "fachada", "valor", "comparables", "mercado", "evolucion", "docs", "notas"] },
-      comp: { label: "Comprador", secs: ["ident", "catastro", "fachada", "valor", "mercado", "cee", "afecciones", "nota", "entorno", "gastos", "hipoteca", "notas"] },
-      tec: { label: "Técnico / inversor", secs: ["ident", "catastro", "fachada", "valor", "comparables", "mercado", "evolucion", "cee", "afecciones", "urbanismo", "suelo", "ortofotos", "nota", "entorno", "rentabilidad", "notas"] }
+      prop: { label: "Propietario", secs: ["ident", "resumen", "catastro", "fachada", "satelite", "valor", "comparables", "mercado", "evolucion", "docs", "notas"] },
+      comp: { label: "Comprador", secs: ["ident", "resumen", "catastro", "fachada", "satelite", "valor", "mercado", "cee", "afecciones", "nota", "epoca", "seguridad", "escuelas", "negociacion", "entorno", "gastos", "hipoteca", "notas"] },
+      tec: { label: "Técnico / inversor", secs: ["ident", "resumen", "catastro", "fachada", "satelite", "valor", "comparables", "mercado", "evolucion", "cee", "afecciones", "urbanismo", "suelo", "ortofotos", "nota", "epoca", "seguridad", "escuelas", "negociacion", "entorno", "rentabilidad", "notas"] }
     };
     const DOCS = [
       ["nota", "Nota simple actualizada"],
@@ -457,6 +463,16 @@
       .doc-ok { color: #15803d; font-weight: 700; } .doc-no { color: #b45309; font-weight: 700; }
       .orto figure { margin: 0; } .orto img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; background: #e5e7eb; } .orto figcaption { font-size: 8.5pt; color: #6b7280; margin-top: 2px; }
       .notes { white-space: pre-wrap; font-size: 9.5pt; }
+      .an-rep { display: flex; gap: 16px; align-items: center; } .an-ring { display: grid; justify-items: center; gap: 2px; font-size: 9pt; }
+      .an-parts { flex: 1; display: grid; gap: 5px; } .an-p { display: grid; grid-template-columns: 95px 1fr 26px; gap: 8px; align-items: center; font-size: 9pt; }
+      .an-p i { height: 7px; border-radius: 6px; background: #e5e7eb; overflow: hidden; } .an-p em { display: block; height: 100%; } .an-p b { text-align: right; }
+      .an-al { display: grid; gap: 3px; margin-top: 8px; font-size: 9pt; } .an-al div { padding: 4px 7px; border-radius: 5px; background: #f3f4f6; }
+      .an-al .bad { background: #fee2e2; } .an-al .warn { background: #fef3c7; } .an-al .ok { background: #dcfce7; }
+      .an-gd { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; font-size: 8.5pt; } .an-gd span { background: #dcfce7; border-radius: 10px; padding: 2px 7px; }
+      .tbl { width: 100%; border-collapse: collapse; font-size: 8.5pt; } .tbl th { text-align: left; background: #f3f4f6; padding: 3px 5px; } .tbl td { border-bottom: 1px solid #e5e7eb; padding: 3px 5px; }
+      .neg { margin: 0 0 0 16px; padding: 0; font-size: 9pt; display: grid; gap: 3px; }
+      .sat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .sat { margin: 0; } .sat-box { position: relative; aspect-ratio: 1; border-radius: 5px; overflow: hidden; background: #e5e7eb; }
+      .sat-box img, .sat-box svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .sat figcaption { font-size: 8.5pt; color: #6b7280; margin-top: 2px; }
       .cee-lbl-wrap { margin: 2px 0 6px; } .cee-lbl-wrap svg { width: 100%; max-width: 120mm; height: auto; }
       .foot { margin-top: 10px; font-size: 7.5pt; color: #6b7280; border-top: 1px solid #e5e7eb; padding-top: 6px; }
       .muted { color: #6b7280; }
@@ -503,6 +519,15 @@
           ${rRow("Dirección", state.direccion)}${rRow("Referencia catastral", state.rc || "—")}
           ${rRow("Municipio", `${state.municipio || "—"}${state.provincia ? ` (${state.provincia})` : ""}`)}${rRow("Coordenadas", `${(+state.lat).toFixed(5)}, ${(+state.lng).toFixed(5)}`)}
         </div>`));
+      const AN = window.VVAnalisis;
+      const an = AN?.report?.();
+      if (S.resumen && an) {
+        parts.push(rSec("Puntuación del inmueble", `<div class="an-rep"><div class="an-ring" style="color:#111">${AN.ring(an.global, 92)}<b style="color:${AN.COL(an.global)}">${esc(AN.label(an.global))}</b></div>
+          <div class="an-parts">${AN.PARTS.map(([k, l]) => `<div class="an-p"><span>${esc(l)}</span><i><em style="width:${an.parts[k]}%;background:${AN.COL(an.parts[k])}"></em></i><b>${an.parts[k]}</b></div>`).join("")}</div></div>
+          ${an.alerts.length ? `<div class="an-al">${an.alerts.map(([lv, t]) => `<div class="${lv}">${lv === "bad" ? "⛔" : lv === "warn" ? "⚠" : "ℹ"} ${esc(t)}</div>`).join("")}</div>` : `<div class="an-al"><div class="ok">✓ Sin alertas importantes con los datos disponibles</div></div>`}
+          ${an.good.length ? `<div class="an-gd">${an.good.map((g) => `<span>✓ ${esc(g)}</span>`).join("")}</div>` : ""}`,
+          "Puntuación orientativa de 0 a 100 calculada con datos públicos (Catastro, riesgos, mercado, entorno). No sustituye una inspección técnica."));
+      }
       if (S.catastro) parts.push(rSec("Datos catastrales", `<div class="two">
           ${rRow("Clase", VV.txt("pubClase"))}${rRow("Uso principal", VV.txt("pubUsoSup"))}
           ${rRow("Superficie construida", VV.txt("pubSupConstruida"))}${rRow("Superficie de la parcela", VV.txt("pubSupParcela"))}
@@ -512,6 +537,7 @@
       if (S.fachada && cat?.building?.hasFachada && state.rc) {
         parts.push(rSec("Fachada", `<img class="fach" src="${esc(VV.CAT_FACHADA_URL + encodeURIComponent(String(state.rc).slice(0, 14)))}" alt="Fachada" onerror="this.closest('.sec').remove()" />`, "Foto: Dirección General del Catastro."));
       }
+      if (S.satelite && AN) { const sat = AN.satHtml(); if (sat) parts.push(rSec("Vista de satélite", sat)); }
       if (S.valor) {
         parts.push(rSec("Precio recomendado", v.total ? `
           <div class="price"><div><div class="big">${esc(eur(v.total))}</div><div class="rng">Horquilla: ${esc(eur(v.min))} – ${esc(eur(v.max))}</div><div class="rng" style="font-size:8pt;color:#6b7280;">${esc(v.confText)}</div></div>
@@ -568,6 +594,21 @@
         parts.push(rSec("Nota simple (resumen)", nr ? nr.map(([k, val]) => rRow(k, val)).join("") : `<div class="muted">No se ha subido la nota simple de este inmueble (Nota simple → Resumir mi nota simple).</div>`,
           "Resumen automático de la nota simple del Registro de la Propiedad aportada. Orientativo: no sustituye la nota completa."));
       }
+      if (S.epoca && an) {
+        parts.push(rSec("Riesgos por la época del edificio, reforma y ayudas", `${an.epoch.length ? an.epoch.map(([t, d]) => rRow(t, d)).join("") : `<div class="muted">Edificio reciente o sin año: sin riesgos específicos por época.</div>`}
+          ${an.ref ? rRow("Reforma estimada", `${eur(an.ref.lo)} – ${eur(an.ref.hi)} · ${an.ref.scope}${an.ref.energy ? " + mejora energética" : ""}`) : ""}
+          ${an.grants.map(([t, d]) => rRow(t, d)).join("")}`, "Riesgos típicos según el año de construcción del Catastro y costes orientativos de mercado. Pide presupuesto y una inspección técnica."));
+      }
+      if (S.seguridad && an) {
+        const strip = (h) => h.replace(/<div class="an-row"><span>([\s\S]*?)<\/span><b[^>]*>([\s\S]*?)<\/b><\/div>/g, (m0, a1, b1) => rRow(a1.replace(/<[^>]+>/g, ""), b1.replace(/<[^>]+>/g, ""))).replace(/<div class="an-muted">([\s\S]*?)<\/div>/g, '<div class="muted">$1</div>');
+        parts.push(rSec("Seguridad y riesgo sísmico", strip(AN.crimeHtml(an.crime) + AN.seisHtml(an.seismic, an.sl)), "Fuentes: Ministerio del Interior (Balance de Criminalidad), INE e Instituto Geográfico Nacional."));
+      }
+      if (S.escuelas && an) {
+        const sc = an.schools;
+        parts.push(rSec("Colegios cercanos", sc?.list?.length ? `<table class="tbl"><tr><th>Centro</th><th>Tipo</th><th>Niveles</th><th>Distancia</th></tr>${sc.list.slice(0, 10).map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.tipo || "—")}</td><td>${esc(x.niveles.join(", ") || "—")}</td><td>${esc(fmtInt(x.d))} m</td></tr>`).join("")}</table>` : `<div class="muted">${sc ? "No hay centros educativos a menos de 1,5 km." : "No se han podido consultar."}</div>`,
+          `Fuente: ${sc?.src || "—"}. En España no hay una valoración oficial pública de los colegios: consulta las opiniones de cada centro y la web de educación de tu comunidad.`));
+      }
+      if (S.negociacion && an) parts.push(rSec("Puntos para negociar", `<ol class="neg">${an.neg.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>`));
       if (S.ortofotos) {
         const lat = state.lat, lng = state.lng, dLat = 0.0018, dLng = 0.0018 / Math.cos((lat * Math.PI) / 180);
         const bb = [lng - dLng, lat - dLat, lng + dLng, lat + dLat].map((x) => x.toFixed(6)).join(",");
