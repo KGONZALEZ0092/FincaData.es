@@ -1,7 +1,7 @@
 {
-  "name": "Viviendia · Portal inmobiliario y datos catastrales",
+  "name": "Viviendia Data · Catastro, urbanismo y riesgos",
   "short_name": "Viviendia",
-  "description": "Busca vivienda, consulta la ficha catastral de cualquier parcela y gestiona tu cartera inmobiliaria.",
+  "description": "Catastro, urbanismo, riesgos y valor de cualquier inmueble de España, con herramientas para agentes inmobiliarios.",
   "id": "./",
   "start_url": "./?origen=app",
   "scope": "./",

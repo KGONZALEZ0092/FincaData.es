@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Viviendia · Portal Inmobiliario y Viviendia Data</title>
+  <title>Viviendia Data · Catastro, urbanismo y riesgos de cualquier inmueble</title>
   <meta name="theme-color" content="#070d19" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
@@ -2517,7 +2517,7 @@
       </svg>
     </div>
     <div class="splash-brand-title">Viviendia</div>
-    <div class="splash-sub">Portal Inmobiliario · Catastro · Entorno y Riesgos</div>
+    <div class="splash-sub">Catastro · Urbanismo · Entorno y riesgos · Valor</div>
   </div>
 
   <!-- Cierre táctil/clic inmediato y respaldo temporizado de ~3,2s -->
@@ -2731,6 +2731,13 @@
           </div>
         </div>
         <div class="set-row">
+          <b>Pantalla al abrir la web</b>
+          <div class="set-seg" id="setStart">
+            <button type="button" data-start-set="data">🗂 Viviendia Data</button>
+            <button type="button" data-start-set="portal">🏠 Anuncios</button>
+          </div>
+        </div>
+        <div class="set-row">
           <b>Mapa al abrir la web</b>
           <div class="set-seg" id="setBase">
             <button type="button" data-base-set="satellite">🛰 Satélite</button>
@@ -2762,12 +2769,21 @@
        6. BARRA INFERIOR MINIMALISTA EN VERDE NEÓN SOBRE FONDO OSCURO
        ======================================================================= -->
   <nav class="bottom-neon-bar" id="bottomNeonBar" aria-label="Navegación inferior">
-    <button type="button" class="neon-nav-btn active" data-nav="search" id="btnNavSearch" aria-label="Buscar" title="Buscar viviendas">
+    <button type="button" class="neon-nav-btn active" data-nav="data" aria-label="Viviendia Data" title="Viviendia Data: catastro, urbanismo, riesgos y valor de cualquier inmueble">
+      <svg viewBox="0 0 24 24">
+        <polygon points="12 2 2 7 12 12 22 7 12 2" />
+        <polyline points="2 12 12 17 22 12" />
+        <polyline points="2 17 12 22 22 17" />
+      </svg>
+      <span class="nav-lbl">Data</span>
+    </button>
+
+    <button type="button" class="neon-nav-btn" data-nav="search" id="btnNavSearch" aria-label="Anuncios" title="Anuncios de viviendas">
       <svg viewBox="0 0 24 24">
         <circle cx="11" cy="11" r="7" />
         <line x1="21" y1="21" x2="16.65" y2="16.65" />
       </svg>
-      <span class="nav-lbl">Buscar</span>
+      <span class="nav-lbl">Anuncios</span>
     </button>
 
     <button type="button" class="neon-nav-btn" data-nav="publish" aria-label="Publicar anuncio" title="Publicar anuncio">
@@ -2790,14 +2806,6 @@
       <span class="nav-lbl">Oficina</span>
     </button>
 
-    <button type="button" class="neon-nav-btn" data-nav="data" aria-label="Viviendia Data" title="Viviendia Data">
-      <svg viewBox="0 0 24 24">
-        <polygon points="12 2 2 7 12 12 22 7 12 2" />
-        <polyline points="2 12 12 17 22 12" />
-        <polyline points="2 17 12 22 22 17" />
-      </svg>
-      <span class="nav-lbl">Data</span>
-    </button>
 
     <button type="button" class="neon-nav-btn" data-nav="settings" aria-label="Ajustes" title="Ajustes: tema, mapa y preferencias">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -3214,6 +3222,9 @@
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
       const APP_VERSION = "v1.2";
       const DEFAULT_GPS = { lat: 41.4938, lng: 2.2945, city: "Alella", prov: "Barcelona" };
+      // Pantalla al abrir la web: Viviendia Data (por defecto) o los anuncios
+      const START_KEY = "viviendia_start";
+      function startPref() { try { return localStorage.getItem(START_KEY) === "portal" ? "portal" : "data"; } catch (_) { return "data"; } }
       const DEFAULT_ADDR_TEXT = "Avinguda Gaietana, 50, Alella";
       const FALLBACK_PHOTO = "img/anuncios/salon-1.jpg";
 
@@ -8907,8 +8918,8 @@
         if (toggleBtn) toggleBtn.setAttribute("aria-checked", isData ? "true" : "false");
 
         document.title = isData
-          ? "Viviendia Data · Visor Catastral y Valoración"
-          : "Viviendia · Portal Inmobiliario y Viviendia Data";
+          ? "Viviendia Data · Catastro, urbanismo y riesgos de cualquier inmueble"
+          : "Viviendia · Anuncios de viviendas";
 
         syncMapLayersForMode();
         mainMap.invalidateSize({ animate: false, pan: false });
@@ -8927,7 +8938,9 @@
           inspectPointData(payload.lat, payload.lng, payload.rc || "");
         } else {
           mainMap.setView(prevCenter, prevZoom, { animate: false });
-          if (isData) {
+          if (isData && payload.noInspect) {
+            // Sin parcela elegida todavía
+          } else if (isData) {
             // Conserva la referencia solo si el centro sigue siendo la misma parcela
             const samePlace = state.rc && Math.abs(prevCenter.lat - state.lat) < 0.0005 && Math.abs(prevCenter.lng - state.lng) < 0.0005;
             inspectPointData(prevCenter.lat, prevCenter.lng, samePlace ? state.rc : "");
@@ -9066,6 +9079,15 @@
       const sharedSpot = readShareHash();
       if (sharedSpot) {
         setAppMode("data", { centerTarget: true, lat: sharedSpot.lat, lng: sharedSpot.lng, rc: sharedSpot.rc });
+      } else if (!new URLSearchParams(location.search).get("anuncio") && startPref() === "data") {
+        // Viviendia Data es la pantalla principal: mapa listo para pinchar una parcela, sin consultar nada todavía
+        mainMap.setView([DEFAULT_GPS.lat, DEFAULT_GPS.lng], 17, { animate: false });
+        setAppMode("data", { noInspect: true });
+        if (window.matchMedia("(max-width: 768px)").matches) setDataPopupVisible(false);
+        setTimeout(() => showToast("Pincha una parcela del mapa o busca una dirección o referencia catastral"), 900);
+      } else {
+        syncBottomNavSelection("home");
+        document.title = "Viviendia · Anuncios de viviendas";
       }
 
       // ===== Tema claro (día) / oscuro (noche) =====
@@ -9109,6 +9131,7 @@
         if (sp) sp.checked = !splashOff;
         const sl = document.getElementById("setSatLabels");
         if (sl) sl.checked = satLabelsOn();
+        document.querySelectorAll("[data-start-set]").forEach((b) => b.classList.toggle("active", b.dataset.startSet === startPref()));
       }
       function openSettings() {
         syncSettings();
@@ -9140,6 +9163,11 @@
         try { localStorage.setItem(SAT_LABELS_KEY, e.target.checked ? "1" : "0"); } catch (_) {}
         syncSatLabels();
       });
+      document.querySelectorAll("[data-start-set]").forEach((b) => b.addEventListener("click", () => {
+        try { localStorage.setItem(START_KEY, b.dataset.startSet); } catch (e) {}
+        syncSettings();
+        showToast(b.dataset.startSet === "data" ? "La web se abrirá en Viviendia Data" : "La web se abrirá en los anuncios");
+      }));
       document.getElementById("setSplash")?.addEventListener("change", (e) => {
         try { localStorage.setItem("viviendia_splash_off", e.target.checked ? "0" : "1"); } catch (_) {}
       });

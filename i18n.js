@@ -21,7 +21,7 @@
   // ---------- Exact texts ----------
   const D = {
     // General
-    "Portal Inmobiliario · Catastro · Entorno y Riesgos": "Property Portal · Land Registry · Surroundings & Risks",
+    "Portal Inmobiliario · Catastro · Entorno y Riesgos": "Property Portal · Land Registry · Surroundings & Risks", "Catastro · Urbanismo · Entorno y riesgos · Valor": "Land registry · Planning · Surroundings & risks · Value", "Anuncios": "Listings", "Pantalla al abrir la web": "Screen when opening the site", "🗂 Viviendia Data": "🗂 Viviendia Data", "🏠 Anuncios": "🏠 Listings", "Pincha una parcela del mapa o busca una dirección o referencia catastral": "Tap a plot on the map or search an address or cadastral reference", "La web se abrirá en Viviendia Data": "The site will open in Viviendia Data", "La web se abrirá en los anuncios": "The site will open in the listings", "Referencia catastral del inmueble": "Cadastral reference of the property",
     "Portal inmobiliario y datos catastrales": "Property portal and land-registry data",
     "Satélite": "Satellite", "Mapa": "Map", "Callejero": "Street map", "Inicio": "Home", "Publicar": "Sell", "Favoritos": "Favourites", "Oficina": "Office", "Data": "Data",
     "Medir distancia": "Measure distance", "Distancia": "Distance", "Área": "Area", "Haz clic en el mapa para marcar puntos.": "Click on the map to add points.",
