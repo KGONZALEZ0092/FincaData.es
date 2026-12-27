@@ -895,7 +895,7 @@
   // Parte 2: oficina (cartera, compradores, contactos), prospección y plan
   // =========================================================================
   window.__vvProPart2 = function (P) {
-    const { VV, CFG, $, $$, LS, num, eur, uid, norm, debounce, distKm, openModal, closeModal, head,
+    const { VV, CFG, $, $$, LS, num, eur, uid, norm, debounce, distKm, median, openModal, closeModal, head,
       currentPlan, requirePro, PLAN_NAMES, Store, storageNote, useRemote, loadRemoteProfile, saveAgent, getAgent, DOCS } = P;
     const { state, esc, fmtInt, showToast } = VV;
 
@@ -2215,7 +2215,9 @@
 
     const PRESETS = {
       captacion: { label: "🧲 Mapa de captación (todo junto)", mode: "captacion", f: {} },
-      solares: { label: "🟩 Solares sin edificar", mode: "solares", f: { areaMin: 100 } },
+      solares: { label: "🟩 Solares urbanos (≥ 500 m²)", mode: "solares", f: { areaMin: 500 } },
+      edif: { label: "📐 Casas con edificabilidad sin agotar", mode: "edif", f: {} },
+      pre75: { label: "🏛 Edificios anteriores a 1975", f: { use: "1_residential", dwMin: 2, yearMax: 1974 } },
       casas: { label: "🏡 Casas grandes antiguas", f: { use: "1_residential", dwMin: 1, dwMax: 1, areaMin: 200, yearMax: 1985 } },
       rehab: { label: "🏚 Edificios a rehabilitar", f: { use: "1_residential", dwMin: 4, yearMax: 1965 } },
       sinviv: { label: "🏢 Edificios de un solo dueño", f: { use: "1_residential", dwMin: 2, unitsEqDw: true, yearMax: 1990 } },
@@ -2304,10 +2306,10 @@
             <label class="pro-field">Año hasta<input id="ppYmax" inputmode="numeric" /></label>
             <label class="pro-field">Viviendas mín.<input id="ppDmin" inputmode="numeric" /></label>
             <label class="pro-field">Viviendas máx.<input id="ppDmax" inputmode="numeric" /></label>
-            <label class="pro-field">m² construidos mín.<input id="ppAmin" inputmode="numeric" /></label>
-            <label class="pro-field">m² construidos máx.<input id="ppAmax" inputmode="numeric" /></label>
+            <label class="pro-field"><span id="ppAminL">m² construidos mín.</span><input id="ppAmin" inputmode="numeric" /></label>
+            <label class="pro-field"><span id="ppAmaxL">m² construidos máx.</span><input id="ppAmax" inputmode="numeric" /></label>
           </div>
-          <div class="of-item-actions"><button type="button" class="pro-btn primary" id="ppRun">🔍 Buscar en la zona visible</button><button type="button" class="pro-btn ghost sm" id="ppCsv" disabled>⬇ CSV</button><button type="button" class="pro-btn ghost sm" id="ppLetters" disabled>✉️ Cartas</button><button type="button" class="pro-btn ghost sm" id="ppClear">Limpiar</button></div>
+          <div class="of-item-actions"><button type="button" class="pro-btn primary" id="ppRun">🔍 Buscar en la zona visible</button><button type="button" class="pro-btn ghost sm" id="ppCsv" disabled title="Descarga la lista para abrirla en Excel">⬇ Excel</button><button type="button" class="pro-btn ghost sm" id="ppLetters" disabled>✉️ Cartas</button><button type="button" class="pro-btn ghost sm" id="ppClear">Limpiar</button></div>
           <div class="pro-muted" id="ppStatus">Mueve el mapa a la zona que quieres trabajar (un barrio o una urbanización) y pulsa Buscar.</div>
           <div class="pp-res" id="ppRes"></div>
           <div class="pro-muted">Datos públicos del Catastro (sin titulares). Úsalos para planificar buzoneo o visitas; respeta el RGPD y las listas Robinson.</div>
@@ -2324,13 +2326,46 @@
         pp.dataset.mode = PRESETS[b.dataset.preset].mode || "";
         $$("[data-preset]", pp).forEach((x) => x.classList.toggle("ghost", x !== b));
         if (pp.dataset.mode === "estancados") { showStagnant(); return; }
-        if (ppData.length && (pp.dataset.mode !== "solares" || ppParcels.length)) showResults(); else runProspect();
+        syncAreaLabels();
+        if (ppData.length && ((pp.dataset.mode !== "solares" && pp.dataset.mode !== "edif") || ppParcels.length)) showResults(); else runProspect();
       }));
       $$("select, input", pp).forEach((el) => el.addEventListener("input", debounce(() => { pp.dataset.unitsEqDw = ""; if (el.id === "ppUse" || el.id === "ppCond") pp.dataset.mode = ""; if (ppData.length) showResults(); }, 350)));
       $("#ppRun", pp).addEventListener("click", runProspect);
       $("#ppClear", pp).addEventListener("click", () => { ppData = []; ppKey = ""; ppParcels = []; ppParcelKey = ""; $("#ppLetters", pp).disabled = true; ppLayer.clearLayers(); $("#ppRes", pp).innerHTML = ""; $("#ppStatus", pp).textContent = "Resultados borrados."; $("#ppCsv", pp).disabled = true; });
       $("#ppCsv", pp).addEventListener("click", exportCsv);
       $("#ppLetters", pp).addEventListener("click", () => openLetters(pp._res || [], pp.dataset.mode === "solares"));
+    }
+    function syncAreaLabels() {
+      const plot = pp.dataset.mode === "solares" || pp.dataset.mode === "edif";
+      $("#ppAminL", pp).textContent = plot ? "m² de parcela mín." : "m² construidos mín.";
+      $("#ppAmaxL", pp).textContent = plot ? "m² de parcela máx." : "m² construidos máx.";
+    }
+    // Casas con edificabilidad sin agotar: lo construido en su parcela frente a lo habitual en la zona
+    function unusedBuildability(f) {
+      const builtBy = new Map(), byRc = new Map();
+      for (const b of ppData) {
+        const k = String(b.rc).slice(0, 14);
+        builtBy.set(k, (builtBy.get(k) || 0) + (b.area || 0));
+        if (!byRc.has(k)) byRc.set(k, b);
+      }
+      const ratios = [];
+      const rows = [];
+      for (const p of ppParcels) {
+        if (isRustic(p.rc) || !p.area || p.area < 80) continue;
+        const k = String(p.rc).slice(0, 14);
+        const built = builtBy.get(k);
+        if (!built) continue;
+        const r = built / p.area;
+        if (r > 0 && r < 8) ratios.push(r);
+        const b = byRc.get(k);
+        if (b?.use === "1_residential" && (b.dwellings ?? 0) <= 1) rows.push({ p, b, built, r });
+      }
+      if (ratios.length < 5) return { list: [], median: null, n: ratios.length };
+      const med = median(ratios);
+      const list = rows.filter(({ p, r }) => r < med * 0.6 && p.area >= (f.areaMin || 300) && (!f.areaMax || p.area <= f.areaMax))
+        .map(({ p, b, built, r }) => ({ ...b, rc: p.rc, pts: p.pts, c: p.c, parcelArea: p.area, builtArea: built, ratio: r, zoneRatio: med, spare: Math.round((med - r) * p.area), edif: true }))
+        .sort((a, b2) => b2.spare - a.spare);
+      return { list, median: med, n: ratios.length };
     }
     function closeProspect() {
       pp?.classList.remove("open");
@@ -2379,7 +2414,7 @@
         ppParcels = []; ppParcelKey = "";
         if (failed) showToast(`${failed} de ${tiles.length} partes de la zona no respondieron`);
       }
-      if (pp.dataset.mode === "solares" && ppParcelKey !== key) {
+      if ((pp.dataset.mode === "solares" || pp.dataset.mode === "edif") && ppParcelKey !== key) {
         const per = Math.max(1, Math.ceil(Math.sqrt(area / 0.5)));
         const byRc = new Map();
         let failed = 0, total = per * per;
@@ -2460,6 +2495,7 @@
       if (pp.dataset.mode === "captacion") return showCaptacion();
       const f = ppFilters();
       const solares = pp.dataset.mode === "solares";
+      if (pp.dataset.mode === "edif") return showEdif(f);
       let res = solares
         ? vacantParcels(ppParcels, ppData).filter((p) => (!f.areaMin || (p.area || 0) >= f.areaMin) && (!f.areaMax || (p.area || 0) <= f.areaMax))
         : applyFilters(ppData, f);
@@ -2604,11 +2640,43 @@
         </style></head><body>${pages}</body></html>`);
       });
     }
+    function showEdif(f) {
+      const { list, median: med, n } = unusedBuildability(f);
+      const status = $("#ppStatus", pp);
+      status.innerHTML = med == null
+        ? "No hay suficientes parcelas edificadas en la zona visible para comparar. Aleja un poco el mapa."
+        : `${fmtInt(list.length)} casas aprovechan menos del 60 % de lo habitual en la zona. Edificabilidad media de ${fmtInt(n)} parcelas vecinas: <b>${esc(med.toFixed(2).replace(".", ","))} m²/m²</b>. Es una estimación: confirma la edificabilidad real en la normativa urbanística.`;
+      const shown = list.slice(0, 300);
+      ppLayer.clearLayers();
+      shown.forEach((bd) => {
+        const poly = L.polygon(bd.pts, { color: "#0ea5e9", weight: 2, fillColor: "#0ea5e9", fillOpacity: 0.3 }).addTo(ppLayer);
+        poly.bindTooltip(`≈ ${fmtInt(bd.spare)} m² más construibles`, { sticky: true });
+        poly.on("click", (ev) => { L.DomEvent.stopPropagation(ev); pickBuilding(bd); });
+      });
+      $("#ppRes", pp).innerHTML = shown.map((bd, i) => `<div class="pp-item" data-i="${i}">
+          <b>📐 ≈ ${esc(fmtInt(bd.spare))} m² más construibles</b>
+          <div>Parcela ${esc(fmtInt(bd.parcelArea))} m² · construido ${esc(fmtInt(bd.builtArea))} m² (${esc(bd.ratio.toFixed(2).replace(".", ","))} m²/m²)${bd.year ? ` · ${esc(String(bd.year))}` : ""}</div>
+          <div>RC ${esc(bd.rc)} <button type="button" class="pro-btn sm ghost" data-save="${i}" style="min-height:24px;padding:2px 8px;">💼</button></div>
+        </div>`).join("");
+      $$(".pp-item", pp).forEach((el) => el.addEventListener("click", (ev) => {
+        const bd = shown[+el.dataset.i];
+        if (ev.target.closest("[data-save]")) { ev.stopPropagation(); saveBuilding(bd); return; }
+        pickBuilding(bd);
+      }));
+      $("#ppCsv", pp).disabled = !list.length;
+      $("#ppLetters", pp).disabled = !list.length;
+      pp._res = list;
+    }
     function exportCsv() {
       const res = pp._res || [];
       const rows = [["referencia_catastral", "uso", "año", pp.dataset.mode === "solares" ? "m2_parcela" : "m2_construidos", "viviendas", "inmuebles", "estado", "lat", "lng"],
         ...res.map((b) => [b.rc, b.solar ? "Solar sin edificar" : USES[b.use] || b.use, b.year ?? "", b.area ?? "", b.dwellings ?? "", b.units ?? "", b.cond, b.c[0].toFixed(6), b.c[1].toFixed(6), ...(b.capScore ? [b.capScore, b.capWhy.join(" | ")] : [])])];
       if (pp.dataset.mode === "captacion") rows[0].push("puntuacion_captacion", "senales");
+      if (pp.dataset.mode === "edif") {
+        rows[0].push("m2_parcela", "edificabilidad_actual_m2m2", "edificabilidad_media_zona_m2m2", "m2_construibles_estimados");
+        res.forEach((b, i) => rows[i + 1].push(b.parcelArea, b.ratio.toFixed(2).replace(".", ","), b.zoneRatio.toFixed(2).replace(".", ","), b.spare));
+      }
+      if (res.some((b) => b.iteYear)) { rows[0].push("ite_año"); res.forEach((b, i) => rows[i + 1].push(b.iteYear || "")); }
       const csv = "\ufeff" + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
