@@ -252,9 +252,9 @@
     { sel: "#inpDataSearch, #btnDataMobileExpand", title: "Busca cualquier inmueble", text: "Escribe una dirección, una referencia catastral o unas coordenadas. También puedes tocar directamente cualquier parcela del mapa." },
     { sel: "#map", title: "Toca una parcela", text: "Se abre la ficha con todos los datos públicos: Catastro, urbanismo, riesgos, certificado energético, precios, servicios y mucho más." },
     { sel: "#btnLayersPanel, #btnDataMobileExpand", title: "Capas del mapa", text: "Activa capas como el precio por zona, los anuncios reales, el radón, el ruido o las zonas inundables para ver la zona de un vistazo." },
-    { sel: "#btnCaptacion, .neon-nav-btn[data-nav='settings']", title: "Alertas de captación", text: "Cada día, los anuncios de tu zona que bajan de precio, llevan meses publicados o piden demasiado: propietarios a los que llamar con un informe en la mano.", mob: "Cada día, los anuncios de tu zona que bajan de precio, llevan meses publicados o piden demasiado. En el móvil las tienes en Ajustes, junto a «Mi panel»." },
+    { sel: "#btnCaptacion, #btnDataMobileExpand", title: "Alertas de captación", text: "Cada día, los anuncios de tu zona que bajan de precio, llevan meses publicados o piden demasiado: propietarios a los que llamar con un informe en la mano.", mob: "Cada día, los anuncios de tu zona que bajan de precio, llevan meses publicados o piden demasiado. En el móvil las tienes en Ajustes, junto a «Mi panel»." },
     { sel: "#btnInformePdf", title: "Informe PDF en un clic", text: "Desde la ficha, genera el informe con tu marca: completo para técnicos, para compradores o la versión «Propietario» para captar." },
-    { sel: "#btnDashboard, .neon-nav-btn[data-nav='settings']", title: "Tu panel", text: "Aquí tienes tus oportunidades, las parcelas que sigues y tus últimos informes. La visita guiada se puede repetir desde Ajustes." }
+    { sel: "#btnDashboard, #btnDashboardMobile", title: "Mi panel", text: "Tus oportunidades de captación, las parcelas que sigues con sus cambios, tus notas y recordatorios y tus últimos informes, todo en un sitio. La visita guiada se puede repetir desde Ajustes." }
   ];
   let tourEl = null, tourIdx = 0;
   const visible = (el) => {
@@ -265,9 +265,17 @@
     return cs.visibility !== "hidden" && cs.display !== "none" && !el.closest("[hidden]");
   };
 
+  // La visita se marca como vista en el dispositivo y en la cuenta: no vuelve a salir al entrar de nuevo ni en otro dispositivo
+  const tourSeen = () => LS.get(TOUR, false) || V().user?.user_metadata?.tour_done === true;
+  function markTourSeen() {
+    LS.set(TOUR, true);
+    const sb = V().sb, u = V().user;
+    if (sb && u && u.user_metadata?.tour_done !== true) sb.auth.updateUser({ data: { tour_done: true } }).catch(() => {});
+  }
   function startTour(force) {
-    if (!force && LS.get(TOUR, false)) return;
+    if (!force && tourSeen()) return;
     if (document.documentElement.classList.contains("fd-locked")) return;
+    markTourSeen();
     V().setAppMode?.("data");
     tourIdx = 0;
     if (!tourEl) {
@@ -311,7 +319,7 @@
 
   function endTour() {
     tourEl?.classList.remove("on");
-    LS.set(TOUR, true);
+    markTourSeen();
   }
 
   // ------------------------------------------------------------------ Botones y arranque
@@ -330,11 +338,9 @@
       tb.before(d);
     }
     const help = document.querySelector(".set-help-btns");
-    if (help && !help.querySelector("[data-fd-panel]")) {
-      help.insertAdjacentHTML("beforeend", icons(`<button type="button" class="set-link" data-fd-panel>🏠 Mi panel</button><button type="button" class="set-link" data-fd-capt>🔔 Captación</button><button type="button" class="set-link" data-fd-tour>🎓 Visita guiada</button>`));
+    if (help && !help.querySelector("[data-fd-tour]")) {
+      help.insertAdjacentHTML("beforeend", icons(`<button type="button" class="set-link" data-fd-tour>🎓 Visita guiada</button>`));
       const closeSet = () => document.getElementById("btnSettingsClose")?.click();
-      help.querySelector("[data-fd-panel]").addEventListener("click", () => { closeSet(); openPanel(); });
-      help.querySelector("[data-fd-capt]").addEventListener("click", () => { closeSet(); openCaptacion(); });
       help.querySelector("[data-fd-tour]").addEventListener("click", () => { closeSet(); setTimeout(() => startTour(true), 300); });
     }
   }
@@ -403,7 +409,7 @@
     };
     setTimeout(() => waitSplash(() => {
       if (document.documentElement.classList.contains("fd-locked")) return;
-      if (!LS.get(TOUR, false)) return startTour(false);
+      if (!tourSeen()) return startTour(false);
       const pref = LS.get(DASH, { auto: true });
       const today = new Date().toISOString().slice(0, 10);
       if (pref.auto !== false && pref.last !== today && !document.querySelector(".pro-modal.open")) openPanel();

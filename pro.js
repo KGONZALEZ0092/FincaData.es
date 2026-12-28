@@ -211,7 +211,7 @@
       }
     };
     const storageNote = () => (useRemote()
-      ? `<div class="pro-muted">☁️ Guardado en tu cuenta (Supabase): lo verás en cualquier dispositivo.</div>`
+      ? `<div class="pro-muted">☁️ Guardado en la nube: lo verás desde cualquier dispositivo.</div>`
       : VV.sb && VV.user && remoteMissing
         ? `<div class="pro-warn">Se está guardando solo en este navegador: falta ejecutar <strong>supabase/schema_pro.sql</strong> en tu proyecto de Supabase.</div>`
         : `<div class="pro-muted">💾 Guardado en este navegador. ${VV.sb ? "Inicia sesión para guardarlo en tu cuenta y verlo en otros dispositivos." : ""}</div>`);
@@ -504,7 +504,7 @@
       .kpis b { display: block; font-size: 14pt; color: var(--brand); font-family: "Space Grotesk", Inter, sans-serif; }
       .kpis span { font-size: 8pt; color: #4b5563; }
       .cta { margin-top: 9px; padding: 9px 11px; border-radius: 8px; background: color-mix(in srgb, var(--brand) 10%, #fff); border-left: 4px solid var(--brand); font-size: 9pt; }
-      .sat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .sat { margin: 0; } .sat-box { position: relative; aspect-ratio: 1; border-radius: 5px; overflow: hidden; background: #e5e7eb; }
+      .sat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .sat-grid.three { grid-template-columns: 1fr 1fr 1fr; } .sat { margin: 0; } .sat-box { position: relative; aspect-ratio: 1; border-radius: 5px; overflow: hidden; background: #e5e7eb; }
       .sat-box img, .sat-box svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .sat figcaption { font-size: 8.5pt; color: #6b7280; margin-top: 2px; }
       .cee-lbl-wrap { margin: 2px 0 6px; } .cee-lbl-wrap svg { width: 100%; max-width: 120mm; height: auto; }
       .foot { margin-top: 10px; font-size: 7.5pt; color: #6b7280; border-top: 1px solid #e5e7eb; padding-top: 6px; }
@@ -589,10 +589,16 @@
           ${rRow("Año de construcción", VV.txt("pubYear"))}${rRow("Plantas", VV.txt("pubFloors"))}
           ${rRow("Inmuebles / viviendas", VV.txt("pubUnits"))}
         </div>`, "Fuente: Dirección General del Catastro (datos públicos, sin datos protegidos)."));
-      if (S.fachada && cat?.building?.hasFachada && state.rc) {
-        parts.push(rSec("Fachada", `<img class="fach" src="${esc(VV.CAT_FACHADA_URL + encodeURIComponent(String(state.rc).slice(0, 14)))}" alt="Fachada" onerror="this.closest('.sec').remove()" />`, "Foto: Dirección General del Catastro."));
-      }
-      if (S.satelite && AN) { const sat = AN.satHtml(); if (sat) parts.push(rSec("Vista de satélite", sat)); }
+      // Fachada y satélite en la misma fila
+      const fachOk = S.fachada && cat?.building?.hasFachada && state.rc;
+      const fachSrc = fachOk ? (VV.fachadaCached?.(String(state.rc).slice(0, 14)) || VV.CAT_FACHADA_URL + encodeURIComponent(String(state.rc).slice(0, 14))) : "";
+      const sat = S.satelite && AN ? AN.satHtml() : "";
+      if (fachOk && sat) {
+        const fig = `<figure class="sat"><div class="sat-box"><img src="${esc(fachSrc)}" alt="Fachada" onerror="this.closest('figure').remove()" style="object-fit:cover"/></div><figcaption>Fachada (Catastro)</figcaption></figure>`;
+        parts.push(rSec("Fachada y vista de satélite", sat.replace('<div class="sat-grid">', `<div class="sat-grid three">${fig}`), "Foto de fachada: Dirección General del Catastro."));
+      } else if (fachOk) {
+        parts.push(rSec("Fachada", `<img class="fach" src="${esc(fachSrc)}" alt="Fachada" onerror="this.closest('.sec').remove()" />`, "Foto: Dirección General del Catastro."));
+      } else if (sat) parts.push(rSec("Vista de satélite", sat));
       if (S.valor) {
         parts.push(rSec("Precio recomendado", v.total ? `
           <div class="price"><div><div class="big">${esc(eur(v.total))}</div><div class="rng">Horquilla: ${esc(eur(v.min))} – ${esc(eur(v.max))}</div><div class="rng" style="font-size:8pt;color:#6b7280;">${esc(v.confText)}</div></div>
@@ -1767,7 +1773,7 @@
           <button type="button" class="of-tab" data-oft="estadisticas">Estadísticas</button>
           <button type="button" class="of-tab" data-oft="agencia">Agencia</button>
           <button type="button" class="of-tab" data-oft="herramientas">Herramientas</button>
-          <button type="button" class="of-tab" data-oft="plan">Mi marca y plan</button>
+          <button type="button" class="of-tab" data-oft="plan">${CFG.requirePlan ? "Mi marca y plan" : "Mi marca"}</button>
         </div>
         <div class="pro-body" id="ofBody"><div class="of-empty">Cargando…</div></div>`, { wide: false });
       box.style.width = "min(980px, 100%)";
@@ -2256,7 +2262,7 @@
           <div class="of-code" id="ofEmbed">${esc(embed)}</div>
           <div class="of-item-actions"><button type="button" class="pro-btn sm" id="ofCopyEmbed">📋 Copiar código</button><a class="pro-btn sm ghost" href="${esc(wUrl)}" target="_blank" rel="noopener">👁 Probar el widget</a></div>
         </div>
-        <div class="pro-card" style="margin-top:10px;">
+        <div class="pro-card" style="margin-top:10px;${CFG.requirePlan ? "" : "display:none"}">
           <h3>Plan ${CFG.requirePlan ? `· actual: ${esc(PLAN_NAMES[plan] || plan)}` : ""}</h3>
           ${CFG.requirePlan ? "" : `<div class="pro-note">Todas las funciones están desbloqueadas porque el cobro aún no está activado (<code>requirePlan</code> en <code>config.js</code>). Cómo activarlo: <strong>PAGOS.md</strong>.</div>`}
           ${CFG.requirePlan && sub?.status === "trialing" ? `<div class="pro-note">🎁 Estás en la prueba gratis de Pro hasta el <strong>${esc(fmtDate(sub.current_period_end))}</strong>.</div>` : ""}

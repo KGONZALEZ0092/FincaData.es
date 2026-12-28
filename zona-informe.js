@@ -52,7 +52,7 @@
       const ov = document.createElement("div");
       ov.className = "draw-overlay zr-draw";
       Object.assign(ov.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
-      ov.innerHTML = `<div class="draw-hint">✏️ Dibuja con el dedo o el ratón el contorno de la zona del informe <button type="button">Cancelar</button></div><svg><polyline /></svg>`;
+      ov.innerHTML = `<div class="draw-hint">✏️ Dibuja con el dedo o el ratón el contorno de la zona del informe (máx. ≈ 6 km² para incluir los edificios del Catastro) <span class="zr-size" style="font-weight:800"></span> <button type="button">Cancelar</button></div><svg><polyline /></svg>`;
       document.body.appendChild(ov);
       const line = $("polyline", ov);
       let pts = [], down = false;
@@ -65,6 +65,8 @@
         if (simple.length < 3) { showToast("Dibuja una zona algo más grande"); return; }
         const poly = simple.map((p) => { const x = map.containerPointToLatLng([p.x, p.y]); return [x.lat, x.lng]; });
         if (areaM2(poly) < 2000) { showToast("Dibuja una zona algo más grande"); return; }
+        const km2 = bboxKm2Of(poly);
+        if (km2 > 6 && confirm(`La zona mide unos ${fmtDec(km2)} km² y el máximo para consultar los edificios del Catastro es de unos 6 km².\n\nAceptar: dibujar una zona más pequeña.\nCancelar: hacer el informe sin los edificios (solo precios y anuncios).`)) { setTimeout(startDraw, 50); return; }
         runReport(poly);
       };
       document.addEventListener("keydown", onKey);
@@ -80,12 +82,24 @@
         if (Math.hypot(p.x - l.x, p.y - l.y) < 4) return;
         pts.push(p);
         line.setAttribute("points", pts.map((q) => `${q.x},${q.y}`).join(" "));
+        // Tamaño en directo: en rojo si supera el máximo
+        if (pts.length % 4 === 0) {
+          const km2 = bboxKm2Of(pts.map((q) => { const x = map.containerPointToLatLng([q.x, q.y]); return [x.lat, x.lng]; }));
+          const sz = $(".zr-size", ov); const big = km2 > 6;
+          if (sz) { sz.textContent = `· ${fmtDec(km2)} km²${big ? " — demasiado grande" : ""}`; sz.style.color = big ? "#f87171" : ""; }
+          line.style.stroke = big ? "#f87171" : "";
+        }
       });
       const up = () => { if (!down) return; down = false; finish(false); };
       ov.addEventListener("pointerup", up);
       ov.addEventListener("pointercancel", up);
     }
 
+    function bboxKm2Of(poly) {
+      const lats = poly.map((p) => p[0]), lngs = poly.map((p) => p[1]);
+      const s = Math.min(...lats), n = Math.max(...lats), w = Math.min(...lngs), e = Math.max(...lngs);
+      return (distM([s, w], [n, w]) / 1000) * (distM([s, w], [s, e]) / 1000);
+    }
     function clearZone() { if (zoneLayer) { map.removeLayer(zoneLayer); zoneLayer = null; } }
     function showZone(poly) {
       if (zoneLayer) map.removeLayer(zoneLayer);

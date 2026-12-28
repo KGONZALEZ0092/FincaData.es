@@ -110,7 +110,7 @@
   const ERR = (e) => {
     const m = String(e?.message || e || "");
     if (/invalid login credentials/i.test(m)) return "Correo o contraseña incorrectos. Si tu cuenta se creó con un enlace por correo, todavía no tiene contraseña: usa «¿Has olvidado la contraseña?» para crear una.";
-    if (/error sending|smtp|email rate/i.test(m)) return "No se ha podido enviar el correo ahora mismo (límite de envíos de Supabase). Prueba de nuevo en una hora o entra con tu contraseña.";
+    if (/error sending|smtp|email rate/i.test(m)) return "No se ha podido enviar el correo ahora mismo. Prueba de nuevo en una hora o entra con tu contraseña.";
     if (/email not confirmed/i.test(m)) return "Todavía no has confirmado tu correo: abre el enlace de invitación que te enviamos.";
     if (/signups? not allowed|user not found|otp_disabled/i.test(m)) return "Ese correo no tiene acceso. Pide una invitación.";
     if (/rate limit|too many/i.test(m)) return "Demasiados intentos. Espera un minuto y vuelve a probar.";
