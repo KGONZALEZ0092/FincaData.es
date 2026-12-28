@@ -116,7 +116,7 @@
 <script src="config.js"></script>
 <script>
   (function () {
-    const C = window.VIVIENDIA_CONFIG || {};
+    const C = window.FINCADATA_CONFIG || {};
     const P = C.prices || {};
     document.querySelectorAll("[data-price]").forEach((el) => { if (P[el.dataset.price]) el.textContent = P[el.dataset.price]; });
     document.querySelectorAll("[data-days]").forEach((el) => { el.textContent = C.trialDays || 14; });

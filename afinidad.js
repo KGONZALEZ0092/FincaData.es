@@ -9,7 +9,7 @@
     const $ = (s, r = document) => r.querySelector(s);
     const $$ = (s, r = document) => [...r.querySelectorAll(s)];
     const ui = () => window.VVPro?._ui;
-    const KEY = "viviendia_fit_v1";
+    const KEY = "fincadata_fit_v1";
     const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (_) { return null; } };
     const save = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (_) {} };
     const EXTRAS = ["Terraza", "Garaje", "Ascensor", "Piscina", "Trastero", "Aire acondicionado"];

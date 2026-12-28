@@ -8,7 +8,7 @@
   "use strict";
   const V = () => window.VV || {};
   const BASE = new URL("./vendor/", location.href).href;
-  const KEY = "viviendia_nota_v1";
+  const KEY = "fincadata_nota_v1";
   let tessWorker = null;
 
   // ---------- carga perezosa de librerías ----------

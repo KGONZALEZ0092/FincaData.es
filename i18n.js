@@ -4,7 +4,7 @@
 // kept as written. Language: Ajustes → Idioma, or ?lang=en / ?lang=es in the address.
 (function () {
   "use strict";
-  const KEY = "viviendia_lang";
+  const KEY = "fincadata_lang";
   try {
     const q = new URLSearchParams(location.search).get("lang");
     if (q === "en" || q === "es") localStorage.setItem(KEY, q);

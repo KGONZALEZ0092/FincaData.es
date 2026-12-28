@@ -3,11 +3,11 @@
    abre el correo con el texto preparado (feedbackEmail o el email del aviso legal en config.js). */
 (function () {
   const V = () => window.VV || {};
-  const CFG = () => window.VIVIENDIA_CONFIG || {};
+  const CFG = () => window.FINCADATA_CONFIG || {};
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const toast = (t) => (window.showToast || V().showToast || ((m) => alert(m)))(t);
   const KINDS = [["error", "🐞 Algo no funciona"], ["dato", "📊 Un dato está mal o falta"], ["sugerencia", "💡 Sugerencia"], ["otro", "💬 Otro"]];
-  const QUEUE = "viviendia_feedback_pending";
+  const QUEUE = "fincadata_feedback_pending";
 
   function context() {
     const st = V().state || {};

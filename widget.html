@@ -98,7 +98,7 @@
   <script>
     (function () {
       "use strict";
-      const CFG = window.VIVIENDIA_CONFIG || {};
+      const CFG = window.FINCADATA_CONFIG || {};
       const q = new URLSearchParams(location.search);
       const agentId = /^[0-9a-f-]{36}$/i.test(q.get("agente") || "") ? q.get("agente") : null;
       const agency = (q.get("nombre") || "").slice(0, 80);
@@ -227,14 +227,14 @@
             if (error) throw error;
           } else {
             // Sin agente o sin Supabase: demostración, se guarda en este navegador
-            const k = "viviendia_leads_v1";
+            const k = "fincadata_leads_v1";
             const all = JSON.parse(localStorage.getItem(k) || "[]");
             all.unshift({ ...lead, id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), created_at: new Date().toISOString(), seen: false });
             localStorage.setItem(k, JSON.stringify(all));
           }
           $("lead").hidden = true;
           $("done").hidden = false;
-          parent !== window && parent.postMessage({ type: "viviendia-lead" }, "*");
+          parent !== window && parent.postMessage({ type: "fincadata-lead" }, "*");
         } catch (ex) {
           err.textContent = "No se pudo enviar. Inténtalo de nuevo en unos minutos.";
           err.hidden = false;

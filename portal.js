@@ -153,7 +153,7 @@
     // =====================================================================
     // 3. BÚSQUEDAS GUARDADAS
     // =====================================================================
-    const LOCAL_KEY = "viviendia_saved_searches_v1";
+    const LOCAL_KEY = "fincadata_saved_searches_v1";
     let saved = [];
     let remoteOK = true;
     const useRemote = () => Boolean(VV.sb && VV.user && remoteOK);
@@ -365,7 +365,7 @@
     msgBtn?.addEventListener("click", () => openInbox());
 
     // =====================================================================
-    // 6. ANÁLISIS VIVIENDIA DE CADA ANUNCIO: precio, Catastro y riesgos
+    // 6. ANÁLISIS FINCADATA DE CADA ANUNCIO: precio, Catastro y riesgos
     // =====================================================================
     const LVL = { ok: ["🟢", "Bien"], warn: ["🟡", "Revisar"], bad: ["🔴", "Atención"], na: ["⚪", "Sin dato"] };
     const PRICE_TXT = {

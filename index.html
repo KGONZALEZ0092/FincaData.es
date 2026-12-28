@@ -13,10 +13,17 @@
   <meta name="apple-mobile-web-app-title" content="FincaData" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <script>
+    (function () { // Conserva los ajustes guardados con el nombre anterior de la web
+      try { [localStorage, sessionStorage].forEach(function (st) {
+        if (st.getItem("fincadata_migrated")) return;
+        for (var i = st.length - 1; i >= 0; i--) { var k = st.key(i); var old = "viv" + "iendia";
+          if (k && k.indexOf(old) === 0) { var nk = "fincadata" + k.slice(old.length); if (st.getItem(nk) === null) st.setItem(nk, st.getItem(k)); st.removeItem(k); } }
+        st.setItem("fincadata_migrated", "1"); }); } catch (e) {}
+    })();
     // Tema: "auto" (claro de 8:00 a 20:00, oscuro de noche), "light" o "dark"
     (function () {
       var pref = "auto";
-      try { pref = localStorage.getItem("viviendia_theme") || "auto"; } catch (e) {}
+      try { pref = localStorage.getItem("fincadata_theme") || "auto"; } catch (e) {}
       var h = new Date().getHours();
       var t = pref === "auto" ? (h >= 8 && h < 20 ? "light" : "dark") : pref;
       document.documentElement.setAttribute("data-theme", t);
@@ -90,7 +97,7 @@
     }
 
     /* =====================================================================
-       BARRA INFERIOR MINIMALISTA (VERDE NEÓN EN VIVIENDIA / LILA EN DATA)
+       BARRA INFERIOR MINIMALISTA (VERDE NEÓN EN FINCADATA / LILA EN DATA)
        ===================================================================== */
     .bottom-neon-bar {
       position: fixed;
@@ -801,7 +808,7 @@
     }
 
     /* =====================================================================
-       PANTALLA PRINCIPAL VIVIENDIA (LIMPIA HASTA "PUBLICA TU ANUNCIO")
+       PANTALLA PRINCIPAL FINCADATA (LIMPIA HASTA "PUBLICA TU ANUNCIO")
        ===================================================================== */
     body.mode-data #portalHomeShell,
     body.search-map-active:not(.mode-data) #portalHomeShell {
@@ -985,7 +992,7 @@
     }
 
     /* =====================================================================
-       MODO VIVIENDIA DATA (CATASTRO WMS, ENTORNO/SERVICIOS Y VALORACIÓN)
+       MODO FINCADATA (CATASTRO WMS, ENTORNO/SERVICIOS Y VALORACIÓN)
        ===================================================================== */
     #dataOverlay {
       display: none;
@@ -2545,11 +2552,11 @@
       if (!sp) return;
       const dismiss = () => {
         sp.classList.add("dismissed");
-        try { sessionStorage.setItem("viviendia_splash_seen", "1"); } catch (_) {}
+        try { sessionStorage.setItem("fincadata_splash_seen", "1"); } catch (_) {}
       };
       // Sin pantalla de bienvenida al recargar o al abrir un enlace compartido de una parcela
       let seen = false;
-      try { seen = sessionStorage.getItem("viviendia_splash_seen") === "1" || localStorage.getItem("viviendia_splash_off") === "1"; } catch (_) {}
+      try { seen = sessionStorage.getItem("fincadata_splash_seen") === "1" || localStorage.getItem("fincadata_splash_off") === "1"; } catch (_) {}
       if (seen || /^#data=/.test(location.hash)) {
         sp.classList.add("dismissed");
         return;
@@ -2623,7 +2630,7 @@
   </div>
 
   <!-- =======================================================================
-       5. PANTALLA PRINCIPAL VIVIENDIA (LIMPIA HASTA "PUBLICA TU ANUNCIO")
+       5. PANTALLA PRINCIPAL FINCADATA (LIMPIA HASTA "PUBLICA TU ANUNCIO")
        ======================================================================= -->
   <div id="portalHomeShell">
     <div class="home-inner-max">
@@ -2842,7 +2849,7 @@
   </nav>
 
   <!-- =======================================================================
-       7. MODO VIVIENDIA DATA (CATASTRO WMS, ENTORNO/SERVICIOS Y VALORACIÓN)
+       7. MODO FINCADATA (CATASTRO WMS, ENTORNO/SERVICIOS Y VALORACIÓN)
        ======================================================================= -->
   <div id="dataOverlay">
     <div class="data-top-bar" id="dataTopBar">
@@ -3262,7 +3269,7 @@
       const APP_VERSION = "v1.2";
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
-        const KEY = "viviendia_folded_v1";
+        const KEY = "fincadata_folded_v1";
         let folded = {};
         try { folded = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (_) {}
         const HEAD = ".data-extra-block > .data-extra-heading, .tramite-section > .tramite-section-title";
@@ -3303,7 +3310,7 @@
 
       const DEFAULT_GPS = { lat: 41.4938, lng: 2.2945, city: "Alella", prov: "Barcelona" };
       // Pantalla al abrir la web: FincaData (por defecto) o los anuncios
-      const START_KEY = "viviendia_start";
+      const START_KEY = "fincadata_start";
       function startPref() { try { return localStorage.getItem(START_KEY) === "portal" ? "portal" : "data"; } catch (_) { return "data"; } }
       const DEFAULT_ADDR_TEXT = "Avinguda Gaietana, 50, Alella";
       const FALLBACK_PHOTO = "img/anuncios/salon-1.jpg";
@@ -3353,7 +3360,7 @@
       // =====================================================================
       // SUPABASE (anuncios, fotos y usuarios). Sin configuración → modo demo local
       // =====================================================================
-      const APP_CONFIG = window.VIVIENDIA_CONFIG || {};
+      const APP_CONFIG = window.FINCADATA_CONFIG || {};
       const sb = (APP_CONFIG.supabaseUrl && APP_CONFIG.supabaseAnonKey && window.supabase?.createClient)
         ? window.supabase.createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey)
         : null;
@@ -3364,7 +3371,7 @@
       // 1. MAPA ÚNICO COMPARTIDO (LEAFLET SIN API KEY · POSICIÓN INICIAL ALELLA)
       // =====================================================================
       const state = {
-        mode: "viviendia",
+        mode: "fincadata",
         searchExpanded: false,
         baseType: "satellite",
         lat: DEFAULT_GPS.lat,
@@ -3447,7 +3454,7 @@
       // Nombres de calles, barrios y lugares sobre la foto aérea (rótulos oficiales del IGN, fondo transparente)
       mainMap.createPane("baseLabelsPane").style.zIndex = 355;
       mainMap.getPane("baseLabelsPane").style.pointerEvents = "none";
-      const SAT_LABELS_KEY = "viviendia_sat_labels";
+      const SAT_LABELS_KEY = "fincadata_sat_labels";
       const satLabelsLayer = L.tileLayer("https://www.ign.es/wmts/ign-base?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=IGNBaseOrto&STYLE=default&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png", {
         pane: "baseLabelsPane",
         maxNativeZoom: 19,
@@ -3546,7 +3553,7 @@
       let userGpsDot = null;
 
       // =====================================================================
-      // MEDIDOR DE DISTANCIAS INTERACTIVO EN VIVIENDIA DATA
+      // MEDIDOR DE DISTANCIAS INTERACTIVO EN FINCADATA
       // =====================================================================
       const rulerLayerGroup = L.layerGroup();
       const rulerPoints = [];
@@ -3760,7 +3767,7 @@
       }
 
       function syncMapLayersForMode() {
-        if (state.mode === "viviendia") {
+        if (state.mode === "fincadata") {
           setRulerMode(false);
           if (mainMap.hasLayer(rulerLayerGroup)) mainMap.removeLayer(rulerLayerGroup);
           if (!mainMap.hasLayer(listingsLayerGroup)) listingsLayerGroup.addTo(mainMap);
@@ -4068,9 +4075,9 @@
         }
       ];
 
-      let customListings = safeGet("viviendia_custom_listings_v1", []);
-      let seenIds = new Set(safeGet("viviendia_seen_ids_v1", []));
-      let favoriteIds = new Set(safeGet("viviendia_fav_ids_v1", []));
+      let customListings = safeGet("fincadata_custom_listings_v1", []);
+      let seenIds = new Set(safeGet("fincadata_seen_ids_v1", []));
+      let favoriteIds = new Set(safeGet("fincadata_fav_ids_v1", []));
 
       const portalState = {
         op: "comprar",
@@ -4145,7 +4152,7 @@
         if (error && /features/.test(error.message || "")) ({ data, error } = await q(LISTING_COLUMNS));
         if (error) {
           // Sin conexión: últimos anuncios guardados en este dispositivo
-          const cached = safeGet("viviendia_listings_cache_v1", null);
+          const cached = safeGet("fincadata_listings_cache_v1", null);
           if (cached?.rows?.length) {
             remoteListings = cached.rows.map(mapRemoteListing);
             renderMapPropertyPins();
@@ -4153,7 +4160,7 @@
           } else showToast("No se pudieron cargar los anuncios");
           return;
         }
-        try { localStorage.setItem("viviendia_listings_cache_v1", JSON.stringify({ at: Date.now(), rows: data || [] })); } catch (_) {}
+        try { localStorage.setItem("fincadata_listings_cache_v1", JSON.stringify({ at: Date.now(), rows: data || [] })); } catch (_) {}
         remoteListings = (data || []).map(mapRemoteListing);
         renderMapPropertyPins();
         setTimeout(checkFavoriteDrops, 1500);
@@ -4291,7 +4298,7 @@
 
       function renderMapPropertyPins() {
         listingsLayerGroup.clearLayers();
-        if (state.mode !== "viviendia" || !state.searchExpanded) {
+        if (state.mode !== "fincadata" || !state.searchExpanded) {
           return;
         }
 
@@ -4313,7 +4320,7 @@
       }
 
       mainMap.on("moveend", () => {
-        if (state.mode === "viviendia" && state.searchExpanded) {
+        if (state.mode === "fincadata" && state.searchExpanded) {
           renderMapPropertyPins();
         }
       });
@@ -4383,7 +4390,7 @@
       });
 
       function toggleFavorite(id) {
-        const prices = safeGet("viviendia_fav_prices_v1", {}) || {};
+        const prices = safeGet("fincadata_fav_prices_v1", {}) || {};
         if (favoriteIds.has(id)) {
           favoriteIds.delete(id);
           delete prices[id];
@@ -4394,31 +4401,31 @@
           if (it && +it.price > 0) prices[id] = +it.price;
           showToast("Guardado en favoritos · te avisaremos si baja de precio");
         }
-        safeSet("viviendia_fav_ids_v1", [...favoriteIds]);
-        safeSet("viviendia_fav_prices_v1", prices);
+        safeSet("fincadata_fav_ids_v1", [...favoriteIds]);
+        safeSet("fincadata_fav_prices_v1", prices);
         renderMapPropertyPins();
       }
       // Precio con el que se guardó el favorito, si ahora es más bajo
       function favPriceDrop(item) {
         if (!item || !favoriteIds.has(item.id)) return null;
-        const was = +(safeGet("viviendia_fav_prices_v1", {}) || {})[item.id];
+        const was = +(safeGet("fincadata_fav_prices_v1", {}) || {})[item.id];
         const now = +item.price;
         if (!(was > 0 && now > 0 && now < was)) return null;
         return { was, now, diff: was - now, pct: Math.round(((was - now) / was) * 1000) / 10 };
       }
       function checkFavoriteDrops() {
-        const notified = safeGet("viviendia_fav_notified_v1", {}) || {};
+        const notified = safeGet("fincadata_fav_notified_v1", {}) || {};
         const drops = getAllListings().map((it) => [it, favPriceDrop(it)]).filter(([it, d]) => d && notified[it.id] !== d.now);
         if (!drops.length) return;
         drops.forEach(([it, d]) => { notified[it.id] = d.now; });
-        safeSet("viviendia_fav_notified_v1", notified);
+        safeSet("fincadata_fav_notified_v1", notified);
         showToast(drops.length === 1 ? `📉 «${drops[0][0].title}» ha bajado ${fmtEur(drops[0][1].diff)} desde que lo guardaste` : `📉 ${drops.length} de tus favoritos han bajado de precio`);
       }
 
       function closeListingDetail(id) {
         if (id) {
           seenIds.add(id);
-          safeSet("viviendia_seen_ids_v1", [...seenIds]);
+          safeSet("fincadata_seen_ids_v1", [...seenIds]);
           renderMapPropertyPins();
         }
         document.getElementById("listingModal")?.classList.remove("open");
@@ -4583,7 +4590,7 @@
       });
 
       // =====================================================================
-      // Borrador de descripción a partir de los datos del formulario, del Catastro y del entorno (sin IA ni servicios externos)
+      // Borrador de descripción a partir de los datos del formulario, del Catastro y del entorno (sin servicios externos)
       function buildAutoDescription(d) {
         const rent = d.op === "alquilar";
         const typeL = { "Piso": "piso", "Casa o chalet": "casa", "Ático": "ático", "Local o nave": "local", "Terreno": "terreno" }[d.type] || String(d.type || "inmueble").toLowerCase();
@@ -4793,7 +4800,7 @@
         const paths = (item.photos || []).map(photoPathFromPublicUrl).filter(Boolean);
         if (paths.length) await sb.storage.from(PHOTO_BUCKET).remove(paths).catch(() => {});
         favoriteIds.delete(item.id);
-        safeSet("viviendia_fav_ids_v1", [...favoriteIds]);
+        safeSet("fincadata_fav_ids_v1", [...favoriteIds]);
         await loadRemoteListings();
         return true;
       }
@@ -4894,7 +4901,7 @@
         listingFromUrlDone = true;
         const item = getAllListings().find((x) => String(x.id) === id);
         if (!item) { showToast("Este anuncio ya no está publicado"); return; }
-        if (state.mode === "data") setAppMode("viviendia");
+        if (state.mode === "data") setAppMode("fincadata");
         mainMap.setView([item.lat, item.lng], 16);
         openListingDetail(item.id);
       }
@@ -5287,7 +5294,7 @@
           };
 
           customListings.unshift(newListing);
-          if (!safeSet("viviendia_custom_listings_v1", customListings)) {
+          if (!safeSet("fincadata_custom_listings_v1", customListings)) {
             customListings.shift();
             restoreBtn();
             showToast("No hay espacio en este navegador para guardar el anuncio. Prueba con menos fotos.");
@@ -5404,7 +5411,7 @@
           if (nav === "search") {
             // «Buscar» abre la pantalla de búsqueda (Comprar/Alquilar, zona y Buscar)
             if (state.mode === "data") {
-              setAppMode("viviendia", { returnToSearch: false });
+              setAppMode("fincadata", { returnToSearch: false });
             } else {
               setSearchMapMode(false);
             }
@@ -5429,7 +5436,7 @@
       });
 
       // =====================================================================
-      // 7. LÓGICA VIVIENDIA DATA (CATASTRO, ENTORNO/SERVICIOS, DISTANCIAS Y VALORACIÓN)
+      // 7. LÓGICA FINCADATA (CATASTRO, ENTORNO/SERVICIOS, DISTANCIAS Y VALORACIÓN)
       // =====================================================================
 
       function setDataPopupVisible(visible) {
@@ -5829,7 +5836,7 @@
         return m || "no está disponible";
       }
       // Caché de consultas a servicios oficiales (Catastro, certificados…): si el servicio cae, se usa la última respuesta guardada
-      const SVC_CACHE = "viviendia-datos-v1";
+      const SVC_CACHE = "fincadata-datos-v1";
       const SVC_MAX = 400;              // respuestas guardadas como máximo
       const SVC_MAX_AGE = 180 * 86400000; // 6 meses
       const svcStatus = {};             // estado por servicio: { ok, cache, down, at, cachedAt }
@@ -7210,7 +7217,7 @@
       });
 
       // ---------- Comparador de inmuebles ----------
-      const CMP_KEY = "viviendia_compare_v3";
+      const CMP_KEY = "fincadata_compare_v3";
       const CMP_MAX = 6;
       const cmpLoad = () => safeGet(CMP_KEY, []);
       const cmpSave = (list) => {
@@ -7461,7 +7468,7 @@
       });
 
       // =====================================================================
-      // 7b. CAPAS TEMÁTICAS, AFECCIONES, URBANISMO Y HERRAMIENTAS (VIVIENDIA DATA)
+      // 7b. CAPAS TEMÁTICAS, AFECCIONES, URBANISMO Y HERRAMIENTAS (FINCADATA)
       // =====================================================================
       const IGN_PNOA_HIST = "https://www.ign.es/wms/pnoa-historico";
       const IDEE_INUNDACIONES = "https://servicios.idee.es/wms-inspire/riesgos-naturales/inundaciones";
@@ -7592,7 +7599,7 @@
       ["parcs", "muc_clas", "muc_qual"].forEach((k) => { const d = THEMATIC_LAYERS.find((x) => x.key === k); if (d) d.cover = COVER_BCN; });
       // Las capas activas se recuerdan entre visitas
       function saveLayerPrefs() {
-        safeSet("viviendia_layers_v1", THEMATIC_LAYERS.filter((d) => state.dataLayers[d.key]).map((d) => d.key));
+        safeSet("fincadata_layers_v1", THEMATIC_LAYERS.filter((d) => state.dataLayers[d.key]).map((d) => d.key));
       }
       // Aviso al salir de la zona con cobertura de una capa activa
       let coverWarned = "";
@@ -7693,7 +7700,7 @@
       // Restaura las capas que el usuario tenía activas en su última visita
       // Se ejecuta cuando ya está definido todo el código de las capas (si no, fallaba al recargar con la capa de precios activa)
       setTimeout(function restoreLayerPrefs() {
-        const keys = safeGet("viviendia_layers_v1", []);
+        const keys = safeGet("fincadata_layers_v1", []);
         if (!Array.isArray(keys)) return;
         keys.forEach((k) => {
           const def = THEMATIC_LAYERS.find((d) => d.key === k);
@@ -8130,7 +8137,7 @@
               inspectPointData(spot.lat, spot.lng, spot.rc);
             }
           } else if (state.mode === "data") {
-            setAppMode("viviendia", { returnToSearch: false });
+            setAppMode("fincadata", { returnToSearch: false });
           }
         } finally {
           setTimeout(() => { restoringHistory = false; }, 0);
@@ -9089,7 +9096,7 @@
       function setAppMode(nextMode, payload = {}) {
         const isData = nextMode === "data";
         if (!isData && state.mode === "data" && location.hash && !restoringHistory) history.pushState({ portal: true }, "", location.pathname + location.search);
-        state.mode = isData ? "data" : "viviendia";
+        state.mode = isData ? "data" : "fincadata";
         if (cmpMarkers) {
           if (isData) cmpMarkers.addTo(mainMap);
           else mainMap.removeLayer(cmpMarkers);
@@ -9150,11 +9157,11 @@
       }
 
       document.getElementById("btnModeToggle")?.addEventListener("click", () => {
-        setAppMode(state.mode === "viviendia" ? "data" : "viviendia", { returnToSearch: true });
+        setAppMode(state.mode === "fincadata" ? "data" : "fincadata", { returnToSearch: true });
       });
 
       document.getElementById("brandAnchor")?.addEventListener("click", () => {
-        setAppMode(state.mode === "viviendia" ? "data" : "viviendia", { returnToSearch: true });
+        setAppMode(state.mode === "fincadata" ? "data" : "fincadata", { returnToSearch: true });
       });
 
       // =====================================================================
@@ -9290,7 +9297,7 @@
       }
 
       // ===== Tema claro (día) / oscuro (noche) =====
-      const THEME_KEY = "viviendia_theme";
+      const THEME_KEY = "fincadata_theme";
       const THEME_INFO = {
         auto: { icon: "🌓", label: "Automático: claro de día, oscuro de noche" },
         light: { icon: "☀️", label: "Tema claro (día)" },
@@ -9319,12 +9326,12 @@
       }
 
       // ===== Ajustes =====
-      const BASE_KEY = "viviendia_base";
+      const BASE_KEY = "fincadata_base";
       const settingsModal = document.getElementById("settingsModal");
       function syncSettings() {
         applyTheme(false);
         let base = "satellite", splashOff = false;
-        try { base = localStorage.getItem(BASE_KEY) || "satellite"; splashOff = localStorage.getItem("viviendia_splash_off") === "1"; } catch (e) {}
+        try { base = localStorage.getItem(BASE_KEY) || "satellite"; splashOff = localStorage.getItem("fincadata_splash_off") === "1"; } catch (e) {}
         document.querySelectorAll("[data-base-set]").forEach((b) => b.classList.toggle("active", b.dataset.baseSet === base));
         const sp = document.getElementById("setSplash");
         if (sp) sp.checked = !splashOff;
@@ -9368,11 +9375,11 @@
         showToast(b.dataset.startSet === "data" ? "La web se abrirá en FincaData" : "La web se abrirá en los anuncios");
       }));
       document.getElementById("setSplash")?.addEventListener("change", (e) => {
-        try { localStorage.setItem("viviendia_splash_off", e.target.checked ? "0" : "1"); } catch (_) {}
+        try { localStorage.setItem("fincadata_splash_off", e.target.checked ? "0" : "1"); } catch (_) {}
       });
       document.getElementById("setResetLayers")?.addEventListener("click", () => {
         document.querySelectorAll("#layersList input[type=checkbox]:checked, .layers-panel input[type=checkbox]:checked").forEach((c) => c.click());
-        try { localStorage.removeItem("viviendia_layers_v1"); } catch (_) {}
+        try { localStorage.removeItem("fincadata_layers_v1"); } catch (_) {}
         showToast("Capas desactivadas");
       });
       try { if (localStorage.getItem(BASE_KEY) === "osm") applyBaseType("osm", mainMap.getCenter(), mainMap.getZoom()); } catch (_) {}

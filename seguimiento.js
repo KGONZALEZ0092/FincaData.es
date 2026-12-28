@@ -5,8 +5,8 @@
    La lista y el historial de cambios se guardan en este dispositivo. */
 (function () {
   "use strict";
-  const KEY = "viviendia_watch_v1";
-  const LAST = "viviendia_watch_checked";
+  const KEY = "fincadata_watch_v1";
+  const LAST = "fincadata_watch_checked";
   const DAY = 86400000;
   const CEE_API = "https://analisi.transparenciacatalunya.cat/resource/j6ii-t3w2.json";
   const V = () => window.VV || {};

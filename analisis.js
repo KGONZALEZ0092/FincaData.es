@@ -214,7 +214,7 @@
     const find = (re) => rows.find(([k]) => re.test(k))?.[1] || "";
     const alerts = [], good = [];
     const letter = ext.cee?.letter || "";
-    const nota = (() => { try { return JSON.parse(localStorage.getItem("viviendia_nota_v1") || "{}")[String(st.rc || "").slice(0, 20)] || null; } catch { return null; } })();
+    const nota = (() => { try { return JSON.parse(localStorage.getItem("fincadata_nota_v1") || "{}")[String(st.rc || "").slice(0, 20)] || null; } catch { return null; } })();
 
     // Legal
     let legal = 85;

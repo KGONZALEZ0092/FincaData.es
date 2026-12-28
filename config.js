@@ -1,3 +1,10 @@
+(function () { // Conserva los ajustes guardados con el nombre anterior de la web
+  try { [localStorage, sessionStorage].forEach(function (st) {
+    if (st.getItem("fincadata_migrated")) return;
+    for (var i = st.length - 1; i >= 0; i--) { var k = st.key(i); var old = "viv" + "iendia";
+      if (k && k.indexOf(old) === 0) { var nk = "fincadata" + k.slice(old.length); if (st.getItem(nk) === null) st.setItem(nk, st.getItem(k)); st.removeItem(k); } }
+    st.setItem("fincadata_migrated", "1"); }); } catch (e) {}
+})();
 // =====================================================================
 // Configuración pública de FincaData
 // ---------------------------------------------------------------------
@@ -13,7 +20,7 @@
 // Si se dejan vacíos, la web funciona en modo demo: los anuncios se
 // guardan solo en este navegador.
 // =====================================================================
-window.VIVIENDIA_CONFIG = {
+window.FINCADATA_CONFIG = {
   supabaseUrl: "https://fcgxrvohfaofrzvqtsbc.supabase.co",
   supabaseAnonKey: "sb_publishable_X2LO-71W24K62CPkrElY3g_snuC14IY",
 

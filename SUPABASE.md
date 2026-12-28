@@ -6,7 +6,7 @@ Sin configurar Supabase, la web funciona en **modo demo**: los anuncios se guard
 ## 1. Crear el proyecto
 
 1. Entra en <https://supabase.com> → **New project**.
-2. Elige un nombre (por ejemplo `viviendia`), una contraseña para la base de datos y la región **West EU** (la más cercana a España).
+2. Elige un nombre (por ejemplo `fincadata`), una contraseña para la base de datos y la región **West EU** (la más cercana a España).
 
 ## 2. Crear las tablas, la seguridad y el espacio de fotos
 
@@ -44,7 +44,7 @@ El script se puede volver a ejecutar sin problema si cambia algo.
 2. Pégalos en [`config.js`](config.js):
 
 ```js
-window.VIVIENDIA_CONFIG = {
+window.FINCADATA_CONFIG = {
   supabaseUrl: "https://xxxxxxxx.supabase.co",
   supabaseAnonKey: "eyJ... o sb_publishable_...",
   showDemoListings: true
