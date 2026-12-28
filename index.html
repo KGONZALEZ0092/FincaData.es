@@ -3320,7 +3320,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v1.2";
+      const APP_VERSION = "v86"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -9718,7 +9718,7 @@
         if (t) t.textContent = currentUser ? `Has entrado como ${currentUser.email || "usuario"}.` : "Sin sesión iniciada.";
         if (btn) btn.hidden = !currentUser;
         const v = document.getElementById("setVersion");
-        if (v && navigator.serviceWorker?.controller) caches.keys().then((ks) => { const k = ks.filter((x) => /^fincadata-v\d+$/.test(x)).sort((a, b) => +b.slice(11) - +a.slice(11))[0]; if (k) v.textContent = `Versión de la web: ${k.slice(10)}`; }).catch(() => {});
+        if (v) v.textContent = `Versión de la web: ${APP_VERSION}`;
       }
       document.getElementById("btnSetSignOut")?.addEventListener("click", async () => {
         if (!confirm("¿Cerrar la sesión en este dispositivo? Podrás entrar con otra cuenta.")) return;
