@@ -118,6 +118,20 @@ ckan("barcelona_barris", ["https://opendata-ajuntament.barcelona.cat/data"], ids
 # Ficheros de barrios: solo el de barrios
 manifest[:] = [m for m in manifest if not (m.get("source") == "barcelona_barris" and m.get("file") and "Barris" not in m["file"])]
 
+# Contornos de los barrios de Barcelona desde OpenStreetMap (ODbL): el portal municipal rechaza la descarga automática
+q = '[out:json][timeout:120];area["name"="Barcelona"]["admin_level"="8"]->.a;rel(area.a)["boundary"="administrative"]["admin_level"="10"];out geom;'
+for srv in ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"):
+    try:
+        req = urllib.request.Request(srv, data=urllib.parse.urlencode({"data": q}).encode(), headers={"User-Agent": UA})
+        body = urllib.request.urlopen(req, timeout=180).read()
+        json.loads(body)
+        open(os.path.join(OUT, "osm_barris_bcn.json"), "wb").write(body)
+        manifest.append({"source": "osm", "title": "Barrios de Barcelona (OpenStreetMap)", "url": srv, "status": 200, "bytes": len(body), "file": "osm_barris_bcn.json"})
+        print("osm", len(body), flush=True)
+        break
+    except Exception as e:  # noqa: BLE001
+        manifest.append({"source": "osm", "url": srv, "status": f"error: {e}"})
+
 json.dump(manifest, open(os.path.join(OUT, "manifest.json"), "w"), ensure_ascii=False, indent=1)
 ok = sum(1 for m in manifest if m.get("file"))
 print(f"\n{ok} archivos descargados", flush=True)
