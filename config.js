@@ -24,9 +24,6 @@ window.FINCADATA_CONFIG = {
   supabaseUrl: "https://fcgxrvohfaofrzvqtsbc.supabase.co",
   supabaseAnonKey: "sb_publishable_X2LO-71W24K62CPkrElY3g_snuC14IY",
 
-  // Mostrar los anuncios de ejemplo de Alella (marcados como "Ejemplo")
-  showDemoListings: true,
-
   // ---- Datos del titular de la web (aviso legal y privacidad) ----
   // Obligatorios por la LSSI y el RGPD antes de abrir la web al público o cobrar.
   // ---- Avisos por email a compradores (ver AVISOS.md) ----

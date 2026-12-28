@@ -46,8 +46,7 @@ El script se puede volver a ejecutar sin problema si cambia algo.
 ```js
 window.FINCADATA_CONFIG = {
   supabaseUrl: "https://xxxxxxxx.supabase.co",
-  supabaseAnonKey: "eyJ... o sb_publishable_...",
-  showDemoListings: true
+  supabaseAnonKey: "eyJ... o sb_publishable_..."
 };
 ```
 

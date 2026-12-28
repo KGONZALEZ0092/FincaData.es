@@ -3099,7 +3099,7 @@
       "town house": "Casa o chalet", townhouse: "Casa o chalet", bungalow: "Casa o chalet", finca: "Casa o chalet", country_house: "Casa o chalet",
       commercial: "Local o nave", "commercial property": "Local o nave", plot: "Terreno", land: "Terreno" };
     const xmlEsc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]));
-    // Las fotos propias de la web (img/anuncios/...) se pasan a dirección completa para otros portales
+    // Las fotos con dirección relativa se pasan a dirección completa para otros portales
     const photoUrl = (p) => { const u = typeof p === "string" ? p : p?.url || ""; if (!u || /^(https?:|data:)/i.test(u)) return u; try { return new URL(u, location.href).href; } catch (_) { return u; } };
     const listingUrl = (it) => `${location.origin}${location.pathname.replace(/[^/]*$/, "")}?anuncio=${encodeURIComponent(it.id)}`;
     const isDemo = (it) => String(it.id || "").startsWith("viv-");
