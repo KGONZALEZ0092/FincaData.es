@@ -42,7 +42,7 @@ window.FINCADATA_CONFIG = {
     titular: "",      // Nombre y apellidos, o razón social
     nif: "",          // NIF / CIF
     domicilio: "",    // Dirección completa
-    email: "",        // Email de contacto y para ejercer los derechos de privacidad
+    email: "info@fincadata.es", // Email de contacto y para ejercer los derechos de privacidad
     registro: ""      // Solo empresas: datos del Registro Mercantil (opcional)
   },
 
