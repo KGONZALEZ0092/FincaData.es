@@ -148,9 +148,17 @@
     let card = document.getElementById("catJob");
     if (!card) { card = document.createElement("div"); card.id = "catJob"; document.body.appendChild(card); }
     card.style.cssText = "position:fixed;left:16px;bottom:16px;z-index:2600;width:min(320px,calc(100vw - 32px));background:var(--bg-card,#fff);color:var(--tx,#0f172a);border:1px solid var(--accent,#7c3aed);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px;font-size:.85rem";
-    card.innerHTML = `<b>⬇️ Descargando datos del Catastro</b><div id="catJobSt" style="margin-top:6px;color:var(--tx-2,#64748b)">Empezando…</div>`;
+    card.innerHTML = `<b>⬇️ Descargando datos del Catastro</b>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><div style="flex:1;height:8px;border-radius:99px;background:rgba(148,163,184,.25);overflow:hidden"><i id="catJobBar" style="display:block;height:100%;width:0;background:var(--accent,#7c3aed);border-radius:99px;transition:width .35s ease"></i></div><b id="catJobPct" style="min-width:38px;text-align:right;font-size:.8rem;font-variant-numeric:tabular-nums">0 %</b></div>
+      <div id="catJobSt" style="margin-top:6px;color:var(--tx-2,#64748b)">Empezando…</div><div style="margin-top:4px;font-size:.75rem;color:var(--tx-2,#64748b)">Puedes seguir usando la web mientras tanto.</div>`;
     try {
-      const r = await C.importArea(s, w, n, e, (p) => { const el = document.getElementById("catJobSt"); if (el) el.textContent = `${p.done}/${p.total} zonas · ${fmt(p.parcels)} parcelas guardadas${p.failed ? ` · ${p.failed} sin respuesta` : ""}`; });
+      const r = await C.importArea(s, w, n, e, (p) => {
+        const pct = Math.round((p.done / p.total) * 100);
+        const bar = document.getElementById("catJobBar"), pc = document.getElementById("catJobPct"), el = document.getElementById("catJobSt");
+        if (bar) bar.style.width = `${pct}%`;
+        if (pc) pc.textContent = `${pct} %`;
+        if (el) el.textContent = `${p.done} de ${p.total} zonas · ${fmt(p.parcels)} parcelas guardadas${p.failed ? ` · ${p.failed} sin respuesta` : ""}`;
+      });
       card.innerHTML = `<b>✅ Datos del Catastro guardados</b><div style="margin-top:6px">${fmt(r.parcels)} parcelas en ${fmt(r.saved)} zonas${r.failed ? `. ${r.failed} zonas no respondieron: vuelve a descargar más tarde para completarlas.` : "."}</div><button type="button" class="pro-btn sm ghost" style="margin-top:8px" onclick="this.parentNode.remove()">Cerrar</button>`;
     } catch (err) {
       card.innerHTML = `<b>⚠️ No se pudo descargar</b><div style="margin-top:6px">${esc(err.message || err)}</div><button type="button" class="pro-btn sm ghost" style="margin-top:8px" onclick="this.parentNode.remove()">Cerrar</button>`;

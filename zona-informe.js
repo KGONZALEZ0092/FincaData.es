@@ -119,7 +119,7 @@
       const byRc = new Map();
       let failed = 0;
       for (let i = 0; i < per; i++) for (let j = 0; j < per; j++) {
-        onStep?.(`Consultando los edificios del Catastro… ${i * per + j + 1}/${per * per}`);
+        onStep?.(`Consultando los edificios del Catastro… ${i * per + j + 1}/${per * per}`, i * per + j, per * per);
         try {
           (await tile(s + (n - s) * i / per, w + (e - w) * j / per, s + (n - s) * (i + 1) / per, w + (e - w) * (j + 1) / per)).forEach((b) => byRc.set(b.rc, b));
         } catch (_) { failed++; }
@@ -196,10 +196,11 @@
           #zrJob[hidden] { display: none; }
           #zrJob .zj-h { display: flex; align-items: center; gap: 8px; font-weight: 800; }
           #zrJob .zj-s { margin: 6px 0 8px; color: var(--tx-2, #64748b); font-size: .8rem; }
-          #zrJob .zj-bar { height: 5px; border-radius: 99px; background: rgba(148,163,184,.25); overflow: hidden; margin-bottom: 8px; }
-          #zrJob .zj-bar i { display: block; height: 100%; width: 30%; background: var(--accent, #7c3aed); animation: zjMove 1.2s ease-in-out infinite; }
-          #zrJob.done .zj-bar { display: none; }
-          @keyframes zjMove { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
+          #zrJob .zj-prog { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+          #zrJob .zj-bar { flex: 1; height: 8px; border-radius: 99px; background: rgba(148,163,184,.25); overflow: hidden; }
+          #zrJob .zj-bar i { display: block; height: 100%; width: 0; background: var(--accent, #7c3aed); border-radius: 99px; transition: width .35s ease; }
+          #zrJob .zj-pct { font-weight: 800; font-size: .8rem; min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+          #zrJob.done .zj-prog.main { display: none; }
           #zrJob .zj-a { display: flex; gap: 8px; flex-wrap: wrap; }
           #zrJob .zj-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent, #7c3aed); border-top-color: transparent; animation: zjSpin .8s linear infinite; }
           #zrJob.done .zj-spin { display: none; }
@@ -216,21 +217,30 @@
     // (de dos en dos, para no saturar el Catastro): luego cada ficha de la zona abre sin volver a consultar
     const PREFETCH_MAX = 150;
     let prefetchRun = 0;
-    async function prefetchZone(rcs) {
+    async function prefetchZone(rcs, onProgress) {
       const pf = window.VV?.prefetchParcel;
       if (!pf) return;
       const my = ++prefetchRun;
       const list = [...new Set(rcs.filter(Boolean).map((r) => String(r).slice(0, 14)))].slice(0, PREFETCH_MAX);
-      let i = 0, ok = 0;
+      let i = 0, ok = 0, done = 0;
+      if (!list.length) return;
       const worker = async () => {
         while (i < list.length && my === prefetchRun) {
           const rc = list[i++];
           try { if (await pf(rc)) ok++; } catch (_) {}
+          done++;
+          if (my === prefetchRun) onProgress?.(done, list.length, ok);
           await new Promise((r) => setTimeout(r, 250));
         }
       };
       await Promise.all([worker(), worker()]);
       if (my === prefetchRun && ok) showToast(`💾 Guardadas las fichas de ${fmtInt(ok)} parcelas de la zona: se abrirán al momento`);
+    }
+
+    function setPct(barId, pctId, pct) {
+      const b = document.getElementById(barId), t = document.getElementById(pctId);
+      if (b) b.style.width = `${pct}%`;
+      if (t) t.textContent = `${pct} %`;
     }
 
     async function runReport(poly) {
@@ -240,11 +250,15 @@
       const card = jobCard();
       card.classList.remove("done");
       card.innerHTML = `<div class="zj-h"><span class="zj-spin"></span>📊 Preparando el informe de zona</div>
-        <div class="zj-s" id="zjStatus">Analizando la zona…</div><div class="zj-bar"><i></i></div>
+        <div class="zj-s" id="zjStatus">Analizando la zona…</div><div class="zj-prog main"><div class="zj-bar"><i id="zjBar"></i></div><span class="zj-pct" id="zjPct">0 %</span></div>
         <div class="zj-a"><button type="button" class="pro-btn sm ghost" id="zjCancel">Cancelar</button></div>
         <div class="zj-s" style="margin:6px 0 0">Puedes seguir usando el mapa: te avisaremos cuando esté listo.</div>`;
       card.querySelector("#zjCancel").addEventListener("click", () => { job++; hideJob(); clearZone(); showToast("Informe de zona cancelado"); });
-      const status = (t) => { if (my !== job) return; const el = document.getElementById("zjStatus"); if (el) el.textContent = t; };
+      const status = (t, done, total) => {
+        if (my !== job) return;
+        const el = document.getElementById("zjStatus"); if (el) el.textContent = t;
+        if (Number.isFinite(done) && total > 0) setPct("zjBar", "zjPct", Math.min(95, Math.round((done / total) * 100)));
+      };
       const c = centroid(poly);
       const area = areaM2(poly);
       let price, bRes;
@@ -260,6 +274,7 @@
         return;
       }
       if (my !== job) return; // cancelado o sustituido por otro informe
+      setPct("zjBar", "zjPct", 100);
       const listings = analyseListings(poly);
       const builds = bRes.list ? analyseBuildings(bRes.list, price.zone) : null;
       const d = { poly, area, c, price, bRes, builds, listings, date: new Date() };
@@ -268,7 +283,9 @@
       card.classList.add("done");
       card.innerHTML = `<div class="zj-h">✅ Informe de zona listo</div>
         <div class="zj-s">${esc(name)}${builds ? ` · ${fmtInt(builds.total)} edificios` : ""}</div>
-        <div class="zj-a"><button type="button" class="pro-btn sm primary" id="zjOpen">Ver informe</button><button type="button" class="pro-btn sm ghost" id="zjClose">Cerrar</button></div>`;
+        <div class="zj-a"><button type="button" class="pro-btn sm primary" id="zjOpen">Ver informe</button><button type="button" class="pro-btn sm ghost" id="zjClose">Cerrar</button></div>
+        ${builds && bRes.list?.length ? `<div class="zj-s" id="zjPf" style="margin:10px 0 4px">💾 Guardando las fichas de la zona para abrirlas al momento…</div>
+        <div class="zj-prog"><div class="zj-bar"><i id="zjPfBar"></i></div><span class="zj-pct" id="zjPfPct">0 %</span></div>` : ""}`;
       const openIt = () => {
         hideJob();
         showZone(poly);
@@ -279,7 +296,10 @@
       card.querySelector("#zjClose").addEventListener("click", () => { hideJob(); clearZone(); });
       window.VVIcons?.apply?.(card);
       showToast("📊 El informe de zona está listo");
-      if (builds && bRes.list?.length) prefetchZone(bRes.list.map((b) => b.rc));
+      if (builds && bRes.list?.length) prefetchZone(bRes.list.map((b) => b.rc), (done, total, ok) => {
+        setPct("zjPfBar", "zjPfPct", Math.round((done / total) * 100));
+        if (done === total) { const t = document.getElementById("zjPf"); if (t) t.textContent = `💾 Fichas guardadas: ${fmtInt(ok)} parcelas de la zona se abrirán al momento.`; }
+      });
       try {
         if (document.hidden && "Notification" in window && Notification.permission === "granted") {
           const n = new Notification("FincaData · Informe de zona listo", { body: name, icon: "icons/icon-192.png" });
