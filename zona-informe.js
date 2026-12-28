@@ -178,19 +178,92 @@
       return `<div class="zr-bars">${rows.map(([l, v]) => `<div class="zr-bar"><span>${esc(l)}</span><i style="width:${Math.round((v / max) * 100)}%"></i><b>${fmtInt(v)}</b></div>`).join("")}</div>`;
     };
 
+    // El informe se prepara en segundo plano: una tarjeta abajo a la derecha muestra el progreso y avisa al terminar
+    let job = 0;
+    function jobCard() {
+      let el = document.getElementById("zrJob");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "zrJob";
+        el.setAttribute("role", "status");
+        el.setAttribute("aria-live", "polite");
+        document.body.appendChild(el);
+        const st = document.createElement("style");
+        st.textContent = `
+          #zrJob { position: fixed; right: 64px; bottom: 16px; z-index: 2600; width: min(340px, calc(100vw - 32px));
+            background: var(--bg-card, #fff); color: var(--tx, #0f172a); border: 1px solid var(--accent, #7c3aed);
+            border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); padding: 12px 14px; font-size: .85rem; }
+          #zrJob[hidden] { display: none; }
+          #zrJob .zj-h { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+          #zrJob .zj-s { margin: 6px 0 8px; color: var(--tx-2, #64748b); font-size: .8rem; }
+          #zrJob .zj-bar { height: 5px; border-radius: 99px; background: rgba(148,163,184,.25); overflow: hidden; margin-bottom: 8px; }
+          #zrJob .zj-bar i { display: block; height: 100%; width: 30%; background: var(--accent, #7c3aed); animation: zjMove 1.2s ease-in-out infinite; }
+          #zrJob.done .zj-bar { display: none; }
+          @keyframes zjMove { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
+          #zrJob .zj-a { display: flex; gap: 8px; flex-wrap: wrap; }
+          #zrJob .zj-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent, #7c3aed); border-top-color: transparent; animation: zjSpin .8s linear infinite; }
+          #zrJob.done .zj-spin { display: none; }
+          @keyframes zjSpin { to { transform: rotate(360deg); } }
+          @media (max-width: 768px) { #zrJob { bottom: 84px; right: 10px; } }`;
+        document.head.appendChild(st);
+      }
+      el.hidden = false;
+      return el;
+    }
+    function hideJob() { const el = document.getElementById("zrJob"); if (el) el.hidden = true; }
+
     async function runReport(poly) {
+      const my = ++job;
       showZone(poly);
       map.fitBounds(L.latLngBounds(poly), { padding: [40, 40], maxZoom: 18 });
-      const box = openPanel(`${headHtml("📊 Informe de zona", "Zona dibujada en el mapa")}<div class="pro-body"><div class="pro-card"><div class="pro-muted" id="zrStatus">Analizando la zona…</div></div></div>`);
-      if (!box) return;
-      const status = (t) => { const el = $("#zrStatus", box); if (el) el.textContent = t; };
+      const card = jobCard();
+      card.classList.remove("done");
+      card.innerHTML = `<div class="zj-h"><span class="zj-spin"></span>📊 Preparando el informe de zona</div>
+        <div class="zj-s" id="zjStatus">Analizando la zona…</div><div class="zj-bar"><i></i></div>
+        <div class="zj-a"><button type="button" class="pro-btn sm ghost" id="zjCancel">Cancelar</button></div>
+        <div class="zj-s" style="margin:6px 0 0">Puedes seguir usando el mapa: te avisaremos cuando esté listo.</div>`;
+      card.querySelector("#zjCancel").addEventListener("click", () => { job++; hideJob(); clearZone(); showToast("Informe de zona cancelado"); });
+      const status = (t) => { if (my !== job) return; const el = document.getElementById("zjStatus"); if (el) el.textContent = t; };
       const c = centroid(poly);
       const area = areaM2(poly);
-      const [price, bRes] = await Promise.all([zonePrice(c[0], c[1]), zoneBuildings(poly, status)]);
+      let price, bRes;
+      try {
+        [price, bRes] = await Promise.all([zonePrice(c[0], c[1]), zoneBuildings(poly, status)]);
+      } catch (e) {
+        if (my !== job) return;
+        card.classList.add("done");
+        card.innerHTML = `<div class="zj-h">⚠️ No se pudo preparar el informe</div><div class="zj-s">${esc(e?.message || "Error al consultar los datos")}</div>
+          <div class="zj-a"><button type="button" class="pro-btn sm primary" id="zjRetry">Reintentar</button><button type="button" class="pro-btn sm ghost" id="zjClose">Cerrar</button></div>`;
+        card.querySelector("#zjRetry").addEventListener("click", () => runReport(poly));
+        card.querySelector("#zjClose").addEventListener("click", () => { hideJob(); clearZone(); });
+        return;
+      }
+      if (my !== job) return; // cancelado o sustituido por otro informe
       const listings = analyseListings(poly);
       const builds = bRes.list ? analyseBuildings(bRes.list, price.zone) : null;
-      last = { poly, area, c, price, bRes, builds, listings, date: new Date() };
-      renderPanel(box, last);
+      const d = { poly, area, c, price, bRes, builds, listings, date: new Date() };
+      last = d;
+      const name = zoneName(d) || "la zona dibujada";
+      card.classList.add("done");
+      card.innerHTML = `<div class="zj-h">✅ Informe de zona listo</div>
+        <div class="zj-s">${esc(name)}${builds ? ` · ${fmtInt(builds.total)} edificios` : ""}</div>
+        <div class="zj-a"><button type="button" class="pro-btn sm primary" id="zjOpen">Ver informe</button><button type="button" class="pro-btn sm ghost" id="zjClose">Cerrar</button></div>`;
+      const openIt = () => {
+        hideJob();
+        showZone(poly);
+        const box = openPanel(`${headHtml("📊 Informe de zona", "Zona dibujada en el mapa")}<div class="pro-body"></div>`);
+        if (box) renderPanel(box, d);
+      };
+      card.querySelector("#zjOpen").addEventListener("click", openIt);
+      card.querySelector("#zjClose").addEventListener("click", () => { hideJob(); clearZone(); });
+      window.VVIcons?.apply?.(card);
+      showToast("📊 El informe de zona está listo");
+      try {
+        if (document.hidden && "Notification" in window && Notification.permission === "granted") {
+          const n = new Notification("FincaData · Informe de zona listo", { body: name, icon: "icons/icon-192.png" });
+          n.onclick = () => { window.focus(); openIt(); n.close(); };
+        }
+      } catch (_) {}
     }
 
     function zoneName(d) { return d.price.zone?.name || d.price.sale?.name || ""; }
