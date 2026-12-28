@@ -15,6 +15,7 @@
   // Teselas disponibles: las guardadas en la cuenta (tabla cat_tiles de Supabase, las descarga el administrador
   // desde su navegador) y, si existen, las publicadas con la web en data/catastro/
   const remote = new Set();
+  const remoteAt = new Map();
   function loadMeta(force = false) {
     if (meta && !force) return Promise.resolve(meta);
     if (!metaP || force) {
@@ -32,7 +33,7 @@
             for (let from = 0; from < 20000; from += 1000) {
               const { data, error } = await sb.from("cat_tiles").select("k,updated_at").range(from, from + 999);
               if (error || !data?.length) break;
-              data.forEach((r) => { remote.add(r.k); keys.add(r.k); });
+              data.forEach((r) => { remote.add(r.k); keys.add(r.k); remoteAt.set(r.k, Date.parse(r.updated_at) || 0); });
               if (data.length < 1000) break;
             }
           } catch (_) {}
@@ -281,15 +282,42 @@
   }
   // Descarga el recuadro indicado y guarda en la cuenta las teselas completas
   async function importArea(s, w, n, e, onStep) {
+    const keys = [];
+    for (let a = Math.floor(s * 100); a <= Math.floor(n * 100); a++) for (let b = Math.floor(w * 100); b <= Math.floor(e * 100); b++) keys.push([a, b]);
+    return importTiles(keys, onStep);
+  }
+  // Zonas (teselas) que cubren un municipio, a partir de su contorno [[lng,lat],...] (Polygon o MultiPolygon)
+  function tilesForGeometry(geom) {
+    const polys = geom.type === "Polygon" ? [geom.coordinates] : geom.type === "MultiPolygon" ? geom.coordinates : [];
+    const inRing = (ring, x, y) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [x1, y1] = ring[i], [x2, y2] = ring[j]; if ((y1 > y) !== (y2 > y) && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1) c = !c; } return c; };
+    const inside = (x, y) => polys.some((p) => inRing(p[0], x, y) && !p.slice(1).some((h) => inRing(h, x, y)));
+    const out = new Map();
+    polys.forEach((p) => p[0].forEach(([x, y]) => { const a = Math.floor(y * 100), b = Math.floor(x * 100); out.set(`${a}_${b}`, [a, b]); }));
+    const pts = polys.flatMap((p) => p[0]);
+    const lats = pts.map((q) => q[1]), lngs = pts.map((q) => q[0]);
+    for (let a = Math.floor(Math.min(...lats) * 100); a <= Math.floor(Math.max(...lats) * 100); a++) {
+      for (let b = Math.floor(Math.min(...lngs) * 100); b <= Math.floor(Math.max(...lngs) * 100); b++) {
+        const k = `${a}_${b}`; if (out.has(k)) continue;
+        for (const fy of [0.02, 0.5, 0.98]) for (const fx of [0.02, 0.5, 0.98]) {
+          if (inside((b + fx) / 100, (a + fy) / 100)) { out.set(k, [a, b]); break; }
+        }
+      }
+    }
+    return [...out.values()];
+  }
+  const tileAge = (k) => (remoteAt.has(k) ? Date.now() - remoteAt.get(k) : Infinity);
+  async function importTiles(keys, onStep, opts = {}) {
     const sb = window.VV?.sb;
     if (!sb || !window.VV?.user) throw new Error("Inicia sesión primero");
     if (!window.VVUtm) throw new Error("Herramientas no cargadas todavía");
-    const keys = [];
-    for (let a = Math.floor(s * 100); a <= Math.floor(n * 100); a++) for (let b = Math.floor(w * 100); b <= Math.floor(e * 100); b++) keys.push([a, b]);
-    let done = 0, saved = 0, parcels = 0, failed = 0;
+    let done = 0, saved = 0, parcels = 0, failed = 0, skipped = 0;
     const queue = keys.slice();
     const worker = async () => {
       while (queue.length) {
+        if (opts.cancelled?.()) { queue.length = 0; break; }
+        if (opts.skipFreshMs && tileAge(`${queue[0][0]}_${queue[0][1]}`) < opts.skipFreshMs) {
+          queue.shift(); skipped++; done++; onStep?.({ done, total: keys.length, saved, parcels, failed, skipped }); continue;
+        }
         const [a, b] = queue.shift();
         const k = `${a}_${b}`;
         try {
@@ -302,21 +330,21 @@
           if (t.p.length || t.b.length) {
             const { error } = await sb.from("cat_tiles").upsert({ k, data: JSON.stringify(t), updated_at: new Date().toISOString() });
             if (error) throw new Error(/relation|does not exist|schema cache/i.test(error.message) ? "Falta la tabla cat_tiles en Supabase" : /row-level|permission/i.test(error.message) ? "Solo el administrador puede guardar datos del Catastro" : error.message);
-            saved++; parcels += t.p.length; tiles.delete(k); remote.add(k); meta?.set?.add(k);
+            saved++; parcels += t.p.length; tiles.delete(k); remote.add(k); remoteAt.set(k, Date.now()); meta?.set?.add(k);
           }
         } catch (err) {
           failed++;
           if (/Falta la tabla|Solo el administrador/.test(err.message)) { queue.length = 0; throw err; }
         }
         done++;
-        onStep?.({ done, total: keys.length, saved, parcels, failed });
+        onStep?.({ done, total: keys.length, saved, parcels, failed, skipped });
       }
     };
     await Promise.all([worker(), worker()]);
-    return { total: keys.length, saved, parcels, failed };
+    return { total: keys.length, saved, parcels, failed, skipped };
   }
 
-  window.VVCatLocal = { loadMeta, covers, findParcel, parcel, building, buildingsInBbox, parcelsInBbox, importArea, info: () => meta };
+  window.VVCatLocal = { loadMeta, covers, findParcel, parcel, building, buildingsInBbox, parcelsInBbox, importArea, importTiles, tilesForGeometry, tileAge, info: () => meta };
   loadMeta();
   document.addEventListener("vv:auth", () => { metaP = null; meta = null; loadMeta(); });
 })();

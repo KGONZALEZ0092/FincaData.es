@@ -128,23 +128,22 @@
     const row2 = document.createElement("div");
     row2.className = "set-row"; row2.id = "setCatRow";
     row2.innerHTML = `<b>Datos del Catastro para las fichas</b><small id="setCatInfo">Descarga las parcelas y los edificios de la zona visible del mapa y los guarda en la cuenta: las fichas de esa zona abren al instante para todos los agentes, aunque el Catastro vaya lento. Conviene repetirlo cada pocos meses.</small>
-      <div class="set-help-btns"><button type="button" class="set-link" id="btnCatImport">⬇️ Descargar la zona visible del mapa</button></div>`;
+      <div class="set-help-btns"><button type="button" class="set-link" id="btnCatMuni">🏘️ Descargar municipios</button><button type="button" class="set-link" id="btnCatImport">⬇️ Descargar la zona visible del mapa</button></div>`;
     anchor.parentNode.insertBefore(row2, anchor);
     row2.querySelector("#btnCatImport").addEventListener("click", importVisible);
+    row2.querySelector("#btnCatMuni").addEventListener("click", openMuniPicker);
     window.VVCatLocal?.loadMeta?.(true).then((m) => { const el = document.getElementById("setCatInfo"); if (el && m?.teselas?.length) el.insertAdjacentText("beforeend", ` Zonas guardadas: ${fmt(m.teselas.length)} (≈ ${fmt(m.teselas.length)} km²).`); });
   }
 
-  let importing = false;
-  async function importVisible() {
-    if (importing) return;
-    const map = V().map, C = window.VVCatLocal;
-    if (!map || !C?.importArea) return;
-    const b = map.getBounds();
-    const s = b.getSouth(), w = b.getWest(), n = b.getNorth(), e = b.getEast();
-    const nt = (Math.floor(n * 100) - Math.floor(s * 100) + 1) * (Math.floor(e * 100) - Math.floor(w * 100) + 1);
-    if (nt > 160) { V().showToast?.(`La zona visible es muy grande (${nt} km² aprox.). Acerca el mapa a un municipio y vuelve a intentarlo.`); return; }
-    if (!confirm(`Se descargarán del Catastro unos ${nt} km² (${nt} zonas). Puede tardar unos minutos; puedes seguir usando la web. ¿Continuar?`)) return;
-    importing = true;
+  // ---------------------------------------------------------------- descarga de datos del Catastro
+  let importing = false, cancelReq = false;
+  let munisP = null;
+  const loadMunis = () => (munisP = munisP || fetch("./data/precios_mapa.json").then((r) => r.json()).then((d) => d.features.map((f) => ({ c: f.properties.c, n: f.properties.n, g: f.geometry }))).catch(() => { munisP = null; return []; }));
+  window.VVMunis = { load: loadMunis };
+  const PROV = { "08": "Barcelona", "17": "Girona", "25": "Lleida", "43": "Tarragona", "28": "Madrid", "46": "Valencia", "03": "Alicante", "12": "Castellón", "07": "Baleares", "29": "Málaga", "41": "Sevilla", "48": "Bizkaia", "50": "Zaragoza" };
+  const norm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+  function jobCard() {
     let card = document.getElementById("catJob");
     if (!card) { card = document.createElement("div"); card.id = "catJob"; document.body.appendChild(card); }
     if (!document.getElementById("catJobCss")) {
@@ -152,27 +151,131 @@
       st.textContent = "@media (max-width: 900px) { #catJob { left: 10px !important; right: 10px !important; width: auto !important; bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; } }";
       document.head.appendChild(st);
     }
-    card.style.cssText = "position:fixed;left:16px;bottom:16px;z-index:2600;width:min(320px,calc(100vw - 32px));background:var(--bg-card,#fff);color:var(--tx,#0f172a);border:1px solid var(--accent,#7c3aed);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px;font-size:.85rem";
+    card.style.cssText = "position:fixed;left:16px;bottom:16px;z-index:2600;width:min(340px,calc(100vw - 32px));background:var(--bg-card,#fff);color:var(--tx-1,#0f172a);border:1px solid var(--accent,#7c3aed);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px;font-size:.85rem";
+    return card;
+  }
+  const closeBtn = `<button type="button" class="pro-btn sm ghost" style="margin-top:8px" onclick="this.parentNode.remove()">Cerrar</button>`;
+
+  // jobs: [{ name, keys: [[a,b],...] }]
+  async function runImport(jobs, opts = {}) {
+    const C = window.VVCatLocal;
+    if (importing || !C?.importTiles) return;
+    importing = true; cancelReq = false;
+    const total = jobs.reduce((t, j) => t + j.keys.length, 0);
+    const card = jobCard();
     card.innerHTML = `<b>⬇️ Descargando datos del Catastro</b>
       <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><div style="flex:1;height:8px;border-radius:99px;background:rgba(148,163,184,.25);overflow:hidden"><i id="catJobBar" style="display:block;height:100%;width:0;background:var(--accent,#7c3aed);border-radius:99px;transition:width .35s ease"></i></div><b id="catJobPct" style="min-width:38px;text-align:right;font-size:.8rem;font-variant-numeric:tabular-nums">0 %</b></div>
-      <div id="catJobSt" style="margin-top:6px;color:var(--tx-2,#64748b)">Empezando…</div><div style="margin-top:4px;font-size:.75rem;color:var(--tx-2,#64748b)">Puedes seguir usando la web mientras tanto.</div>`;
+      <div id="catJobName" style="margin-top:6px;font-weight:700"></div>
+      <div id="catJobSt" style="margin-top:2px;color:var(--tx-2,#64748b)">Empezando…</div>
+      <div style="margin-top:4px;font-size:.75rem;color:var(--tx-2,#64748b)">Puedes seguir usando la web mientras tanto.</div>
+      <button type="button" class="pro-btn sm ghost" style="margin-top:8px" id="catJobCancel">Cancelar</button>`;
+    card.querySelector("#catJobCancel").addEventListener("click", (e) => { cancelReq = true; e.target.disabled = true; e.target.textContent = "Cancelando…"; });
+    let base = 0, parcels = 0, saved = 0, failed = 0, skipped = 0;
+    const doneNames = [];
     try {
-      const r = await C.importArea(s, w, n, e, (p) => {
-        const pct = Math.round((p.done / p.total) * 100);
-        const bar = document.getElementById("catJobBar"), pc = document.getElementById("catJobPct"), el = document.getElementById("catJobSt");
-        if (bar) bar.style.width = `${pct}%`;
-        if (pc) pc.textContent = `${pct} %`;
-        if (el) el.textContent = `${p.done} de ${p.total} zonas · ${fmt(p.parcels)} parcelas guardadas${p.failed ? ` · ${p.failed} sin respuesta` : ""}`;
-      });
-      card.innerHTML = `<b>✅ Datos del Catastro guardados</b><div style="margin-top:6px">${fmt(r.parcels)} parcelas en ${fmt(r.saved)} zonas${r.failed ? `. ${r.failed} zonas no respondieron: vuelve a descargar más tarde para completarlas.` : "."}</div><button type="button" class="pro-btn sm ghost" style="margin-top:8px" onclick="this.parentNode.remove()">Cerrar</button>`;
+      for (const [idx, job] of jobs.entries()) {
+        if (cancelReq) break;
+        const nm = document.getElementById("catJobName");
+        if (nm) nm.textContent = jobs.length > 1 ? `${job.name} (${idx + 1} de ${jobs.length})` : job.name;
+        const r = await C.importTiles(job.keys, (p) => {
+          const done = base + p.done;
+          const pct = Math.round((done / total) * 100);
+          const bar = document.getElementById("catJobBar"), pc = document.getElementById("catJobPct"), el = document.getElementById("catJobSt");
+          if (bar) bar.style.width = `${pct}%`;
+          if (pc) pc.textContent = `${pct} %`;
+          if (el) el.textContent = `${fmt(done)} de ${fmt(total)} zonas · ${fmt(parcels + p.parcels)} parcelas guardadas${failed + p.failed ? ` · ${failed + p.failed} sin respuesta` : ""}`;
+        }, { cancelled: () => cancelReq, skipFreshMs: opts.skipFreshMs });
+        base += job.keys.length; parcels += r.parcels; saved += r.saved; failed += r.failed; skipped += r.skipped || 0;
+        if (!cancelReq) doneNames.push(job.name);
+      }
+      card.innerHTML = `<b>${cancelReq ? "⏹️ Descarga cancelada" : "✅ Datos del Catastro guardados"}</b>
+        <div style="margin-top:6px">${fmt(parcels)} parcelas en ${fmt(saved)} zonas${doneNames.length && jobs.length > 1 ? ` · ${doneNames.map(esc).join(", ")}` : ""}${skipped ? `. ${fmt(skipped)} zonas ya estaban al día` : ""}${failed ? `. ${failed} zonas no respondieron: vuelve a descargar más tarde para completarlas.` : "."}</div>${closeBtn}`;
+      window.VV?.state && document.dispatchEvent(new CustomEvent("vv:catlocal"));
     } catch (err) {
-      card.innerHTML = `<b>⚠️ No se pudo descargar</b><div style="margin-top:6px">${esc(err.message || err)}</div><button type="button" class="pro-btn sm ghost" style="margin-top:8px" onclick="this.parentNode.remove()">Cerrar</button>`;
+      card.innerHTML = `<b>⚠️ No se pudo descargar</b><div style="margin-top:6px">${esc(err.message || err)}</div>${closeBtn}`;
     } finally { importing = false; }
   }
+
+  async function importVisible() {
+    if (importing) return V().showToast?.("Ya hay una descarga en marcha");
+    const map = V().map;
+    if (!map) return;
+    const b = map.getBounds();
+    const s = b.getSouth(), w = b.getWest(), n = b.getNorth(), e = b.getEast();
+    const keys = [];
+    for (let a = Math.floor(s * 100); a <= Math.floor(n * 100); a++) for (let c = Math.floor(w * 100); c <= Math.floor(e * 100); c++) keys.push([a, c]);
+    if (keys.length > 160) { V().showToast?.(`La zona visible es muy grande (${keys.length} km² aprox.). Acerca el mapa o usa «Descargar municipios».`); return; }
+    if (!confirm(`Se descargarán del Catastro unos ${keys.length} km² (${keys.length} zonas). Puede tardar unos minutos; puedes seguir usando la web. ¿Continuar?`)) return;
+    runImport([{ name: "Zona visible del mapa", keys }]);
+  }
+
+  async function openMuniPicker() {
+    if (importing) return V().showToast?.("Ya hay una descarga en marcha");
+    const ui = window.VVPro?._ui, C = window.VVCatLocal;
+    if (!ui?.openModal || !C) return;
+    const box = ui.openModal(`${ui.head ? ui.head("⬇️ Descargar municipios", "Parcelas y edificios del Catastro para todos los agentes") : ""}<div class="pro-body"><p class="pro-muted">Cargando municipios…</p></div>`);
+    if (!box) return;
+    const [list] = await Promise.all([loadMunis(), C.loadMeta(true)]);
+    const body = box.querySelector(".pro-body");
+    if (!list.length) { body.innerHTML = `<p>No se ha podido cargar la lista de municipios.</p>`; return; }
+    const sel = new Map();
+    const tilesOf = (m) => (m._t = m._t || C.tilesForGeometry(m.g));
+    const stateOf = (m) => { const t = tilesOf(m); const have = t.filter(([a, b]) => C.tileAge(`${a}_${b}`) < Infinity).length; return { n: t.length, have }; };
+    // Por defecto, los municipios cercanos al centro del mapa
+    const c = V().map?.getCenter();
+    body.innerHTML = `
+      <input type="search" id="mpQ" class="pro-input" placeholder="Busca un municipio (p. ej. Alella, Badalona…)" style="width:100%;margin-bottom:8px" autocomplete="off">
+      <div id="mpSel" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>
+      <div id="mpList" style="max-height:46vh;overflow:auto;border:1px solid var(--border,#e2e8f0);border-radius:10px"></div>
+      <label style="display:flex;gap:8px;align-items:center;margin:10px 0 4px;font-size:.85rem"><input type="checkbox" id="mpSkip" checked> Saltar las zonas descargadas hace menos de 30 días</label>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><button type="button" class="pro-btn primary" id="mpGo" disabled>Descargar</button><span id="mpSum" class="pro-muted" style="font-size:.85rem"></span></div>`;
+    const near = (m) => { if (!c) return 1e9; const p = (m.g.type === "Polygon" ? m.g.coordinates : m.g.coordinates[0])[0][0]; return (p[1] - c.lat) ** 2 + ((p[0] - c.lng) * 0.75) ** 2; };
+    const byNear = list.slice().sort((a, b) => near(a) - near(b));
+    const row = (m) => {
+      const st = stateOf(m);
+      const badge = st.have >= st.n ? `<span style="color:#16a34a;font-weight:700">✓ descargado</span>` : st.have ? `<span style="color:#d97706">${Math.round((st.have / st.n) * 100)} % descargado</span>` : "";
+      return `<label style="display:flex;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--border,#e2e8f0);cursor:pointer">
+        <input type="checkbox" data-c="${esc(m.c)}" ${sel.has(m.c) ? "checked" : ""}>
+        <span style="flex:1"><b>${esc(m.n)}</b> <small class="pro-muted">${esc(PROV[m.c.slice(0, 2)] || "")} · ≈ ${fmt(st.n)} km²</small></span>${badge}</label>`;
+    };
+    const render = () => {
+      const q = norm(document.getElementById("mpQ").value.trim());
+      const items = (q ? list.filter((m) => norm(m.n).includes(q)).sort((a, b) => norm(a.n).indexOf(q) - norm(b.n).indexOf(q) || near(a) - near(b)) : byNear).slice(0, 40);
+      document.getElementById("mpList").innerHTML = items.map(row).join("") || `<p class="pro-muted" style="padding:10px">Sin resultados</p>`;
+      const tot = [...sel.values()].reduce((t, m) => t + tilesOf(m).length, 0);
+      document.getElementById("mpSel").innerHTML = [...sel.values()].map((m) => `<span class="pro-chip" style="display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border-radius:99px;background:rgba(124,58,237,.12);color:var(--accent,#7c3aed);font-size:.8rem;font-weight:700">${esc(m.n)}<button type="button" data-rm="${esc(m.c)}" aria-label="Quitar" style="border:0;background:none;color:inherit;cursor:pointer;font-weight:900">✕</button></span>`).join("");
+      const go = document.getElementById("mpGo");
+      go.disabled = !sel.size;
+      go.textContent = sel.size ? `Descargar ${sel.size} municipio${sel.size > 1 ? "s" : ""}` : "Descargar";
+      const mins = Math.max(1, Math.round((tot * 6) / 2 / 60));
+      document.getElementById("mpSum").textContent = sel.size ? `≈ ${fmt(tot)} zonas · unos ${fmt(mins)} min (menos si ya hay zonas al día)` : "Elige uno o varios municipios";
+    };
+    body.addEventListener("input", (e) => { if (e.target.id === "mpQ") render(); });
+    body.addEventListener("change", (e) => {
+      const code = e.target.getAttribute?.("data-c"); if (!code) return;
+      const m = list.find((x) => x.c === code);
+      if (e.target.checked) sel.set(code, m); else sel.delete(code);
+      render();
+    });
+    body.addEventListener("click", (e) => {
+      const rm = e.target.closest?.("[data-rm]"); if (rm) { sel.delete(rm.getAttribute("data-rm")); render(); return; }
+      if (e.target.id === "mpGo" && sel.size) {
+        const tot = [...sel.values()].reduce((t, m) => t + tilesOf(m).length, 0);
+        if (tot > 1500 && !confirm(`Son ${fmt(tot)} zonas: puede tardar más de una hora con la web abierta. ¿Continuar?`)) return;
+        const jobs = [...sel.values()].map((m) => ({ name: m.n, keys: tilesOf(m) }));
+        const skip = document.getElementById("mpSkip").checked ? 30 * 86400000 : 0;
+        ui.closeModal?.();
+        runImport(jobs, { skipFreshMs: skip });
+      }
+    });
+    render();
+    setTimeout(() => document.getElementById("mpQ")?.focus(), 50);
+  }
+
   function start() {
     if (V().user) { session(); addAdminRow(); }
     document.addEventListener("vv:auth", (e) => { if (e.detail?.user) addAdminRow(); else { document.getElementById("setPilotRow")?.remove(); document.getElementById("setCatRow")?.remove(); } });
   }
-  window.VVPiloto = { openPanel, log };
+  window.VVPiloto = { openPanel, log, openMuniPicker };
   if (window.VV) start(); else document.addEventListener("vv:ready", start, { once: true });
 })();

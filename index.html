@@ -7606,7 +7606,7 @@
         { key: "alquiler", group: "Mercado", label: "Precio del alquiler (€/m²/mes)", note: "Índice del Ministerio por sección censal · visible al acercarte", color: "#0ea5e9", make: () => new RentLayer() },
         { key: "comps", group: "Mercado", label: "Precio real de los anuncios (€/m²)", note: "Mediana de los anuncios de venta por cuadrícula · verde, más barato que la media de la vista; rojo, más caro · visible al acercarte", color: "#e11d48", make: () => new CompsHeatLayer() },
         { key: "rentab", group: "Mercado", label: "Rentabilidad del alquiler (%)", note: "Rentabilidad bruta: alquiler oficial frente a valor tasado · municipios > 25.000 hab.", color: "#16a34a", make: () => new YieldLayer() },
-        { key: "cacheadas", group: "Datos guardados", label: "Parcelas guardadas (abren al instante)", note: "Morado: parcelas de las zonas descargadas del Catastro (se ven al acercarte) · verde: fichas completas guardadas en este dispositivo", color: "#7c3aed", make: () => new CachedParcelsLayer() },
+        { key: "cacheadas", group: "Datos guardados", label: "Parcelas guardadas (abren al instante)", note: "Azul: municipios descargados del Catastro y sus parcelas (al acercarte) · verde: fichas completas guardadas en este dispositivo", color: "#0891b2", make: () => new CachedParcelsLayer() },
         { key: "inund_t10", group: "Riesgos", label: "Inundable fluvial · 10 años", note: "Alta probabilidad", color: "#1d4ed8", make: () => wmsOverlay(IDEE_INUNDACIONES, "NZ.Flood.FluvialT10", { attribution: "© MITECO SNCZI" }) },
         { key: "inund_t100", group: "Riesgos", label: "Inundable fluvial · 100 años", note: "Probabilidad media", color: "#3b82f6", make: () => wmsOverlay(IDEE_INUNDACIONES, "NZ.Flood.FluvialT100", { attribution: "© MITECO SNCZI" }) },
         { key: "inund_t500", group: "Riesgos", label: "Inundable fluvial · 500 años", note: "Baja probabilidad", color: "#93c5fd", make: () => wmsOverlay(IDEE_INUNDACIONES, "NZ.Flood.FluvialT500", { attribution: "© MITECO SNCZI" }) },
@@ -8275,8 +8275,8 @@
       // Parcelas guardadas: verde, fichas guardadas en este dispositivo (abren sin consultar al Catastro);
       // morado discontinuo, zonas con los datos del Catastro descargados en la cuenta
       const CachedParcelsLayer = L.LayerGroup.extend({
-        onAdd(m) { L.LayerGroup.prototype.onAdd.call(this, m); this._fn = () => this._draw(); m.on("moveend", this._fn); this._draw(); },
-        onRemove(m) { m.off("moveend", this._fn); L.LayerGroup.prototype.onRemove.call(this, m); },
+        onAdd(m) { L.LayerGroup.prototype.onAdd.call(this, m); this._fn = () => this._draw(); m.on("moveend", this._fn); document.addEventListener("vv:catlocal", this._fn); this._draw(); },
+        onRemove(m) { m.off("moveend", this._fn); document.removeEventListener("vv:catlocal", this._fn); L.LayerGroup.prototype.onRemove.call(this, m); },
         setOpacity() { return this; },
         async _draw() {
           const m = this._map; if (!m) return;
@@ -8285,16 +8285,31 @@
           const layers = [];
           const C = window.VVCatLocal;
           const meta = C ? await C.loadMeta().catch(() => null) : null;
-          if (meta?.teselas?.length) {
-            const keys = new Set(meta.teselas);
+          if (meta?.set?.size || meta?.teselas?.length) {
+            const keys = meta.set || new Set(meta.teselas);
             const a0 = Math.floor(s * 100), a1 = Math.floor(n * 100), b0 = Math.floor(w * 100), b1 = Math.floor(e * 100);
             const inView = [];
             if ((a1 - a0 + 1) * (b1 - b0 + 1) <= 2500) {
-              for (let a = a0; a <= a1; a++) for (let c = b0; c <= b1; c++) if (keys.has(`${a}_${c}`)) {
-                inView.push([a, c]);
-                layers.push(L.rectangle([[a / 100, c / 100], [(a + 1) / 100, (c + 1) / 100]], { color: "#7c3aed", weight: 1.5, dashArray: "6 5", fillColor: "#7c3aed", fillOpacity: 0.06, interactive: false }));
-              }
+              for (let a = a0; a <= a1; a++) for (let c = b0; c <= b1; c++) if (keys.has(`${a}_${c}`)) inView.push([a, c]);
             }
+            // Contorno de los municipios descargados (entero: línea continua; en parte: discontinua)
+            const munis = window.VVMunis && m.getZoom() >= 8 ? await window.VVMunis.load() : [];
+            munis.forEach((mu) => {
+              if (!mu._bb) {
+                const pts = (mu.g.type === "Polygon" ? [mu.g.coordinates] : mu.g.coordinates).flatMap((pp) => pp[0]);
+                mu._bb = [Math.min(...pts.map((q) => q[1])), Math.min(...pts.map((q) => q[0])), Math.max(...pts.map((q) => q[1])), Math.max(...pts.map((q) => q[0]))];
+              }
+              const [ms, mw, mn, me] = mu._bb;
+              if (mn < s || ms > n || me < w || mw > e) return;
+              mu._t = mu._t || C.tilesForGeometry(mu.g);
+              const have = mu._t.filter(([a, c]) => keys.has(`${a}_${c}`)).length;
+              if (!have) return;
+              const full = have >= mu._t.length;
+              const rings = (mu.g.type === "Polygon" ? [mu.g.coordinates] : mu.g.coordinates).map((pp) => pp[0].map(([x, y]) => [y, x]));
+              const pl = L.polygon(rings, { color: "#0891b2", weight: full ? 3 : 2, dashArray: full ? null : "6 6", fill: false, interactive: true });
+              pl.bindTooltip(`${mu.n}: ${full ? "descargado entero" : `${Math.round((have / mu._t.length) * 100)} % descargado`}`, { sticky: true });
+              layers.push(pl);
+            });
             // Las parcelas se pintan zona por zona (aunque parte de la vista no esté descargada)
             if (m.getZoom() >= 15 && inView.length <= 40) {
               this._rdr = this._rdr || L.canvas({ padding: 0.2 });
@@ -8303,7 +8318,7 @@
               let cnt = 0;
               lists.forEach((ps) => (ps || []).forEach((p) => {
                 if (cnt++ > 8000) return;
-                layers.push(L.polygon(p.pts, { renderer: this._rdr, color: "#7c3aed", weight: 1, opacity: 0.75, fillColor: "#a78bfa", fillOpacity: 0.28, interactive: false }));
+                layers.push(L.polygon(p.pts, { renderer: this._rdr, color: "#0891b2", weight: 1, opacity: 0.75, fillColor: "#22d3ee", fillOpacity: 0.28, interactive: false }));
               }));
             }
           }

@@ -191,7 +191,7 @@
         const st = document.createElement("style");
         st.textContent = `
           #zrJob { position: fixed; right: 64px; bottom: 16px; z-index: 2600; width: min(340px, calc(100vw - 32px));
-            background: var(--bg-card, #fff); color: var(--tx, #0f172a); border: 1px solid var(--accent, #7c3aed);
+            background: var(--bg-card, #fff); color: var(--tx-1, #0f172a); border: 1px solid var(--accent, #7c3aed);
             border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); padding: 12px 14px; font-size: .85rem; }
           #zrJob[hidden] { display: none; }
           #zrJob .zj-h { display: flex; align-items: center; gap: 8px; font-weight: 800; }
