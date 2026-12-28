@@ -14,6 +14,24 @@
   const ESRI_TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
   const FLOOR_H = 3;
   const RADIUS_M = 170;
+  // Edificios de OpenStreetMap (OpenFreeMap, gratis y sin clave): se ven al instante mientras llega el Catastro
+  const OFM_TILEJSON = "https://tiles.openfreemap.org/planet";
+  // Caché en el dispositivo: volver a una zona ya vista es inmediato y funciona aunque el Catastro no responda
+  const C3D = "fincadata-3d-v1", C3D_DAYS = 60;
+  const c3dUrl = (k) => `https://fincadata.local/3d/${encodeURIComponent(k)}`;
+  async function cacheGet(k) {
+    try {
+      if (!window.caches) return null;
+      const r = await (await caches.open(C3D)).match(c3dUrl(k));
+      if (!r) return null;
+      const d = await r.json();
+      return d && Date.now() - d.t < C3D_DAYS * 864e5 ? d.v : null;
+    } catch (_) { return null; }
+  }
+  async function cachePut(k, v) {
+    try { if (window.caches) await (await caches.open(C3D)).put(c3dUrl(k), new Response(JSON.stringify({ t: Date.now(), v }), { headers: { "Content-Type": "application/json" } })); } catch (_) {}
+  }
+  const zoneKey = (lat, lng, rc14) => `${rc14 || "-"}@${lat.toFixed(4)},${lng.toFixed(4)}`;
   const rad = Math.PI / 180;
 
   const VV = () => window.VV || {};
@@ -544,6 +562,7 @@
         sources: {
           ortho: { type: "raster", tiles: [spain ? PNOA_TILES : ESRI_TILES], tileSize: 256, maxzoom: 19, attribution: spain ? "© IGN PNOA" : "© Esri" },
           labels: { type: "raster", tiles: ["https://www.ign.es/wmts/ign-base?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=IGNBaseOrto&STYLE=default&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png"], tileSize: 256, maxzoom: 19, attribution: "Rótulos © IGN" },
+          ofm: { type: "vector", url: OFM_TILEJSON, attribution: "Edificios del entorno © OpenStreetMap · OpenFreeMap" },
           dem: { type: "raster-dem", tiles: [DEM_TILES], tileSize: 256, maxzoom: 15, encoding: "terrarium", attribution: "Relieve © Mapzen/AWS Terrain Tiles" },
           "v3d-shadow": { type: "geojson", data: { type: "FeatureCollection", features: [] } },
           "v3d-b": { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: "Edificios © D.G. del Catastro" },
@@ -557,6 +576,9 @@
           { id: "ortho", type: "raster", source: "ortho" },
           ...(spain ? [{ id: "labels", type: "raster", source: "labels" }] : []),
           { id: "v3d-shadow", type: "fill", source: "v3d-shadow", paint: { "fill-color": "#000000", "fill-opacity": ["case", ["==", ["get", "t"], 1], 0.32, 0.55] } },
+          { id: "ofm-build", type: "fill-extrusion", source: "ofm", "source-layer": "building", minzoom: 14,
+            filter: ["!=", ["get", "hide_3d"], true],
+            paint: { "fill-extrusion-color": "#cbd5e1", "fill-extrusion-height": ["coalesce", ["get", "render_height"], 6], "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0], "fill-extrusion-opacity": 0.78 } },
           { id: "v3d-parcel", type: "line", source: "v3d-parcel", paint: { "line-color": "#c084fc", "line-width": 3 } },
           { id: "v3d-build", type: "fill-extrusion", source: "v3d-b", paint: {
             "fill-extrusion-color": ["case", ["==", ["get", "sel"], 1], "#a855f7", "#e5e7eb"],
@@ -575,7 +597,13 @@
     });
     map.addControl(new ml.NavigationControl({ visualizePitch: true }), "top-right");
     map.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-right");
-    await new Promise((res) => map.once("load", res));
+    // No espera a que se descarguen todas las teselas: basta con que el estilo esté listo
+    await new Promise((res) => {
+      let done = false; const ok = () => { if (!done) { done = true; res(); } };
+      map.once("load", ok);
+      map.once("style.load", () => setTimeout(ok, 0));
+      setTimeout(ok, 4000);
+    });
   }
 
   function fitPadding() {
@@ -607,24 +635,48 @@
     $("v3dNote").textContent = `${n} edificios del Catastro${data?.treesFailed ? " (los árboles no están disponibles ahora)" : nt ? ` y ${nt} árboles de OpenStreetMap (altura y copa estimadas si no constan)` : " (no hay árboles registrados en OpenStreetMap)"}. Alturas aproximadas: 3 m por planta${exact ? "" : " (en los vecinos, plantas estimadas con la superficie construida)"}${ctx.ownTop ? `; el edificio seleccionado tiene ${ctx.ownTop.floors || 1} planta(s) sobre rasante` : ""}. Las sombras se calculan sobre terreno plano: son orientativas.`;
   }
 
+  function showOsmBuildings(on) {
+    try { if (map?.getLayer("ofm-build")) map.setLayoutProperty("ofm-build", "visibility", on ? "visible" : "none"); } catch (_) {}
+  }
+
   async function loadBuildings() {
-    setStatus("Cargando edificios del Catastro…");
+    const key = zoneKey(ctx.lat, ctx.lng, ctx.rc14);
+    const cached = await cacheGet(key);
+    if (cached?.buildings?.length) {
+      // Al instante desde el dispositivo; se actualiza en segundo plano
+      data = { buildings: cached.buildings, trees: cached.trees || [], treesFailed: !cached.trees };
+      showOsmBuildings(false);
+      fillData();
+      setStatus("");
+      const myCtx = ctx;
+      Promise.all([fetchAround(ctx.lat, ctx.lng, ctx.rc14), fetchTrees(ctx.lat, ctx.lng).catch(() => null)]).then(([buildings, trees]) => {
+        if (ctx !== myCtx || !map || !buildings.length) return;
+        cachePut(key, { buildings, trees: trees || cached.trees || null });
+        data = { buildings, trees: trees || data.trees || [], treesFailed: !(trees || data.trees) };
+        fillData(); updateSun(); dayStats();
+      }).catch(() => {});
+      return;
+    }
+    showOsmBuildings(true);
+    setStatus("Cargando las alturas del Catastro… (mientras, edificios aproximados de OpenStreetMap)");
     try {
       const treesP = fetchTrees(ctx.lat, ctx.lng).catch(() => null);
       const buildings = await fetchAround(ctx.lat, ctx.lng, ctx.rc14);
       data = { buildings, trees: [] };
+      if (buildings.length) showOsmBuildings(false);
       fillData();
       treesP.then((trees) => {
+        if (buildings.length) cachePut(key, { buildings, trees });
         if (!data || data.buildings !== buildings || !map) return;
         data.trees = trees || [];
         data.treesFailed = !trees;
         fillData(); updateSun(); dayStats();
       });
-      setStatus(buildings.length ? "" : "No hay edificios del Catastro en esta zona");
+      setStatus(buildings.length ? "" : "No hay edificios del Catastro en esta zona: se muestran los de OpenStreetMap");
     } catch (err) {
       data = { buildings: [] };
       fillData();
-      setStatus("El Catastro no responde: se muestra solo el relieve. Pulsa aquí para reintentar.");
+      setStatus("El Catastro no responde: se muestran edificios aproximados de OpenStreetMap. Pulsa aquí para reintentar.");
       $("v3dStatus").onclick = () => { $("v3dStatus").onclick = null; loadBuildings().then(() => { updateSun(); dayStats(); }); };
     }
   }
@@ -672,7 +724,16 @@
     if (map) { map.remove(); map = null; }
   }
 
-  window.VV3D = { open, close, _sunPosition: sunPosition, _shadowOf: shadowOf };
+  window.VV3D = { open, close, _sunPosition: sunPosition, _shadowOf: shadowOf, _cacheGet: cacheGet, _map: () => map };
+
+  // Precarga discreta de la librería del 3D (solo la descarga, sin ejecutarla) al elegir la primera parcela
+  let prefetched = false;
+  const prefetch = () => {
+    if (prefetched || window.maplibregl) return;
+    prefetched = true;
+    [[ML_JS, "script"], [ML_CSS, "style"]].forEach(([href, as]) => { const l = document.createElement("link"); l.rel = "prefetch"; l.as = as; l.href = href; l.crossOrigin = "anonymous"; document.head.appendChild(l); });
+  };
+  const waitParcel = setInterval(() => { if (VV().state?.rc) { clearInterval(waitParcel); setTimeout(prefetch, 1500); } }, 2000);
 
   // Botones que abren la vista
   document.addEventListener("click", (e) => {
