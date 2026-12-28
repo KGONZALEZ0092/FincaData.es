@@ -1217,3 +1217,20 @@ revoke all on function public.admin_usage_users(int) from public, anon;
 revoke all on function public.admin_usage_features(int) from public, anon;
 grant execute on function public.admin_usage_users(int) to authenticated;
 grant execute on function public.admin_usage_features(int) to authenticated;
+
+-- =============================================================================
+-- Datos del Catastro por zonas (teselas de 0,01°): los descarga el administrador desde su navegador
+-- (el Catastro solo acepta conexiones desde España) y los usan todos los agentes para abrir las fichas al instante.
+-- =============================================================================
+create table if not exists public.cat_tiles (
+  k          text primary key check (k ~ '^-?[0-9]+_-?[0-9]+$'),
+  data       text not null check (char_length(data) <= 4000000),
+  updated_at timestamptz not null default now()
+);
+alter table public.cat_tiles enable row level security;
+drop policy if exists "cat_tiles: leer" on public.cat_tiles;
+create policy "cat_tiles: leer" on public.cat_tiles for select to authenticated using (true);
+drop policy if exists "cat_tiles: el administrador guarda" on public.cat_tiles;
+create policy "cat_tiles: el administrador guarda" on public.cat_tiles for all to authenticated
+  using (public.is_vv_admin()) with check (public.is_vv_admin());
+grant select, insert, update, delete on public.cat_tiles to authenticated;

@@ -2334,6 +2334,7 @@
       return [lat * 180 / Math.PI, lng * 180 / Math.PI];
     }
     const utmZone = (lng) => (lng < -12 ? 28 : lng < -6 ? 29 : lng < 0 ? 30 : 31);
+    window.VVUtm = { ll2utm, utm2ll, utmZone };
 
     function parseBuildings(text, toLatLng) {
       if (/ExceptionReport|ExceptionText/i.test(text) && !/Building/.test(text)) throw new Error("El Catastro rechazó la consulta");

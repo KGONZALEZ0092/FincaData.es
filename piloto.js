@@ -124,10 +124,41 @@
       <div class="set-help-btns"><button type="button" class="set-link" id="btnPilotStats">📊 Ver estadísticas</button></div>`;
     anchor.parentNode.insertBefore(row, anchor);
     row.querySelector("#btnPilotStats").addEventListener("click", () => openPanel(30));
+    // Descarga de los datos del Catastro (parcelas y edificios) de la zona visible, para todos los agentes
+    const row2 = document.createElement("div");
+    row2.className = "set-row"; row2.id = "setCatRow";
+    row2.innerHTML = `<b>Datos del Catastro para las fichas</b><small id="setCatInfo">Descarga las parcelas y los edificios de la zona visible del mapa y los guarda en la cuenta: las fichas de esa zona abren al instante para todos los agentes, aunque el Catastro vaya lento. Conviene repetirlo cada pocos meses.</small>
+      <div class="set-help-btns"><button type="button" class="set-link" id="btnCatImport">⬇️ Descargar la zona visible del mapa</button></div>`;
+    anchor.parentNode.insertBefore(row2, anchor);
+    row2.querySelector("#btnCatImport").addEventListener("click", importVisible);
+    window.VVCatLocal?.loadMeta?.(true).then((m) => { const el = document.getElementById("setCatInfo"); if (el && m?.teselas?.length) el.insertAdjacentText("beforeend", ` Zonas guardadas: ${fmt(m.teselas.length)} (≈ ${fmt(m.teselas.length)} km²).`); });
+  }
+
+  let importing = false;
+  async function importVisible() {
+    if (importing) return;
+    const map = V().map, C = window.VVCatLocal;
+    if (!map || !C?.importArea) return;
+    const b = map.getBounds();
+    const s = b.getSouth(), w = b.getWest(), n = b.getNorth(), e = b.getEast();
+    const nt = (Math.floor(n * 100) - Math.floor(s * 100) + 1) * (Math.floor(e * 100) - Math.floor(w * 100) + 1);
+    if (nt > 160) { V().showToast?.(`La zona visible es muy grande (${nt} km² aprox.). Acerca el mapa a un municipio y vuelve a intentarlo.`); return; }
+    if (!confirm(`Se descargarán del Catastro unos ${nt} km² (${nt} zonas). Puede tardar unos minutos; puedes seguir usando la web. ¿Continuar?`)) return;
+    importing = true;
+    let card = document.getElementById("catJob");
+    if (!card) { card = document.createElement("div"); card.id = "catJob"; document.body.appendChild(card); }
+    card.style.cssText = "position:fixed;left:16px;bottom:16px;z-index:2600;width:min(320px,calc(100vw - 32px));background:var(--bg-card,#fff);color:var(--tx,#0f172a);border:1px solid var(--accent,#7c3aed);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px;font-size:.85rem";
+    card.innerHTML = `<b>⬇️ Descargando datos del Catastro</b><div id="catJobSt" style="margin-top:6px;color:var(--tx-2,#64748b)">Empezando…</div>`;
+    try {
+      const r = await C.importArea(s, w, n, e, (p) => { const el = document.getElementById("catJobSt"); if (el) el.textContent = `${p.done}/${p.total} zonas · ${fmt(p.parcels)} parcelas guardadas${p.failed ? ` · ${p.failed} sin respuesta` : ""}`; });
+      card.innerHTML = `<b>✅ Datos del Catastro guardados</b><div style="margin-top:6px">${fmt(r.parcels)} parcelas en ${fmt(r.saved)} zonas${r.failed ? `. ${r.failed} zonas no respondieron: vuelve a descargar más tarde para completarlas.` : "."}</div><button type="button" class="pro-btn sm ghost" style="margin-top:8px" onclick="this.parentNode.remove()">Cerrar</button>`;
+    } catch (err) {
+      card.innerHTML = `<b>⚠️ No se pudo descargar</b><div style="margin-top:6px">${esc(err.message || err)}</div><button type="button" class="pro-btn sm ghost" style="margin-top:8px" onclick="this.parentNode.remove()">Cerrar</button>`;
+    } finally { importing = false; }
   }
   function start() {
     if (V().user) { session(); addAdminRow(); }
-    document.addEventListener("vv:auth", (e) => { if (e.detail?.user) addAdminRow(); else document.getElementById("setPilotRow")?.remove(); });
+    document.addEventListener("vv:auth", (e) => { if (e.detail?.user) addAdminRow(); else { document.getElementById("setPilotRow")?.remove(); document.getElementById("setCatRow")?.remove(); } });
   }
   window.VVPiloto = { openPanel, log };
   if (window.VV) start(); else document.addEventListener("vv:ready", start, { once: true });
