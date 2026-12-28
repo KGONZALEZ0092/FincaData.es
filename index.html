@@ -1218,6 +1218,24 @@
       border-radius: 16px 16px 0 0;
     }
     #btnTogglePopupBody { flex-shrink: 0; }
+    .popup-head-btns { display: inline-flex; gap: 8px; align-items: center; flex: none; }
+    /* Ficha a pantalla completa */
+    body.ficha-full #leftPublicBox {
+      left: 12px; right: 12px; width: auto; max-width: none; top: 64px; bottom: 12px;
+      max-height: none; height: auto; z-index: 1600; font-size: 1.05em;
+    }
+    body.ficha-full #leftPublicBox > #popupBodyContent { width: 100%; max-width: 1180px; margin: 0 auto; }
+    body.ficha-full #leftPublicBox > .popup-header-bar { margin-left: -14px; margin-right: -14px; }
+    body.ficha-full #leftPublicBox .rc-row { justify-content: flex-start; gap: 10px; }
+    body.ficha-full #btnPopupFull { background: var(--accent-soft, rgba(34,197,94,.18)) !important; border-color: var(--accent) !important; }
+    @media (max-width: 768px) {
+      body.ficha-full #leftPublicBox { left: 0; right: 0; top: 0; bottom: 0; height: auto; max-height: none; border-radius: 0; z-index: 3000; }
+    }
+    /* Iconos de la ficha: mismo tamaño y color que su texto */
+    #leftPublicBox .data-extra-heading .vi, #leftPublicBox summary .vi, #leftPublicBox .tramite-section-title .vi { color: currentColor; width: 1.2em; height: 1.2em; vertical-align: -0.22em; margin-right: 2px; }
+    #leftPublicBox .btn-copy-rc { height: 34px; padding-top: 0; padding-bottom: 0; }
+    #leftPublicBox .btn-copy-rc.btn-icon-only { width: 34px; height: 34px; }
+    #leftPublicBox .btn-copy-rc.btn-icon-only .vi { width: 1.2em; height: 1.2em; }
     @media (max-width: 768px) {
       #leftPublicBox > .popup-header-bar {
         top: -10px;
@@ -2940,7 +2958,10 @@
     <section id="leftPublicBox" aria-label="Datos públicos del inmueble">
       <div class="popup-header-bar">
         <span class="popup-title">Datos públicos del inmueble</span>
-        <button type="button" class="btn-mini-pill" id="btnTogglePopupBody" aria-label="Ocultar la ficha">✕ Ocultar</button>
+        <span class="popup-head-btns">
+          <button type="button" id="btnPopupFull" aria-label="Ver la ficha en pantalla completa" title="Pantalla completa" aria-pressed="false"><svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><use href="#vi-fullscreen"/></svg></button>
+          <button type="button" class="btn-mini-pill" id="btnTogglePopupBody" aria-label="Ocultar la ficha">✕ Ocultar</button>
+        </span>
       </div>
 
       <div id="popupBodyContent" style="display:flex; flex-direction:column; gap:7px;">
@@ -5179,6 +5200,7 @@
           box.classList.toggle("hidden-popup", !visible);
         }
         document.body.classList.toggle("ficha-open", Boolean(visible));
+        if (!visible) window.setFichaFull?.(false);
         if (btnDesktop) {
           btnDesktop.style.display = visible ? "none" : "inline-flex";
         }
@@ -5356,7 +5378,21 @@
           lng: state.lng,
           total: totalServices,
           cards: cardsData.map((c) => [`${c.icon} ${c.title}`, `${c.count} · ${c.nearest}`]),
-          distances: distanceRows.map((r) => [r.label, r.val])
+          distances: distanceRows.map((r) => [r.label, r.val]),
+          // Para el informe: todas las filas con el mismo formato (icono, servicio, el más cercano, distancia)
+          rows: [
+            ...cardsData.map((c) => {
+              const b = buckets[c.k]?.[0] || far[c.k];
+              return { icon: c.icon, cat: c.title, name: failed.has(c.k) ? "No disponible" : b ? b.name : c.nearest, dist: b && !failed.has(c.k) ? formatWalkDist(b.dist) : "—", note: failed.has(c.k) ? "" : `${c.count} a menos de 600 m` };
+            }),
+            ...distanceRows.map((r) => {
+              const m = String(r.label).match(/^(\S+)\s+(.*)$/) || [null, "", r.label];
+              const t = m[2]; const i = t.indexOf(": ");
+              const CAT = { "🏛": "Ayuntamiento", "🚆": "Tren / Cercanías", "🏖": "Playa", "🛣": "Vía principal" };
+              const cat = i > 0 ? t.slice(0, i) : (CAT[m[1].replace(/\uFE0F/g, "")] || t);
+              return { icon: m[1], cat, name: i > 0 ? t.slice(i + 2) : (CAT[m[1].replace(/\uFE0F/g, "")] && !/^(Centro de |Estación de tren|Acceso a vía principal|Playa más cercana)/.test(t) ? t : ""), dist: r.val, note: "" };
+            })
+          ]
         };
 
         if (distList) {
@@ -5468,14 +5504,17 @@
             q("City Hall", 3, 5000),
             q("Highway Exit", 3, 5000),
             q("Hospital", 3, 20000),
-            q("Pharmacy", 2, 5000),
+            q("Pharmacy", 6, 5000),
             q("Airport", 5, 90000),
             q("Gas Station", 2, 10000),
             q("Bank,ATM", 2, 5000),
             q("Police Station", 2, 15000)
           ]);
           const first = (l, def) => (l === null ? { failed: true } : l?.[0] ? { dist: l[0].dist, name: l[0].name || def } : { none: true });
-          const realAirports = (airportList || []).filter((x) => !/heli|aeroclub|ultraligero|aer[oò]drom/i.test(x.name || ""));
+          const realAirports = (airportList || []).filter((x) => /aeropuert|aeroport|airport/i.test(x.name || "") && !/hotel|parking|aparcamiento|rent|alquiler|heli|aeroclub|ultraligero/i.test(x.name || ""));
+          // Farmacias: primero las que se llaman así; nunca comercios de otro tipo mal clasificados
+          const NOT_PHARM = /nails|uñas|ungles|est[eè]tica|beauty|belleza|peluquer|perruquer|spa\b|tattoo|óptica|optica|veterinar/i;
+          if (pharmacyList) pharmacyList = [...pharmacyList.filter((x) => /farm[aà]c|pharm/i.test(x.name || "")), ...pharmacyList.filter((x) => !/farm[aà]c|pharm/i.test(x.name || "") && !NOT_PHARM.test(x.name || ""))];
           buckets.extra = {
             hospital: first(hospitalList, "Hospital"), pharmacy: first(pharmacyList, "Farmacia"),
             airport: airportList === null ? { failed: true } : first(realAirports, "Aeropuerto"),
@@ -6384,6 +6423,19 @@
         const isExpanded = dataTopBar?.classList.contains("expanded");
         setDataBarExpanded(!isExpanded);
       });
+
+      function setFichaFull(on) {
+        document.body.classList.toggle("ficha-full", Boolean(on));
+        const b = document.getElementById("btnPopupFull");
+        if (b) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.title = on ? "Salir de pantalla completa" : "Pantalla completa"; b.setAttribute("aria-label", on ? "Salir de pantalla completa" : "Ver la ficha en pantalla completa"); }
+        setTimeout(() => mainMap?.invalidateSize?.(), 60);
+      }
+      window.setFichaFull = setFichaFull;
+      document.getElementById("btnPopupFull")?.addEventListener("click", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        setFichaFull(!document.body.classList.contains("ficha-full"));
+      });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("ficha-full")) setFichaFull(false); });
 
       document.getElementById("btnTogglePopupBody")?.addEventListener("click", (e) => {
         e.preventDefault();

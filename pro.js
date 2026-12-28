@@ -471,6 +471,13 @@
       th, td { border-bottom: 1px solid #e5e7eb; padding: 4px 5px; text-align: left; }
       th { color: #6b7280; font-weight: 700; }
       td.n, th.n { text-align: right; }
+      table.svc { width: 100%; border-collapse: collapse; font-size: 9.3pt; }
+      table.svc th { text-align: left; font-size: 8pt; color: #6b7280; font-weight: 700; padding: 2px 6px 3px; border-bottom: 1px solid #d1d5db; }
+      table.svc td { padding: 3.5px 6px; border-bottom: 1px dotted #e5e7eb; vertical-align: top; }
+      table.svc td.ic { width: 18px; padding-right: 0; color: #15803d; }
+      table.svc td small { display: block; color: #6b7280; font-size: 7.8pt; font-weight: 400; }
+      table.svc .r { text-align: right; white-space: nowrap; font-weight: 700; }
+      table.svc tr { break-inside: avoid; }
       .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
       .fach { max-width: 100%; max-height: 240px; object-fit: contain; border-radius: 6px; }
       .doc-ok { color: #15803d; font-weight: 700; } .doc-no { color: #b45309; font-weight: 700; }
@@ -640,7 +647,8 @@
       }
       if (S.entorno) {
         const w = state.walk && Math.abs(state.walk.lat - state.lat) < 1e-6 ? state.walk : null;
-        parts.push(rSec("Servicios y distancias", w ? `<div class="two">${w.cards.map(([k, val]) => rRow(k, val)).join("")}</div><div style="margin-top:4px;">${w.distances.map(([k, val]) => rRow(k, val)).join("")}</div>`
+        parts.push(rSec("Servicios y distancias", w ? (w.rows ? `<table class="svc"><thead><tr><th></th><th>Servicio</th><th>El más cercano</th><th class="r">Distancia</th></tr></thead><tbody>${w.rows.map((r) => `<tr><td class="ic">${esc(r.icon)}</td><td><b>${esc(r.cat)}</b>${r.note ? `<small>${esc(r.note)}</small>` : ""}</td><td>${esc(r.name || "—")}</td><td class="r">${esc(r.dist || "—")}</td></tr>`).join("")}</tbody></table>`
+          : `<div class="two">${w.cards.map(([k, val]) => rRow(k, val)).join("")}</div><div style="margin-top:4px;">${w.distances.map(([k, val]) => rRow(k, val)).join("")}</div>`)
           : `<div class="muted">Sin datos del entorno para este punto.</div>`, "Distancias en línea recta. Fuentes: ArcGIS y Guía de Playas (MITECO)."));
       }
       const salePrice = v.total || null;
@@ -817,7 +825,7 @@
         const html = buildReportHtml(rc, extra);
         const y = frame.contentWindow?.scrollY || 0;
         frame.onload = () => { try { window.VVIcons?.apply(frame.contentDocument); } catch (_) {} };
-        frame.srcdoc = html;
+        frame.srcdoc = window.VVIconsInline ? window.VVIconsInline(html) : html;
         frame.onload = () => { try { frame.contentWindow.scrollTo(0, y); } catch (_) { /* nada */ } };
       };
       const renderSoon = debounce(render, 200);
@@ -907,6 +915,7 @@
       const auto = `<script>(function(){var done=false;function go(){if(done)return;done=true;setTimeout(function(){try{window.focus();window.print();}catch(e){}},300);}
         var p=[].slice.call(document.images).filter(function(i){return !i.complete;});var n=p.length;if(!n)return go();
         p.forEach(function(i){i.addEventListener("load",function(){if(--n<=0)go();});i.addEventListener("error",function(){if(--n<=0)go();});});setTimeout(go,5000);})();<\/script>`;
+      if (window.VVIconsInline) html = window.VVIconsInline(html);
       const doc = html.replace(/<body([^>]*)>/, `<body$1>${bar}${closeBtnHtml()}`).replace("</body>", `${auto}</body>`);
       win.document.open();
       win.document.write(doc);
