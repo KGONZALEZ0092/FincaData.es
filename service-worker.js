@@ -1,5 +1,5 @@
 // FincaData: funciona como app instalada y abre aunque no haya conexión (con los últimos datos guardados).
-const CACHE = "fincadata-v89";
+const CACHE = "fincadata-v90";
 const SHELL = ["./", "./index.html", "./pro.js", "./pro.css", "./chart.js", "./popups.js", "./vista3d.js", "./mapa-plus.js", "./zona-informe.js", "./presentacion.js", "./ortofotos.js", "./suelo.js", "./seguimiento.js", "./captacion.js", "./fichas-guardadas.js",
   "./catastro-local.js", "./notas.js", "./piloto.js", "./vistas.js", "./notasimple.js", "./cee-etiqueta.js", "./analisis.js", "./feedback.js", "./oferta.js", "./guia.html", "./hoja.js", "./i18n.js", "./traducir.js", "./hipoteca.js", "./portal.js", "./inmueble.js", "./mercado.js", "./comparar.js", "./afinidad.js", "./calidad.js", "./icons.js", "./config.js", "./acceso.js", "./vendor/qrcode.js",
   "./manifest.json", "./icons/icon-192.png", "./icons/icon-512.png", "./offline.html"];
