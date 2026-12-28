@@ -52,7 +52,7 @@
       const ov = document.createElement("div");
       ov.className = "draw-overlay zr-draw";
       Object.assign(ov.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
-      ov.innerHTML = `<div class="draw-hint">✏️ Dibuja con el dedo o el ratón el contorno de la zona del informe (máx. ≈ 6 km² para incluir los edificios del Catastro) <span class="zr-size" style="font-weight:800"></span> <button type="button">Cancelar</button></div><svg><polyline /></svg>`;
+      ov.innerHTML = `<div class="draw-hint">✏️ <span style="flex:1 1 auto">Dibuja el contorno de la zona (máx. ≈ 6 km² para incluir los edificios) <span class="zr-size" style="font-weight:800"></span></span> <button type="button">Cancelar</button></div><svg><polyline /></svg>`;
       document.body.appendChild(ov);
       const line = $("polyline", ov);
       let pts = [], down = false;

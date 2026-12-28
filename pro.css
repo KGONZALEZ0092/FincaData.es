@@ -262,9 +262,15 @@ body:not(.mode-data) .pp-panel { display: none !important; }
   .portal-results:has(.pr-adv:not([hidden])) .pr-list, .portal-results:has(.pr-adv:not([hidden])) .pr-count { display: none; }
 }
 .draw-overlay { position: fixed; z-index: 4500; cursor: crosshair; touch-action: none; background: rgba(2, 6, 23, 0.08); }
-.draw-overlay svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.draw-overlay > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .draw-overlay polyline { fill: rgba(34, 197, 94, 0.15); stroke: #16a34a; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .draw-hint { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px); background: #0f172a; color: #fff; padding: 8px 12px; border-radius: 12px; font-size: 0.82rem; font-weight: 700; display: flex; gap: 10px; align-items: center; box-shadow: 0 6px 20px rgba(0,0,0,.35); cursor: default; }
+.draw-hint svg { position: static; width: 1.1em; height: 1.1em; flex: 0 0 auto; }
+.draw-hint .zr-size:empty { display: none; }
+@media (max-width: 640px) {
+  .draw-hint { width: calc(100% - 24px); font-size: 0.78rem; line-height: 1.3; padding: 8px 10px; gap: 8px; }
+  .draw-hint button { flex: 0 0 auto; }
+}
 .draw-hint button { border: 1px solid rgba(255,255,255,.4); background: transparent; color: #fff; border-radius: 8px; padding: 4px 10px; font: inherit; cursor: pointer; }
 body.drawing-zone .portal-results { pointer-events: none; opacity: 0.55; }
 .msg-btn { position: relative; }

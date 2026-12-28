@@ -1128,10 +1128,12 @@
         box-shadow: 0 3px 10px rgba(0, 0, 0, calc(0.45 * var(--sh-k)));
       }
       .mb-ico {
-        position: relative; flex: 0 0 auto; width: 28px; height: 28px; padding: 0; font-size: 14px;
+        position: relative; flex: 0 0 auto; width: 25px; height: 28px; padding: 0; font-size: 14px;
         background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 999px;
       }
       .mb-ico + .mb-ico { margin-left: 1px; }
+      /* Móviles estrechos: iconos más juntos para que la cápsula no tape el nombre FincaData */
+      @media (max-width: 400px) { .mb-ico { width: 22px; font-size: 13px; } .mb-ico + .mb-ico { margin-left: 0; } }
       .mb-ico:hover { background: var(--accent-soft); }
       @media (max-width: 339px) {
         .data-top-bar { top: calc(env(safe-area-inset-top, 0px) + 62px); right: 10px; }
@@ -3323,7 +3325,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v90"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v91"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -4180,6 +4182,41 @@
 
         const items = getFilteredListings();
         renderPortalResults(items);
+        // Con muchos anuncios a la vista (mapa alejado) se agrupan por cercanía en pantalla: dibujar cientos de
+        // precios a la vez colgaba el móvil. Al pulsar un grupo, el mapa se acerca a sus anuncios.
+        const vb = mainMap.getBounds().pad(0.15);
+        const inView = items.filter((x) => Number.isFinite(x.lat) && Number.isFinite(x.lng) && vb.contains([x.lat, x.lng]));
+        if (inView.length > 60 || mainMap.getZoom() < 13) {
+          const CELL = 72, cells = new Map();
+          inView.forEach((x) => {
+            const pt = mainMap.latLngToLayerPoint([x.lat, x.lng]);
+            const k = `${Math.floor(pt.x / CELL)}_${Math.floor(pt.y / CELL)}`;
+            if (!cells.has(k)) cells.set(k, []);
+            cells.get(k).push(x);
+          });
+          cells.forEach((g) => {
+            const lat = g.reduce((t, x) => t + x.lat, 0) / g.length, lng = g.reduce((t, x) => t + x.lng, 0) / g.length;
+            if (g.length === 1) {
+              const item = g[0], isFav = favoriteIds.has(item.id);
+              const icon = L.divIcon({ className: "", iconSize: null, iconAnchor: [46, 16],
+                html: `<div class="price-pin ${item.external ? `ext${item.approx ? " approx" : ""}` : ""} ${seenIds.has(item.id) ? "seen" : ""} ${isFav ? "fav" : ""}" data-pin-id="${esc(item.id)}">${esc(formatPrice(item))}</div>` });
+              L.marker([item.lat, item.lng], { icon, zIndexOffset: isFav ? 500 : 0 })
+                .on("click", () => (item.external ? openExternalListing(item) : window.VVSheet?.mob() ? window.VVSheet.open(item) : openListingDetail(item.id)))
+                .addTo(listingsLayerGroup);
+              return;
+            }
+            const prices = g.map((x) => x.price).filter((v) => v > 0);
+            const from = prices.length ? Math.min(...prices) : null;
+            const icon = L.divIcon({ className: "", iconSize: null, iconAnchor: [40, 16],
+              html: `<div class="price-pin ext-group" title="${g.length} anuncios">${fmtInt(g.length)} anuncios${from ? ` · desde ${esc(formatPrice({ ...g.find((x) => x.price === from) }))}` : ""}</div>` });
+            L.marker([lat, lng], { icon }).on("click", () => {
+              const bb = L.latLngBounds(g.map((x) => [x.lat, x.lng]));
+              if (bb.getNorthEast().equals(bb.getSouthWest()) || mainMap.getZoom() >= 16) { g.length && openExternalGroup(g); return; }
+              mainMap.fitBounds(bb.pad(0.2), { maxZoom: 16 });
+            }).addTo(listingsLayerGroup);
+          });
+          return;
+        }
         // Anuncios externos: los aproximados comparten punto (centro del municipio) y van agrupados en un solo pin
         const groups = new Map();
         items.filter((x) => x.external && x.approx).forEach((x) => { const k = `${x.lat.toFixed(4)},${x.lng.toFixed(4)}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); });
