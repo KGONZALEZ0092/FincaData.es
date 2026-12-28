@@ -111,7 +111,12 @@ ckan("registradores", ["https://opendata.registradores.org/dataset", "https://op
 
 # 3. Ayuntamiento de Barcelona (CKAN): compraventas ante notario, solo los dos últimos años y el histórico reciente
 ckan("barcelona", ["https://opendata-ajuntament.barcelona.cat/data"],
-     ids=["notaris_compravendes_trans_tip_us", "notaris_compravendes_trans_tip_us_sup"])
+     ids=["notaris_compravendes_trans_tip_us", "notaris_compravendes_trans_tip_us_sup"],
+     keep=None)
+# Contornos de los barrios de Barcelona (para saber en qué barrio cae cada punto)
+ckan("barcelona_barris", ["https://opendata-ajuntament.barcelona.cat/data"], ids=["20170706-districtes-barris"])
+# Ficheros de barrios: solo el de barrios
+manifest[:] = [m for m in manifest if not (m.get("source") == "barcelona_barris" and m.get("file") and "Barris" not in m["file"])]
 
 json.dump(manifest, open(os.path.join(OUT, "manifest.json"), "w"), ensure_ascii=False, indent=1)
 ok = sum(1 for m in manifest if m.get("file"))
