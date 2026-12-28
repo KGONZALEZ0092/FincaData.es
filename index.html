@@ -420,7 +420,7 @@
       font-size: 1.04rem;
       font-weight: 800;
       letter-spacing: -0.02em;
-      color: var(--accent-light);
+      color: var(--tx-1); /* «Finca» en blanco (oscuro en el tema claro); «Data» en el color de la sección */
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.7), 0 0 14px var(--accent-glow);
       transition: color 0.25s ease;
     }
@@ -3326,7 +3326,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v87"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v88"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
