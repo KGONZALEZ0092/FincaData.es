@@ -93,6 +93,34 @@
     return out.sort(byStatus).slice(0, limit);
   }
 
+  /** Anuncios publicados dentro de un rectángulo (para el apartado Anuncios). Solo con zonas pequeñas:
+      con el mapa muy alejado devuelve null. Excluye los aproximados sin municipio reconocido. */
+  async function ensureBounds(s, w, n, e) {
+    if (n - s > 1.2 || e - w > 1.6) return false;
+    await loadMeta();
+    if (!meta) return false;
+    const keys = [];
+    for (let a = Math.floor(s * 2); a <= Math.floor(n * 2); a++) for (let b = Math.floor(w * 2); b <= Math.floor(e * 2); b++) keys.push(`${a}_${b}`);
+    const fresh = keys.some((k) => !cells.has(k));
+    await Promise.all(keys.map(loadCell));
+    return fresh;
+  }
+  function inBounds(s, w, n, e, { op = "comprar" } = {}) {
+    if (!meta || n - s > 1.2 || e - w > 1.6) return null;
+    const out = [], cl = (s + n) / 2, cg = (w + e) / 2;
+    for (let a = Math.floor(s * 2); a <= Math.floor(n * 2); a++) for (let b = Math.floor(w * 2); b <= Math.floor(e * 2); b++) {
+      const rows = cells.get(`${a}_${b}`);
+      if (!Array.isArray(rows)) continue;
+      for (const r of rows) {
+        if (r.until || (r.op ? "alquilar" : "comprar") !== op) continue;
+        if (r.lat < s || r.lat > n || r.lng < w || r.lng > e) continue;
+        if (r.approx && r.t == null && meta.municipios) continue;
+        out.push(toItem(r, cl, cg));
+      }
+    }
+    return out;
+  }
+
   /** Orden de comparables: publicados antes que retirados; dentro de cada grupo, los ubicados con exactitud
       y los más cercanos primero. */
   function byStatus(a, b) {
@@ -105,5 +133,5 @@
     : it.retired ? `Retirado tras ${it.days} días` : `Publicado hace ${it.days} días`;
   const SOURCE = "anuncios de webs de inmobiliarias recopilados por Landerist (CC BY 4.0)";
 
-  window.VVOferta = { ensure, near, statusText, locText, byStatus, SOURCE, get meta() { return meta; } };
+  window.VVOferta = { ensure, near, ensureBounds, inBounds, statusText, locText, byStatus, SOURCE, get meta() { return meta; } };
 })();

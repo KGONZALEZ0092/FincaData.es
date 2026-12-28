@@ -739,6 +739,25 @@
     .pr-card b { display: block; color: var(--accent); font-size: 0.95rem; }
     .pr-card span { display: block; font-size: 0.76rem; color: var(--tx-3); line-height: 1.35; }
     .pr-card .pr-demo { display: inline-block; font-size: 0.64rem; font-weight: 800; color: var(--tx-warn); border: 1px solid rgba(245,158,11,0.6); border-radius: 6px; padding: 0 5px; margin-left: 4px; }
+    /* Anuncios de webs de inmobiliarias (sin foto: se enlaza al anuncio original) */
+    .pr-ext-ph { width: 84px; height: 64px; border-radius: 8px; background: var(--s-4); border: 1px dashed rgba(var(--slate-rgb), 0.35); display: flex !important; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 4px; overflow: hidden; }
+    .pr-ext-ph b { font-size: 0.62rem !important; color: var(--tx-2) !important; word-break: break-all; }
+    .pr-ext-ph small { font-size: 0.58rem; color: var(--tx-mute); }
+    .pr-card .pr-ext-src { color: var(--tx-mute); font-size: 0.7rem; }
+    .portal-results:not(.collapsed) .pr-card .pr-ext-ph { width: 100%; height: 56px; border-radius: 0; border: 0; border-bottom: 1px dashed rgba(var(--slate-rgb), 0.3); flex-direction: row; gap: 8px; }
+    .price-pin.ext { border-color: #38bdf8; color: #38bdf8; box-shadow: 0 4px 14px rgba(0,0,0,calc(0.7 * var(--sh-k))), 0 0 10px rgba(56,189,248,.35); }
+    .price-pin.ext.approx { border-style: dashed; }
+    html[data-theme="light"] .price-pin.ext { color: #0369a1; border-color: #0284c7; }
+    .price-pin.ext-group { border-style: dashed; border-color: #94a3b8; color: var(--tx-2); font-size: 12px; padding: 4px 10px; box-shadow: 0 3px 10px rgba(0,0,0,calc(0.6 * var(--sh-k))); }
+    .ext-body { display: grid; gap: 10px; font-size: .86rem; }
+    .ext-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+    .ext-grid > div { border: 1px solid var(--accent-border, #334155); border-radius: 10px; padding: 8px 10px; }
+    .ext-grid small { display: block; color: var(--tx-mute); font-size: .72rem; }
+    .ext-act { display: flex; gap: 8px; flex-wrap: wrap; }
+    .ext-src { font-size: .74rem; }
+    .ext-list { display: grid; gap: 6px; max-height: 60vh; overflow: auto; }
+    .ext-row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; text-align: left; background: transparent; color: inherit; font: inherit; font-size: .82rem; border: 1px solid var(--accent-border, #334155); border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+    .ext-row span:last-child { color: var(--tx-mute); }
     .pr-empty { font-size: 0.8rem; color: var(--tx-mute); line-height: 1.5; padding: 8px 2px; }
     @media (max-width: 768px) {
       /* Móvil: «Ver mapa» = panel compacto abajo; «Ver lista» = página completa sobre el mapa */
@@ -4004,8 +4023,76 @@
         return true;
       }
       const activeFilterCount = () => { const f = portalState.f; return [f.pmin, f.pmax, f.amin, f.rooms, f.baths].filter(Boolean).length + (f.extras?.length || 0); };
+      // Anuncios de webs de inmobiliarias (Landerist, CC BY 4.0) en la zona visible: sin fotos ni textos,
+      // con enlace al anuncio original. Muchos solo tienen la ubicación aproximada (centro del municipio).
+      const EXT_TYPE = { "Piso": "Piso", "Ático": "Ático", "Dúplex": "Piso", "Estudio": "Piso", "Loft": "Piso", "Casa": "Casa o chalet",
+        "Casa independiente": "Casa o chalet", "Casa pareada": "Casa o chalet", "Casa adosada": "Casa o chalet", "Casa rústica": "Casa o chalet",
+        "Chalet": "Casa o chalet", "Villa": "Casa o chalet" };
+      let extReq = 0;
+      function externalListings() {
+        const O = window.VVOferta;
+        if (!O?.inBounds || !state.searchExpanded) return [];
+        const b = portalState.poly?.length > 2 ? L.latLngBounds(portalState.poly) : mainMap.getBounds();
+        const items = O.inBounds(b.getSouth(), b.getWest(), b.getNorth(), b.getEast(), { op: portalState.op }) || [];
+        return items.map((x) => ({
+          id: x.id, external: true, op: x.op, type: EXT_TYPE[x.type] || x.type || "Vivienda", subtype: x.type, title: x.title,
+          price: x.price, area: x.area, rooms: x.beds, baths: x.baths, lat: x.lat, lng: x.lng, approx: x.approx,
+          city: x.town || "", zone: x.town || "", url: x.url, host: x.host, since: x.since, days: x.days, year: x.year, pm2: x.pm2
+        }));
+      }
+      function loadExternalForView() {
+        const O = window.VVOferta;
+        if (!O?.ensureBounds || !state.searchExpanded) return;
+        const b = mainMap.getBounds(), id = ++extReq;
+        O.ensureBounds(b.getSouth(), b.getWest(), b.getNorth(), b.getEast()).then((fresh) => {
+          if (fresh && id === extReq && state.searchExpanded) renderMapPropertyPins();
+        }).catch(() => {});
+      }
+      function openExternalListing(it) {
+        const ui = window.VVPro?._ui;
+        if (!ui) { window.open(it.url, "_blank", "noopener"); return; }
+        seenIds.add(it.id);
+        safeSet("fincadata_seen_ids_v1", [...seenIds].slice(-3000));
+        const zone = state.market?.price && state.market?.lat && Math.abs(state.market.lat - it.lat) < 0.03 ? state.market.price : null;
+        const box = ui.openModal(`${ui.head(esc(formatPrice(it)), esc([it.subtype || it.type, it.city].filter(Boolean).join(" · ")))}
+          <div class="pro-body ext-body">
+            <div class="ext-grid">
+              ${it.area ? `<div><small>Superficie</small><b>${fmtInt(it.area)} m²</b></div>` : ""}
+              ${it.rooms ? `<div><small>Habitaciones</small><b>${it.rooms}</b></div>` : ""}
+              ${it.baths ? `<div><small>Baños</small><b>${it.baths}</b></div>` : ""}
+              ${it.area && it.op !== "alquilar" ? `<div><small>Precio por m²</small><b>${fmtInt(Math.round(it.price / it.area))} €/m²</b></div>` : ""}
+              ${it.year ? `<div><small>Año</small><b>${it.year}</b></div>` : ""}
+              ${it.days != null ? `<div><small>Publicado</small><b>hace ${fmtInt(it.days)} días</b></div>` : ""}
+            </div>
+            ${zone && it.area && it.op !== "alquilar" ? `<p class="pro-muted">Valor medio de la zona: ${fmtInt(zone)} €/m² (${Math.round((it.price / it.area / zone - 1) * 100) > 0 ? "+" : ""}${Math.round((it.price / it.area / zone - 1) * 100)} %).</p>` : ""}
+            <p class="pro-muted">${it.approx ? `Ubicación aproximada${it.city ? `: ${esc(it.city)}` : ""}. La web no publica la dirección exacta.` : "Ubicación indicada por la inmobiliaria."}</p>
+            <div class="ext-act">
+              <a class="pro-btn primary" href="${esc(it.url)}" target="_blank" rel="noopener">Ver anuncio en ${esc(it.host)} ↗</a>
+              ${it.approx ? "" : `<button type="button" class="pro-btn ghost" data-ext-parcel>Ver datos de la parcela</button>`}
+            </div>
+            <p class="pro-muted ext-src">Anuncio publicado por ${esc(it.host)}. Datos recopilados por Landerist (CC BY 4.0). Fotos, descripción y contacto en la web original.</p>
+          </div>`);
+        box.querySelector("[data-ext-parcel]")?.addEventListener("click", () => {
+          ui.closeModal();
+          setAppMode("data");
+          mainMap.setView([it.lat, it.lng], 19);
+          inspectPointData(it.lat, it.lng);
+        });
+      }
+      function openExternalGroup(items) {
+        const ui = window.VVPro?._ui;
+        if (!ui) return;
+        const box = ui.openModal(`${ui.head(`${items.length} anuncios`, esc(`Ubicación aproximada${items[0]?.city ? ` · ${items[0].city}` : ""}`))}
+          <div class="pro-body ext-body"><div class="ext-list">${items.slice(0, 200).map((it, i) => `
+            <button type="button" class="ext-row" data-ext-i="${i}"><span><b>${esc(formatPrice(it))}</b> · ${esc(it.subtype || it.type)}</span>
+              <span>${esc([it.area ? `${fmtInt(it.area)} m²` : "", it.rooms ? `${it.rooms} hab.` : "", it.host].filter(Boolean).join(" · "))}</span></button>`).join("")}</div>
+          <p class="pro-muted ext-src">Estas webs no publican la dirección exacta: se muestran en el centro de su municipio. Datos recopilados por Landerist (CC BY 4.0).</p></div>`);
+        box.querySelectorAll("[data-ext-i]").forEach((b) => b.addEventListener("click", () => openExternalListing(items[+b.dataset.extI])));
+      }
+
       function getFilteredListings() {
         const b = mainMap.getBounds();
+        const ext = externalListings().filter((item) => listingMatchesSearch(item, portalState));
         return getAllListings().filter((item) => {
           if (!listingMatchesSearch(item, portalState)) return false;
           // Con una zona dibujada manda la zona; si no, lo que se ve en el mapa
@@ -4013,9 +4100,10 @@
             return b.pad(0.35).contains([item.lat, item.lng]);
           }
           return true;
-        });
+        }).concat(ext);
       }
 
+      let prExtIndex = new Map();
       function renderPortalResults(items) {
         const count = document.getElementById("prCount");
         const list = document.getElementById("prList");
@@ -4026,7 +4114,8 @@
         const nf = activeFilterCount();
         const fb = document.getElementById("prFiltersN");
         if (fb) { fb.hidden = !nf; fb.textContent = String(nf); }
-        count.innerHTML = `${items.length} ${items.length === 1 ? "anuncio" : "anuncios"} ${opTxt}${esc(typeTxt)}<small>${portalState.poly ? "Dentro de la zona que has dibujado" : "En la zona visible del mapa"}${nf ? ` · ${nf} ${nf === 1 ? "filtro" : "filtros"}` : ""}${portalState.query ? ` · búsqueda: ${esc(portalState.query)}` : ""}</small>`;
+        const nExt = items.filter((x) => x.external).length;
+        count.innerHTML = `${items.length} ${items.length === 1 ? "anuncio" : "anuncios"} ${opTxt}${esc(typeTxt)}${nExt ? ` · ${fmtInt(nExt)} de webs de inmobiliarias` : ""}<small>${portalState.poly ? "Dentro de la zona que has dibujado" : "En la zona visible del mapa"}${nf ? ` · ${nf} ${nf === 1 ? "filtro" : "filtros"}` : ""}${portalState.query ? ` · búsqueda: ${esc(portalState.query)}` : ""}</small>`;
         if (!items.length) {
           list.innerHTML = `<div class="pr-empty">Sin resultados${portalState.poly ? " dentro de tu zona" : " en esta zona"}. ${nf ? "Prueba a quitar algún filtro, " : ""}${portalState.poly ? "dibuja una zona más amplia" : "aleja el mapa"} o cambia entre comprar y alquilar.</div>`;
           return;
@@ -4039,7 +4128,19 @@
         else if (sort === "m2-asc") items.sort((a, b) => pm2(a) - pm2(b));
         else if (sort === "area-desc") items.sort((a, b) => (b.area || 0) - (a.area || 0));
         else if (sort === "fit" && window.VVFit) items.sort((a, b) => (window.VVFit.score(b)?.pct ?? -1) - (window.VVFit.score(a)?.pct ?? -1));
-        list.innerHTML = items.slice(0, 100).map((it) => `
+        else items.sort((a, b) => (a.external ? 1 : 0) - (b.external ? 1 : 0) || (a.external ? String(b.since || "").localeCompare(String(a.since || "")) : 0));
+        prExtIndex = new Map(items.filter((x) => x.external).map((x) => [x.id, x]));
+        list.innerHTML = items.slice(0, 150).map((it) => it.external ? `
+          <button type="button" class="pr-card pr-ext" data-pr-id="${esc(it.id)}">
+            <span class="pr-ext-ph"><b>${esc(it.host)}</b><small>Ver fotos en la web</small></span>
+            <div>
+              <b>${esc(formatPrice(it))}</b>
+              <span>${esc(it.subtype || it.type || "Vivienda")}</span>
+              <span>${esc([it.area ? `${fmtInt(it.area)} m²` : "", it.rooms ? `${it.rooms} hab.` : "", it.baths ? `${it.baths} baños` : "", it.city].filter(Boolean).join(" · "))}</span>
+              ${it.area && it.op !== "alquilar" ? `<span class="pr-m2">${esc(fmtInt(Math.round(it.price / it.area)))} €/m²</span>` : ""}
+              <span class="pr-ext-src">${it.approx ? "Ubicación aproximada · " : ""}${it.days != null ? `Publicado hace ${fmtInt(it.days)} días` : "Web de inmobiliaria"}</span>
+            </div>
+          </button>` : `
           <button type="button" class="pr-card" data-pr-id="${esc(it.id)}">
             ${it.photos?.[0] ? `<img src="${esc(typeof it.photos[0] === "string" ? it.photos[0] : it.photos[0].url || "")}" alt="" loading="lazy" />` : `<img alt="" />`}
             <div>
@@ -4060,23 +4161,33 @@
 
         const items = getFilteredListings();
         renderPortalResults(items);
-        items.forEach((item) => {
+        // Anuncios externos: los aproximados comparten punto (centro del municipio) y van agrupados en un solo pin
+        const groups = new Map();
+        items.filter((x) => x.external && x.approx).forEach((x) => { const k = `${x.lat.toFixed(4)},${x.lng.toFixed(4)}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); });
+        const single = new Set();
+        groups.forEach((g) => {
+          if (g.length === 1) { single.add(g[0].id); return; }
+          const icon = L.divIcon({ className: "", html: `<div class="price-pin ext-group" title="${esc(`${g.length} anuncios con ubicación aproximada${g[0].city ? ` en ${g[0].city}` : ""}`)}">${fmtInt(g.length)} anuncio${g.length === 1 ? "" : "s"}${g[0].city ? ` · ${esc(g[0].city)}` : ""}</div>`, iconSize: null, iconAnchor: [46, 16] });
+          L.marker([g[0].lat, g[0].lng], { icon, zIndexOffset: -100 }).on("click", () => openExternalGroup(g)).addTo(listingsLayerGroup);
+        });
+        items.filter((x) => !(x.external && x.approx) || single.has(x.id)).forEach((item) => {
           const isSeen = seenIds.has(item.id);
           const isFav = favoriteIds.has(item.id);
           const icon = L.divIcon({
             className: "",
-            html: `<div class="price-pin ${isSeen ? "seen" : ""} ${isFav ? "fav" : ""} ${favPriceDrop(item) ? "drop" : ""}" data-pin-id="${esc(item.id)}" title="${isFav ? (favPriceDrop(item) ? `Ha bajado ${fmtEur(favPriceDrop(item).diff)} desde que lo guardaste` : "En favoritos") : ""}">${formatPrice(item)}</div>`,
+            html: `<div class="price-pin ${item.external ? `ext${item.approx ? " approx" : ""}` : ""} ${isSeen ? "seen" : ""} ${isFav ? "fav" : ""} ${favPriceDrop(item) ? "drop" : ""}" data-pin-id="${esc(item.id)}" title="${isFav ? (favPriceDrop(item) ? `Ha bajado ${fmtEur(favPriceDrop(item).diff)} desde que lo guardaste` : "En favoritos") : ""}">${formatPrice(item)}</div>`,
             iconSize: null,
             iconAnchor: [46, 16]
           });
           const marker = L.marker([item.lat, item.lng], { icon, zIndexOffset: isFav ? 500 : 0 });
-          marker.on("click", () => (window.VVSheet?.mob() ? window.VVSheet.open(item) : openListingDetail(item.id)));
+          marker.on("click", () => (item.external ? openExternalListing(item) : window.VVSheet?.mob() ? window.VVSheet.open(item) : openListingDetail(item.id)));
           marker.addTo(listingsLayerGroup);
         });
       }
 
       mainMap.on("moveend", () => {
         if (state.mode === "fincadata" && state.searchExpanded) {
+          loadExternalForView();
           renderMapPropertyPins();
         }
       });
@@ -4095,6 +4206,7 @@
         state.searchExpanded = Boolean(expanded);
         document.body.classList.toggle("search-map-active", state.searchExpanded);
         syncBottomNavSelection(state.searchExpanded ? "search" : "home");
+        loadExternalForView();
         renderMapPropertyPins();
         forceMapRefresh(mainMap.getCenter(), mainMap.getZoom());
       }
@@ -5146,7 +5258,9 @@
       document.getElementById("btnPrPublish")?.addEventListener("click", () => openCreateAdModal());
       document.getElementById("prList")?.addEventListener("click", (e) => {
         const card = e.target.closest("[data-pr-id]");
-        if (card) openListingDetail(card.dataset.prId);
+        if (!card) return;
+        const ext = prExtIndex.get(card.dataset.prId);
+        if (ext) openExternalListing(ext); else openListingDetail(card.dataset.prId);
       });
       document.getElementById("btnPrToggle")?.addEventListener("click", (e) => {
         const box = document.getElementById("portalResults");
