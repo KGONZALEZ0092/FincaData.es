@@ -5832,8 +5832,40 @@
 
       const catErrorText = (result) => asArray(result?.lerr?.err ?? result?.lerr).map((e) => e?.des).filter(Boolean).join(" · ");
 
+      // Contornos de las parcelas ya consultadas: al pinchar dentro de una de ellas se sabe su referencia
+      // sin preguntar al Catastro (cada clic cae en coordenadas distintas y no aprovecharía la caché)
+      const PIDX_KEY = "fincadata_parcel_idx_v1", PIDX_MAX = 1500;
+      let parcelIdx = null;
+      const pidxLoad = () => { if (!parcelIdx) { try { parcelIdx = JSON.parse(localStorage.getItem(PIDX_KEY) || "[]"); } catch { parcelIdx = []; } } return parcelIdx; };
+      function pidxAdd(rc14, polygons) {
+        if (!rc14 || !polygons?.length) return;
+        const r6 = (v) => Math.round(v * 1e6) / 1e6;
+        const p = polygons.map((poly) => poly.map((ring) => ring.map(([a, b]) => [r6(a), r6(b)])));
+        const pts = p.flat(2);
+        if (pts.length > 3000) return; // parcelas enormes (rústicas): no compensa guardarlas
+        const lats = pts.map((x) => x[0]), lngs = pts.map((x) => x[1]);
+        const idx = pidxLoad().filter((x) => x.rc !== rc14);
+        idx.unshift({ rc: rc14, b: [Math.min(...lats), Math.min(...lngs), Math.max(...lats), Math.max(...lngs)], p, at: Date.now() });
+        parcelIdx = idx.slice(0, PIDX_MAX);
+        try { localStorage.setItem(PIDX_KEY, JSON.stringify(parcelIdx)); }
+        catch (_) { parcelIdx = parcelIdx.slice(0, Math.floor(parcelIdx.length / 2)); try { localStorage.setItem(PIDX_KEY, JSON.stringify(parcelIdx)); } catch (_) {} }
+      }
+      function pidxFind(lat, lng) {
+        const inRing = (ring) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [y1, x1] = ring[i], [y2, x2] = ring[j]; if ((y1 > lat) !== (y2 > lat) && lng < (x2 - x1) * (lat - y1) / (y2 - y1) + x1) c = !c; } return c; };
+        const now = Date.now();
+        for (const x of pidxLoad()) {
+          if (now - (x.at || 0) > 30 * 86400000) continue;
+          const [s, w, n, e] = x.b;
+          if (lat < s || lat > n || lng < w || lng > e) continue;
+          if (x.p.some((poly) => inRing(poly[0]) && !poly.slice(1).some(inRing))) return x.rc;
+        }
+        return "";
+      }
+
       // Coordenadas → referencia catastral de la parcela
       async function catRcFromCoords(lat, lng) {
+        const known = pidxFind(lat, lng);
+        if (known) return { rc14: known, ldt: "" };
         const data = await catFetch(`${CAT_JSON_BASE}/COVCCoordenadas.svc/json/Consulta_RCCOOR?CoorX=${lng.toFixed(6)}&CoorY=${lat.toFixed(6)}&SRS=EPSG:4326`);
         const r = data?.Consulta_RCCOORResult;
         const coord = asArray(r?.coordenadas?.coord)[0];
@@ -5884,6 +5916,7 @@
         const refPos = xmlFirst(doc, "referencePoint");
         const ref = refPos ? posListToLatLngs(xmlFirst(refPos, "pos")?.textContent)[0] : null;
         const area = parseFloat(xmlFirst(doc, "areaValue")?.textContent || "");
+        pidxAdd(String(rc14).slice(0, 14).toUpperCase(), polygons);
         return { polygons, ref, area: Number.isFinite(area) ? area : null };
       }
 
@@ -9475,6 +9508,7 @@
       }
       document.getElementById("btnCacheClear")?.addEventListener("click", async () => {
         await svcCacheClear();
+        try { localStorage.removeItem(PIDX_KEY); parcelIdx = null; } catch (_) {}
         showToast("Datos guardados borrados: las próximas fichas se consultarán de nuevo");
         refreshCacheInfo();
       });
