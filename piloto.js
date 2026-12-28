@@ -111,10 +111,18 @@
     .pro-card .pl-t { display: block; overflow-x: auto; }`;
   document.head.appendChild(css);
 
+  let adminChecking = false;
   async function addAdminRow() {
-    if (document.getElementById("setPilotRow") || !V().sb || !V().user) return;
+    if (document.getElementById("setPilotRow") || !V().sb || !V().user || adminChecking) return;
+    adminChecking = true;
     let isAdmin = false;
-    try { const { data } = await V().sb.rpc("is_vv_admin"); isAdmin = data === true; } catch (_) {}
+    try {
+      for (let i = 0; i < 3 && !isAdmin; i++) {
+        const { data, error } = await V().sb.rpc("is_vv_admin");
+        if (!error) { isAdmin = data === true; break; }
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    } catch (_) {} finally { adminChecking = false; }
     if (!isAdmin || document.getElementById("setPilotRow")) return;
     const anchor = document.getElementById("setCacheInfo")?.closest(".set-row");
     if (!anchor) return;
@@ -274,6 +282,9 @@
 
   function start() {
     if (V().user) { session(); addAdminRow(); }
+    // Se vuelve a comprobar cada vez que se abren los Ajustes (por si la sesión llegó más tarde o falló la red)
+    const setM = document.getElementById("settingsModal");
+    if (setM) new MutationObserver(() => { if (setM.classList.contains("open")) addAdminRow(); }).observe(setM, { attributes: true, attributeFilter: ["class"] });
     document.addEventListener("vv:auth", (e) => { if (e.detail?.user) addAdminRow(); else { document.getElementById("setPilotRow")?.remove(); document.getElementById("setCatRow")?.remove(); } });
   }
   window.VVPiloto = { openPanel, log, openMuniPicker };
