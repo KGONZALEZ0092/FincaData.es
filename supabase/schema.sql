@@ -1,5 +1,5 @@
 -- =====================================================================
--- Viviendia · Esquema de Supabase
+-- FincaData · Esquema de Supabase
 -- Ejecutar una vez en: Supabase → SQL Editor → New query → Run
 -- Se puede volver a ejecutar sin romper nada (es idempotente).
 -- =====================================================================
