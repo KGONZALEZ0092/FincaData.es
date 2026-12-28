@@ -2786,6 +2786,11 @@
           </div>
         </div>
         <div class="set-row">
+          <b>Datos guardados</b>
+          <small id="setCacheInfo">Las consultas al Catastro, urbanismo y certificados se guardan en este dispositivo: las parcelas ya vistas cargan al momento y sin volver a consultar (Catastro y urbanismo, 30 días; certificados, 7 días).</small>
+          <div class="set-help-btns"><button type="button" class="set-link" id="btnCacheClear">🗑️ Borrar datos guardados</button></div>
+        </div>
+        <div class="set-row">
           <b>Tema</b>
           <div class="set-seg" id="setTheme">
             <button type="button" data-theme-set="auto">🌓 Automático</button>
@@ -5747,8 +5752,11 @@
       }
       // Caché de consultas a servicios oficiales (Catastro, certificados…): si el servicio cae, se usa la última respuesta guardada
       const SVC_CACHE = "fincadata-datos-v1";
-      const SVC_MAX = 400;              // respuestas guardadas como máximo
-      const SVC_MAX_AGE = 180 * 86400000; // 6 meses
+      const SVC_MAX = 3000;             // respuestas guardadas como máximo
+      const SVC_MAX_AGE = 180 * 86400000; // 6 meses: límite para usarlas si el servicio no responde
+      // Tiempo durante el que una respuesta guardada se usa directamente, sin volver a consultar el servicio
+      // (los datos del Catastro y del urbanismo cambian muy poco; los certificados energéticos, algo más)
+      const svcFreshMs = (url) => (/transparenciacatalunya/.test(url) ? 7 : /miteco|eea\.europa/.test(url) ? 90 : 30) * 86400000;
       const svcStatus = {};             // estado por servicio: { ok, cache, down, at, cachedAt }
       const svcName = (url) => (/catastro\.(meh|hacienda)/.test(url) ? "Catastro" : /transparenciacatalunya/.test(url) ? "Certificados energéticos (ICAEN)" : /fomento\.gob|mivau/.test(url) ? "Urbanismo (SIU)" : /diba\.cat/.test(url) ? "Urbanismo (MUC)" : /miteco|eea\.europa/.test(url) ? "Riesgos y ruido (MITECO/EEA)" : null);
       const cacheable = (url) => !!svcName(url) && !/GetMap|ServidorWMS|OVCFotoFachada/i.test(url);
@@ -5773,6 +5781,13 @@
           return { text: await res.text(), at };
         } catch (_) { return null; }
       }
+      const svcSaved = { n: 0 };
+      async function svcCacheClear() {
+        try { if ("caches" in window) await caches.delete(SVC_CACHE); } catch (_) {}
+      }
+      async function svcCacheCount() {
+        try { return "caches" in window ? (await (await caches.open(SVC_CACHE)).keys()).length : 0; } catch (_) { return 0; }
+      }
       function svcMark(url, st, at) {
         const n = svcName(url);
         if (!n) return;
@@ -5780,8 +5795,15 @@
         svcStatus[n] = { state: st, at: Date.now(), cachedAt: st === "cache" ? at : prev.cachedAt };
         document.dispatchEvent(new CustomEvent("vv:svc", { detail: { name: n, ...svcStatus[n] } }));
       }
-      async function catFetch(url, { json = true, timeout = 10000, retries = 2 } = {}) {
+      async function catFetch(url, { json = true, timeout = 10000, retries = 2, fresh = false } = {}) {
         let lastErr = null;
+        // Primero lo guardado en este dispositivo, si es reciente: no hace falta volver a consultar el servicio
+        if (!fresh && cacheable(url)) {
+          const hit = await svcCacheGet(url);
+          if (hit && Date.now() - hit.at < svcFreshMs(url)) {
+            try { const out = json ? JSON.parse(hit.text) : hit.text; svcMark(url, "ok"); svcSaved.n++; return out; } catch (_) {}
+          }
+        }
         for (let attempt = 0; attempt <= retries; attempt++) {
           try {
             const r = await fetchTextWithTimeout(url, timeout);
@@ -9445,7 +9467,19 @@
         if (sl) sl.checked = satLabelsOn();
         document.querySelectorAll("[data-start-set]").forEach((b) => b.classList.toggle("active", b.dataset.startSet === startPref()));
       }
+      async function refreshCacheInfo() {
+        const el = document.getElementById("setCacheInfo");
+        if (!el) return;
+        const n = await svcCacheCount();
+        el.textContent = `Las consultas al Catastro, urbanismo y certificados se guardan en este dispositivo: las parcelas ya vistas cargan al momento y sin volver a consultar (Catastro y urbanismo, 30 días; certificados, 7 días). Ahora hay ${fmtInt(n)} consultas guardadas.`;
+      }
+      document.getElementById("btnCacheClear")?.addEventListener("click", async () => {
+        await svcCacheClear();
+        showToast("Datos guardados borrados: las próximas fichas se consultarán de nuevo");
+        refreshCacheInfo();
+      });
       function openSettings() {
+        refreshCacheInfo();
         syncSettings();
         settingsModal?.classList.add("open");
         settingsModal?.setAttribute("aria-hidden", "false");
@@ -9803,6 +9837,7 @@
   <script src="./suelo.js"></script>
   <script src="./seguimiento.js"></script>
   <script src="./captacion.js"></script>
+  <script src="./fichas-guardadas.js"></script>
   <script src="./vistas.js"></script>
   <script src="./notasimple.js"></script>
   <script src="./cee-etiqueta.js"></script>

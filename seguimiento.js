@@ -66,7 +66,8 @@
     list.unshift(w);
     save(list);
     syncButton();
-    VV.showToast?.("Parcela añadida a Seguimiento. Te avisaremos si cambia en el Catastro o se registra un certificado energético.");
+    VV.showToast?.("Parcela añadida a Seguimiento. Te avisaremos si cambia en el Catastro o se registra un certificado energético. La ficha queda guardada en este dispositivo.");
+    window.VVFichas?.saveSoon?.(rc);
     w.snap = await snapshot(w);
     const l2 = load(); const i = l2.findIndex((x) => x.rc === rc);
     if (i >= 0) { l2[i].snap = w.snap; save(l2); }
@@ -139,7 +140,7 @@
           <div class="wt-h"><b>${esc(w.name)}</b><span class="wt-rc">${esc(w.rc)}</span></div>
           <div class="wt-snap">${w.snap && !w.snap.catErr ? `${int(w.snap.units)} inmueble${w.snap.units === 1 ? "" : "s"} · ${int(w.snap.sfc)} m² construidos${w.snap.years ? ` · ${esc(w.snap.years)}` : ""}` : w.snap?.catErr === "notfound" ? "No encontrada en el Catastro" : "Pendiente de comprobar"}${w.snap?.cee != null ? ` · ${int(w.snap.cee)} certificado${w.snap.cee === 1 ? "" : "s"} energético${w.snap.cee === 1 ? "" : "s"}` : ""} · desde ${fmtD(w.added)}</div>
           ${(w.changes || []).slice(0, 3).map((c) => `<div class="wt-ch"><span>${fmtD(c.at)}</span> ${c.items.map((i) => esc(i)).join(" · ")}</div>`).join("")}
-          <div class="wt-act"><button type="button" class="pro-btn sm ghost" data-wt-open>Abrir ficha</button><button type="button" class="pro-btn sm ghost" data-wt-del>Dejar de seguir</button></div>
+          <div class="wt-act"><button type="button" class="pro-btn sm ghost" data-wt-open>Abrir ficha</button><button type="button" class="pro-btn sm ghost" data-wt-saved title="Copia guardada en este dispositivo, también sin conexión">💾 Ficha guardada</button><button type="button" class="pro-btn sm ghost" data-wt-del>Dejar de seguir</button></div>
         </div>`).join("") : `<div class="pro-muted">Todavía no sigues ninguna parcela. Abre la ficha de una y pulsa «👁 Seguir».</div>`}
       <div class="pro-muted">Se vigilan el Catastro (altas, bajas, superficie, usos y años) y, en Cataluña, el registro de certificados energéticos. La lista se guarda en este dispositivo.</div>`;
     panel.querySelector("#wtCheck").addEventListener("click", () => checkAll({ manual: true }));
@@ -150,8 +151,10 @@
       el.querySelector("[data-wt-open]").addEventListener("click", () => {
         closePanel();
         if (VV.state.mode !== "data") VV.setAppMode("data");
+        if (window.VVFichas) { window.VVFichas.openSmart(w.lat, w.lng, w.rc); return; }
         setTimeout(() => { VV.inspectPointData(w.lat, w.lng, w.rc); VV.setDataPopupVisible?.(true); }, 150);
       });
+      el.querySelector("[data-wt-saved]")?.addEventListener("click", () => { closePanel(); window.VVFichas?.open(w.rc); });
       el.querySelector("[data-wt-del]").addEventListener("click", () => unfollow(w.rc));
     });
     // Al abrir la lista los cambios quedan vistos

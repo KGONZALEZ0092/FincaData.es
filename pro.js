@@ -1068,7 +1068,7 @@
       recalc();
     }
 
-    window.VVPro = { openReport, openCalculators, _internals: { calcGastos, calcHipoteca, calcRentabilidad, comparables, valuation, buildReportHtml, CCAA }, _ui: { openModal, closeModal, head, requirePro: (n) => requirePro(n) } };
+    window.VVPro = { openReport, openCalculators, _internals: { Store, calcGastos, calcHipoteca, calcRentabilidad, comparables, valuation, buildReportHtml, CCAA }, _ui: { openModal, closeModal, head, requirePro: (n) => requirePro(n) } };
     const P = { VV, CFG, $, $$, LS, num, eur, eurM2, pctTxt, uid, norm, today, debounce, distKm, median, openModal, closeModal, head,
       currentPlan, requirePro, PLAN_NAMES, Store, storageNote, useRemote, checkMissing, loadRemoteProfile, saveAgent, getAgent: () => agent,
       comparables, openReport, openCalculators, DOCS, getSubscription: () => subscription, startTrial, trialAvailable, valuation, getRc, sameSpot, VV_LOGO_SVG, printInWindow, VV_GREEN, VV_SITE };
@@ -1127,7 +1127,8 @@
         status: "captacion", sup: state.valSup > 0 ? Math.round(state.valSup) : null, price: null,
         owner_name: "", owner_phone: "", notes: "", docs: {}
       });
-      showToast("💼 Guardado en tu cartera (Captación)");
+      showToast("💼 Guardado en tu cartera (Captación). La ficha queda guardada en este dispositivo para consultarla sin conexión.");
+      window.VVFichas?.saveSoon?.(rc);
       updateNavBadge();
     }
 
@@ -1853,7 +1854,7 @@
             <div class="of-item-meta">📂 Documentos: ${DOCS.filter(([k]) => p.docs?.[k]).length}/${DOCS.length}${+p.docs?.commission_pct ? ` · honorarios ${String(p.docs.commission_pct).replace(".", ",")} %` : ""} · actualizado ${esc(fmtDate(p.updated_at))}</div>
             <div class="of-item-actions">
               <select class="pro-input" data-st style="max-width:170px;min-height:30px;padding:4px 8px;font-size:0.76rem;">${STATUS.map(([k, l]) => `<option value="${k}" ${p.status === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
-              ${Number.isFinite(+p.lat) && p.lat ? `<button type="button" class="pro-btn sm" data-go>📍 Mapa</button><button type="button" class="pro-btn sm" data-rep>📄 Informe</button><button type="button" class="pro-btn sm" data-share>📤 Compartir</button>` : ""}
+              ${Number.isFinite(+p.lat) && p.lat ? `<button type="button" class="pro-btn sm" data-go>📍 Mapa</button>${p.rc ? `<button type="button" class="pro-btn sm ghost" data-saved title="Copia guardada en este dispositivo, también sin conexión">💾 Ficha guardada</button>` : ""}<button type="button" class="pro-btn sm" data-rep>📄 Informe</button><button type="button" class="pro-btn sm" data-share>📤 Compartir</button>` : ""}
               <button type="button" class="pro-btn sm ghost" data-hv-p>✍️ Hoja de visita</button>
               <button type="button" class="pro-btn sm ghost" data-doc-p>📑 Documentos</button>
               <button type="button" class="pro-btn sm ghost" data-hist-btn>🕘 Historial (${cache.events.filter((e) => e.property_id === p.id).length})</button>
@@ -1879,7 +1880,8 @@
         $("[data-hist-btn]", el)?.addEventListener("click", () => toggleHistory(el, (x) => x.property_id === p.id, rerender, body, { property_id: p.id }));
         $("[data-hv-p]", el)?.addEventListener("click", () => openVisitSheet({ property_id: p.id }));
         $("[data-doc-p]", el)?.addEventListener("click", () => chooseDocument({ property_id: p.id }));
-        $("[data-go]", el)?.addEventListener("click", () => goToParcel(p.lat, p.lng, p.rc));
+        $("[data-go]", el)?.addEventListener("click", () => { closeModal(); window.VVFichas ? window.VVFichas.openSmart(p.lat, p.lng, p.rc) : goToParcel(p.lat, p.lng, p.rc); });
+        $("[data-saved]", el)?.addEventListener("click", () => window.VVFichas?.open(p.rc));
         $("[data-rep]", el)?.addEventListener("click", async () => { await goToParcel(p.lat, p.lng, p.rc); if (await waitForFicha(p.rc)) window.VVPro.openReport(); else showToast("No se pudo cargar la ficha del Catastro"); });
         $("[data-share]", el)?.addEventListener("click", async () => {
           await goToParcel(p.lat, p.lng, p.rc);
