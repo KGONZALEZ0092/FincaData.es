@@ -16,7 +16,7 @@ Vuelve a ejecutar `supabase/schema_pro.sql` en **SQL Editor** (se puede ejecutar
 ## 2. Cuenta de envío (Resend)
 
 1. Crea una cuenta en <https://resend.com> (el plan gratuito permite 3.000 emails al mes).
-2. En **Domains**, añade tu dominio (p. ej. `viviendia.es`) y crea los registros DNS que te indica. Sin dominio propio solo puedes enviarte emails a ti mismo, para probar.
+2. En **Domains**, añade tu dominio (p. ej. `fincadata.es`) y crea los registros DNS que te indica. Sin dominio propio solo puedes enviarte emails a ti mismo, para probar.
 3. En **API Keys**, crea una clave con permiso de envío.
 
 ## 3. Publicar la función

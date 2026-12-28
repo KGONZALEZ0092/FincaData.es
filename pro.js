@@ -15,7 +15,7 @@
     const VV = window.VV;
     if (!VV || window.VVPro) return;
     const { state, esc, fmtInt, showToast } = VV;
-    const CFG = window.VIVIENDIA_CONFIG || {};
+    const CFG = window.FINCADATA_CONFIG || {};
 
     // ---------------------------------------------------------------- utilidades
     const $ = (sel, root = document) => root.querySelector(sel);
@@ -119,7 +119,7 @@
       return true;
     }
 
-    const AGENT_KEY = "viviendia_agent_v1";
+    const AGENT_KEY = "fincadata_agent_v1";
     let agent = LS.get(AGENT_KEY, { name: "", agency: "", phone: "", email: "", web: "", color: "#6d28d9", logo: "", show: true });
     function saveAgent(patch) {
       agent = { ...agent, ...patch };
@@ -164,7 +164,7 @@
       }
     }
     const useRemote = (table) => Boolean(VV.sb && VV.user && (table ? !missingTables.has(table) : !remoteMissing));
-    const lsKey = (table) => `viviendia_${table}_v1`;
+    const lsKey = (table) => `fincadata_${table}_v1`;
     const Store = {
       async list(table) {
         if (useRemote(table)) {
@@ -355,8 +355,8 @@
       ["hipoteca", "Certificado de deuda hipotecaria (si la hay)"],
       ["dni", "DNI de los propietarios"]
     ];
-    const RCFG_KEY = "viviendia_report_cfg_v1";
-    const RRC_KEY = "viviendia_report_rc_v1";
+    const RCFG_KEY = "fincadata_report_cfg_v1";
+    const RRC_KEY = "fincadata_report_rc_v1";
     const defaultCfg = () => ({
       sections: Object.fromEntries(SECTIONS.map(([k, , on]) => [k, on])),
       adjPct: Object.fromEntries(ADJ.map(([k, , p]) => [k, p])),
@@ -1159,7 +1159,7 @@
       const escI = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\n/g, "\\n");
       const loc = propName(e.property_id);
       const desc = [buyerName(e.buyer_id) ? `Comprador: ${buyerName(e.buyer_id)}` : "", e.text].filter(Boolean).join("\n");
-      const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FincaData//Agenda//ES", "BEGIN:VEVENT", `UID:${e.id}@viviendia`, `DTSTAMP:${f(new Date())}`,
+      const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FincaData//Agenda//ES", "BEGIN:VEVENT", `UID:${e.id}@fincadata`, `DTSTAMP:${f(new Date())}`,
         `DTSTART:${f(st)}`, `DTEND:${f(en)}`, `SUMMARY:${escI(e.title || evLabel(e.kind))}`, loc ? `LOCATION:${escI(loc)}` : "", desc ? `DESCRIPTION:${escI(desc)}` : "",
         "BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", "DESCRIPTION:Recordatorio", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].filter(Boolean).join("\r\n");
       const a = document.createElement("a");
@@ -1398,7 +1398,7 @@
             <label class="pro-field">Teléfono<input name="phone" inputmode="tel" value="${esc(buyer.phone || "")}" /></label>
             <label class="pro-field">Email<input name="email" type="email" value="${esc(buyer.email || "")}" /></label>
           </div>
-          <label class="pro-field" style="margin-top:8px;">Declaración<textarea name="clause" rows="4">${esc(LS.get("viviendia_hoja_clause_v1", "") || defaultClause(who))}</textarea></label>
+          <label class="pro-field" style="margin-top:8px;">Declaración<textarea name="clause" rows="4">${esc(LS.get("fincadata_hoja_clause_v1", "") || defaultClause(who))}</textarea></label>
           <div class="pro-muted">Puedes adaptar el texto; se recordará para la próxima vez. Conviene que lo revise tu asesor legal.</div>
           <label class="pro-check" style="margin-top:8px;"><input type="checkbox" name="consent" required /> El visitante acepta que ${esc(who)} trate sus datos para gestionar esta visita</label>
           <div class="hv-sigs">
@@ -1425,7 +1425,7 @@
         const f = new FormData(form);
         const p = cache.props.find((x) => x.id === f.get("property_id")) || {};
         const clause = String(f.get("clause") || "").trim();
-        if (clause !== defaultClause(who)) LS.set("viviendia_hoja_clause_v1", clause); else LS.set("viviendia_hoja_clause_v1", "");
+        if (clause !== defaultClause(who)) LS.set("fincadata_hoja_clause_v1", clause); else LS.set("fincadata_hoja_clause_v1", "");
         const doc = {
           v: 1, at: new Date(f.get("at")).toISOString(), signedAt: new Date().toISOString(), clause,
           property: { address: f.get("address"), municipio: p.municipio || "", rc: String(f.get("rc") || "").toUpperCase(), price: p.price || null },
@@ -1550,7 +1550,7 @@
       const buyer = cache.buyers.find((b) => b.id === pre.buyer_id) || {};
       const init = { ...T.defaults, owner_name: prop.owner_name || "", owner_phone: prop.owner_phone || "", price: prop.price || "", buyer_name: buyer.name || "", buyer_phone: buyer.phone || "", buyer_email: buyer.email || "" };
       if (type === "encargo" && +prop.docs?.commission_pct) init.commission_pct = +prop.docs.commission_pct;
-      const clauseKey = `viviendia_doc_clause_${type}_v1`;
+      const clauseKey = `fincadata_doc_clause_${type}_v1`;
       const savedClause = LS.get(clauseKey, "");
       const input = (f) => {
         const [k, label, t = "text", req] = f;
@@ -1563,7 +1563,7 @@
           <h3>Inmueble</h3>
           <div class="pro-grid2">
             <label class="pro-field">De tu cartera<select name="property_id"><option value="">— Escribir a mano —</option>${cache.props.map((p) => `<option value="${esc(p.id)}" ${p.id === prop.id ? "selected" : ""}>${esc(p.address || p.rc || "Inmueble")}</option>`).join("")}</select></label>
-            <label class="pro-field">Lugar de la firma<input name="place" value="${esc(prop.municipio || LS.get("viviendia_doc_place_v1", ""))}" /></label>
+            <label class="pro-field">Lugar de la firma<input name="place" value="${esc(prop.municipio || LS.get("fincadata_doc_place_v1", ""))}" /></label>
             <label class="pro-field">Dirección<input name="address" value="${esc(prop.address || "")}" required /></label>
             <label class="pro-field">Referencia catastral<input name="rc" value="${esc(prop.rc || "")}" maxlength="20" /></label>
           </div>
@@ -1621,7 +1621,7 @@
         const v = values();
         const clause = String(f.get("clause") || "").trim();
         LS.set(clauseKey, edited ? clause : "");
-        LS.set("viviendia_doc_place_v1", f.get("place") || "");
+        LS.set("fincadata_doc_place_v1", f.get("place") || "");
         const pid = f.get("property_id") || null;
         const p = cache.props.find((x) => x.id === pid) || {};
         const sigs = {};
@@ -1880,7 +1880,7 @@
           const seen = b.seen_ids || [];
           ml.innerHTML = buyerMatches(b).map((i) => `<div class="pro-row"><span>${seen.includes(String(i.id)) ? "" : "🆕 "}${esc(i.title || i.type)}${isDemoListing(i) ? " (ejemplo)" : ""}<br/><small>${esc(i.city || "")} · ${esc(fmtInt(i.area))} m² · ${esc(String(i.rooms ?? "—"))} hab.</small></span>
             <strong>${esc(eur(i.price))}${i.op === "alquilar" ? "/mes" : ""}<br/><button type="button" class="pro-btn sm ghost" data-golist="${esc(i.lat)},${esc(i.lng)}">📍</button></strong></div>`).join("");
-          $$("[data-golist]", ml).forEach((g) => g.addEventListener("click", () => { const [la, ln] = g.dataset.golist.split(",").map(Number); closeModal(); VV.setAppMode("viviendia"); setTimeout(() => VV.map.setView([la, ln], 17), 200); }));
+          $$("[data-golist]", ml).forEach((g) => g.addEventListener("click", () => { const [la, ln] = g.dataset.golist.split(",").map(Number); closeModal(); VV.setAppMode("fincadata"); setTimeout(() => VV.map.setView([la, ln], 17), 200); }));
         });
         $("[data-hist-btn]", el)?.addEventListener("click", () => toggleHistory(el, (x) => x.buyer_id === b.id, rerender, body, { buyer_id: b.id }));
         $("[data-mail]", el)?.addEventListener("click", () => mailMatches(b, rerender));
@@ -1975,8 +1975,8 @@
     // ---------- previsión de comisiones ----------
     const CM_PROB_DEFAULT = { captacion: 10, encargo: 30, en_venta: 45, reservado: 85 };
     function commissionRows(props) {
-      const prob = { ...CM_PROB_DEFAULT, ...LS.get("viviendia_cm_prob_v1", {}) };
-      const defPct = +LS.get("viviendia_cm_default_pct_v1", 3) || 3;
+      const prob = { ...CM_PROB_DEFAULT, ...LS.get("fincadata_cm_prob_v1", {}) };
+      const defPct = +LS.get("fincadata_cm_default_pct_v1", 3) || 3;
       const year = new Date().getFullYear();
       const fee = (p) => { const base = +p.docs?.sale_price || +p.price || 0; const pct = +p.docs?.commission_pct || defPct; return { base, pct, fee: base * pct / 100 }; };
       const rows = ["captacion", "encargo", "en_venta", "reservado"].map((st) => {
@@ -2005,12 +2005,12 @@
         <div class="of-item-actions" style="margin-top:8px;"><label class="pro-field" style="max-width:220px;">Honorarios por defecto (%)<input class="pro-input" id="cmDefPct" value="${esc(String(c.defPct).replace(".", ","))}" inputmode="decimal" /></label></div>
         <div class="pro-muted" style="font-size:.75rem;">Se usa el precio de cada inmueble (o el precio de la reserva o las arras, si las has firmado) y sus honorarios; si no tiene, el porcentaje por defecto. Las probabilidades son tuyas: ajústalas a tu experiencia.</div>`;
       $$("[data-cm-prob]", card).forEach((i) => i.addEventListener("change", () => {
-        const pr = LS.get("viviendia_cm_prob_v1", {});
+        const pr = LS.get("fincadata_cm_prob_v1", {});
         pr[i.dataset.cmProb] = Math.max(0, Math.min(100, num(i.value) || 0));
-        LS.set("viviendia_cm_prob_v1", pr);
+        LS.set("fincadata_cm_prob_v1", pr);
         renderCommissions(card);
       }));
-      $("#cmDefPct", card).addEventListener("change", (e) => { LS.set("viviendia_cm_default_pct_v1", num(e.target.value) || 3); renderCommissions(card); });
+      $("#cmDefPct", card).addEventListener("change", (e) => { LS.set("fincadata_cm_default_pct_v1", num(e.target.value) || 3); renderCommissions(card); });
     }
 
     // ---------- panel del responsable de agencia ----------
@@ -2086,7 +2086,7 @@
         const l = cache.leads.find((x) => x.id === el.dataset.id);
         const markSeen = async () => {
           if (useRemote("leads")) await VV.sb.from("leads").update({ seen: true }).eq("id", l.id);
-          else LS.set("viviendia_leads_v1", LS.get("viviendia_leads_v1", []).map((x) => (x.id === l.id ? { ...x, seen: true } : x)));
+          else LS.set("fincadata_leads_v1", LS.get("fincadata_leads_v1", []).map((x) => (x.id === l.id ? { ...x, seen: true } : x)));
         };
         $("[data-seen]", el)?.addEventListener("click", async () => { await markSeen(); await refreshData(); rerender(); });
         $("[data-tocart]", el)?.addEventListener("click", async () => {
@@ -2100,7 +2100,7 @@
         $("[data-del]", el)?.addEventListener("click", async () => {
           if (!confirm("¿Borrar este contacto?")) return;
           if (useRemote("leads")) await VV.sb.from("leads").delete().eq("id", l.id);
-          else LS.set("viviendia_leads_v1", LS.get("viviendia_leads_v1", []).filter((x) => x.id !== l.id));
+          else LS.set("fincadata_leads_v1", LS.get("fincadata_leads_v1", []).filter((x) => x.id !== l.id));
           await refreshData();
           rerender();
         });
@@ -2670,7 +2670,7 @@
       refreshData();
     }
     // ---------- cartas de captación (buzoneo) ----------
-    const LETTER_KEY = "viviendia_letter_v1";
+    const LETTER_KEY = "fincadata_letter_v1";
     const letterDefault = (solar) => solar
       ? `Estimada propiedad:\n\nSoy {agente}, de {agencia}. Trabajo en {municipio} y tenemos promotores y particulares interesados en solares como el de {direccion}.\n\nSi se plantea venderlo, le preparo sin compromiso una valoración con datos oficiales de la zona. También puede calcular una estimación al momento escaneando el código QR.\n\nUn cordial saludo,`
       : `Estimados vecinos y vecinas:\n\nSoy {agente}, de {agencia}. Trabajo en la zona de {direccion} y tenemos compradores buscando vivienda en {municipio}.\n\nSi en algún momento se plantean vender o alquilar, les preparo sin compromiso una valoración actualizada con datos oficiales de la zona. También pueden calcular una estimación al momento escaneando el código QR.\n\nUn cordial saludo,`;
@@ -2827,7 +2827,7 @@
   window.__vvProPart3 = function (P) {
     const { VV, $, $$, LS, num, eur, openModal, head, currentPlan, getAgent, valuation, getRc, sameSpot, printInWindow, VV_LOGO_SVG, VV_GREEN } = P;
     const { state, esc, fmtInt, showToast } = VV;
-    const LOCAL_SHARES = "viviendia_shares_v1";
+    const LOCAL_SHARES = "fincadata_shares_v1";
 
     // ---------- QR (vendor/qrcode.js, MIT) ----------
     function qrSvg(text, px = 320) {
@@ -2941,7 +2941,7 @@
       render();
     }
     const SHARE_PAGE = location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, "") + "ficha.html";
-    const OPTS_KEY = "viviendia_share_opts_v1";
+    const OPTS_KEY = "fincadata_share_opts_v1";
     const clean = (rows, max = 40) => (Array.isArray(rows) ? rows : [])
       .filter((r) => Array.isArray(r) && r[0] && r[1] != null && String(r[1]).trim() && String(r[1]).trim() !== "—" && !/no disponible|consultando|cargando/i.test(String(r[1])))
       .slice(0, max).map(([k, v]) => [String(k).slice(0, 80), String(v).slice(0, 300)]);
@@ -3302,7 +3302,7 @@ ${imgs.map((u, i) => `      <image id="${i + 1}">\n        <url>${xmlEsc(u)}</ur
       const chosen = () => { const l = current.filter((it) => selected.has(it.id)); if (!l.length) showToast("Marca al menos un anuncio"); return l; };
       // Enlace del feed: https://<proyecto>.supabase.co/functions/v1/feed?t=<token>
       const feedBox = $("#xFeed", box);
-      const feedUrl = (t) => `${String(window.VIVIENDIA_CONFIG?.supabaseUrl || "").replace(/\/$/, "")}/functions/v1/feed?t=${t}`;
+      const feedUrl = (t) => `${String(window.FINCADATA_CONFIG?.supabaseUrl || "").replace(/\/$/, "")}/functions/v1/feed?t=${t}`;
       const paintFeed = async () => {
         if (!VV.sb) { feedBox.innerHTML = `<div class="pro-muted">Necesita Supabase configurado.</div>`; return; }
         if (!VV.user) { feedBox.innerHTML = `<button type="button" class="pro-btn sm" id="xFeedLogin">Inicia sesión para crear tu enlace</button>`; $("#xFeedLogin", box).addEventListener("click", () => VV.openLogin()); return; }
@@ -3322,13 +3322,13 @@ ${imgs.map((u, i) => `      <image id="${i + 1}">\n        <url>${xmlEsc(u)}</ur
         $("#xFeedRenew", box).addEventListener("click", async () => { if (!confirm("El enlace actual dejará de funcionar y tendrás que dar el nuevo a cada portal. ¿Seguir?")) return; await VV.sb.from("agent_feeds").update({ token: crypto.randomUUID() }).eq("user_id", VV.user.id); paintFeed(); });
       };
       paintFeed();
-      $("#xXml", box).addEventListener("click", () => { const l = chosen(); if (l.length) { download(`viviendia-kyero-${stamp()}.xml`, kyeroXml(l), "application/xml"); showToast(`XML con ${l.length} anuncio${l.length > 1 ? "s" : ""} descargado`); } });
-      $("#xCsv", box).addEventListener("click", () => { const l = chosen(); if (l.length) { download(`viviendia-anuncios-${stamp()}.csv`, toCsv(l), "text/csv;charset=utf-8"); showToast("CSV descargado"); } });
+      $("#xXml", box).addEventListener("click", () => { const l = chosen(); if (l.length) { download(`fincadata-kyero-${stamp()}.xml`, kyeroXml(l), "application/xml"); showToast(`XML con ${l.length} anuncio${l.length > 1 ? "s" : ""} descargado`); } });
+      $("#xCsv", box).addEventListener("click", () => { const l = chosen(); if (l.length) { download(`fincadata-anuncios-${stamp()}.csv`, toCsv(l), "text/csv;charset=utf-8"); showToast("CSV descargado"); } });
       $("#xTxt", box).addEventListener("click", async () => {
         const l = chosen(); if (!l.length) return;
         const txt = l.map(plainText).join("\n\n————————————\n\n");
         try { await navigator.clipboard.writeText(txt); showToast(`Texto de ${l.length} anuncio${l.length > 1 ? "s" : ""} copiado`); }
-        catch { download(`viviendia-anuncios-${stamp()}.txt`, txt, "text/plain;charset=utf-8"); showToast("Texto descargado"); }
+        catch { download(`fincadata-anuncios-${stamp()}.txt`, txt, "text/plain;charset=utf-8"); showToast("Texto descargado"); }
       });
 
       // Importar

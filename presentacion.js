@@ -242,7 +242,7 @@
       if (!box || !item) return;
       const hip = window.VVPro?._internals?.calcHipoteca;
       let cfg = {};
-      try { cfg = JSON.parse(localStorage.getItem("viviendia_hip_prefs_v1") || "{}") || {}; } catch (_) {}
+      try { cfg = JSON.parse(localStorage.getItem("fincadata_hip_prefs_v1") || "{}") || {}; } catch (_) {}
       const entradaPct = Number(cfg.entrada) || 20, interes = Number(cfg.interes) || 3, anos = Number(cfg.anos) || 30;
       const h = hip ? hip({ price: +item.price, entradaPct, interes, anos }) : null;
       const ibi = costs?.ibi?.ibi ? costs.ibi.ibi / 12 : null;

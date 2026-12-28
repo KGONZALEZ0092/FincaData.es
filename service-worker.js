@@ -1,5 +1,5 @@
 // FincaData: funciona como app instalada y abre aunque no haya conexión (con los últimos datos guardados).
-const CACHE = "viviendia-v51";
+const CACHE = "fincadata-v52";
 const SHELL = ["./", "./index.html", "./pro.js", "./pro.css", "./chart.js", "./popups.js", "./vista3d.js", "./mapa-plus.js", "./zona-informe.js", "./presentacion.js", "./ortofotos.js", "./suelo.js", "./seguimiento.js", "./vistas.js", "./notasimple.js", "./cee-etiqueta.js", "./analisis.js", "./feedback.js", "./oferta.js", "./guia.html", "./hoja.js", "./i18n.js", "./traducir.js", "./hipoteca.js", "./portal.js", "./inmueble.js", "./mercado.js", "./comparar.js", "./afinidad.js", "./calidad.js", "./icons.js", "./config.js", "./vendor/qrcode.js",
   "./manifest.json", "./icons/icon-192.png", "./icons/icon-512.png", "./offline.html"];
 
@@ -7,7 +7,7 @@ self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && !k.startsWith("viviendia-datos")).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && !k.startsWith("fincadata-datos")).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", (e) => {
   const req = e.request;

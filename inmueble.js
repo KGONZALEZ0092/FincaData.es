@@ -30,7 +30,7 @@
     // =====================================================================
     // 1. HISTORIAL DEL ANUNCIO
     // =====================================================================
-    const LOCAL_VIEWS = "viviendia_local_views_v1";
+    const LOCAL_VIEWS = "fincadata_local_views_v1";
     async function trackView(item) {
       const key = `vv_viewed_${item.id}`;
       if (sessionStorage.getItem(key)) return;
@@ -100,9 +100,9 @@
     const DOC_KINDS = { nota_simple: "Nota simple del Registro", cee: "Certificado energético", ite: "Inspección técnica (ITE / IEE)", cedula: "Cédula de habitabilidad", otro: "Otro documento" };
     const rc14 = (rc) => String(rc || "").toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 14);
     async function publicDocs(rc) {
-      if (!VV.sb) return LS.get("viviendia_docs_local_v1", []).filter((d) => rc14(d.rc) === rc14(rc));
+      if (!VV.sb) return LS.get("fincadata_docs_local_v1", []).filter((d) => rc14(d.rc) === rc14(rc));
       const { data, error } = await VV.sb.rpc("property_docs_public", { p_rc: rc });
-      if (error) return LS.get("viviendia_docs_local_v1", []).filter((d) => rc14(d.rc) === rc14(rc));
+      if (error) return LS.get("fincadata_docs_local_v1", []).filter((d) => rc14(d.rc) === rc14(rc));
       return data || [];
     }
     const verifiedCache = new Map();
@@ -326,7 +326,7 @@ select id from auth.users where email = 'TU_EMAIL';</pre></div></div>`);
     // =====================================================================
     // 3. COSTE REAL AL MES Y TIEMPO AL TRABAJO
     // =====================================================================
-    const WORK_KEY = "viviendia_work_v1";
+    const WORK_KEY = "fincadata_work_v1";
     const CEE_KWH = { A: 40, B: 70, C: 110, D: 160, E: 220, F: 300, G: 400 }; // energía primaria típica, kWh/m²·año
     function energyMonthly(area, letter, year) {
       const L = letter || (year >= 2008 ? "C" : year >= 1980 ? "E" : year ? "F" : "E");
@@ -339,7 +339,7 @@ select id from auth.users where email = 'TU_EMAIL';</pre></div></div>`);
       const isRent = item.op === "alquilar";
       const area = +item.area || 0;
       const isFlat = /piso|ático|atico/i.test(item.type || "");
-      const prefsC = LS.get("viviendia_cost_prefs_v1", {});
+      const prefsC = LS.get("fincadata_cost_prefs_v1", {});
       const comunidad0 = prefsC[item.id] ?? (isFlat ? Math.round(Math.min(250, Math.max(40, area * 1.2)) / 5) * 5 : 0);
       card.innerHTML = `<div class="hx-head"><b>🏠 Coste real de vivir aquí</b><span class="cr-total" data-cr-total>…</span></div>
         <div class="cr-rows" data-cr-rows></div>
@@ -351,13 +351,13 @@ select id from auth.users where email = 'TU_EMAIL';</pre></div></div>`);
       const st = { ibi: null, letter: null, year: null };
       const paint = () => {
         const com = Math.max(0, +$("[data-cr-com]", card).value || 0);
-        prefsC[item.id] = com; LS.set("viviendia_cost_prefs_v1", prefsC);
+        prefsC[item.id] = com; LS.set("fincadata_cost_prefs_v1", prefsC);
         const en = energyMonthly(area || 80, st.letter, st.year);
         const seguro = (150 + 1.2 * (area || 80)) / 12;
         const rows = [];
         if (isRent) rows.push(["🔑 Alquiler", +item.price]);
         else {
-          const pr = { entrada: 20, interes: 3, anos: 30, ...LS.get("viviendia_hip_prefs_v1", {}) };
+          const pr = { entrada: 20, interes: 3, anos: 30, ...LS.get("fincadata_hip_prefs_v1", {}) };
           const h = window.VVMortgage?.calc({ price: +item.price, entrada: pr.entrada, interes: pr.interes, anos: pr.anos, ccaa: "Cataluña", nueva: false });
           if (h) rows.push([`🏦 Hipoteca (${pr.entrada} % de entrada, ${pr.anos} años al ${String(pr.interes).replace(".", ",")} %)`, h.cuota]);
           rows.push([st.ibi ? "🧾 IBI (estimado)" : "🧾 IBI (calculando…)", st.ibi ? st.ibi / 12 : 0]);
@@ -425,7 +425,7 @@ select id from auth.users where email = 'TU_EMAIL';</pre></div></div>`);
     }
 
     // =====================================================================
-    // 4. MAPA DE DEMANDA E ÍNDICE VIVIENDIA
+    // 4. MAPA DE DEMANDA E ÍNDICE FINCADATA
     // =====================================================================
     let demandLayer = null, demandLegend = null;
     function clearDemand() {
@@ -434,7 +434,7 @@ select id from auth.users where email = 'TU_EMAIL';</pre></div></div>`);
     }
     async function localDemand(b, cell) {
       // Sin Supabase: las búsquedas guardadas de este navegador (modo demo)
-      const list = LS.get("viviendia_saved_searches_v1", []);
+      const list = LS.get("fincadata_saved_searches_v1", []);
       const map = new Map();
       list.forEach((s) => {
         let lat, lng;

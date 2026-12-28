@@ -5,8 +5,8 @@
 (function () {
   "use strict";
   const LANGS = [["en", "English"], ["fr", "Français"], ["de", "Deutsch"], ["it", "Italiano"], ["nl", "Nederlands"], ["pt", "Português"], ["ca", "Català"], ["sv", "Svenska"], ["ru", "Русский"], ["zh", "中文"], ["es", "Español"]];
-  const PREF = "viviendia_tr_lang";
-  const CACHE = "viviendia_tr_cache_v1";
+  const PREF = "fincadata_tr_lang";
+  const CACHE = "fincadata_tr_cache_v1";
   const T = (s) => window.VVLang?.t?.(s) ?? s;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 

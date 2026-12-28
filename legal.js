@@ -1,7 +1,7 @@
 // Rellena los datos del titular (config.js → legal) en las páginas legales.
 (function () {
   "use strict";
-  const L = (window.VIVIENDIA_CONFIG && window.VIVIENDIA_CONFIG.legal) || {};
+  const L = (window.FINCADATA_CONFIG && window.FINCADATA_CONFIG.legal) || {};
   document.querySelectorAll("[data-legal]").forEach((el) => {
     const v = (L[el.dataset.legal] || "").trim();
     if (v) {

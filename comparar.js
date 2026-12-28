@@ -19,7 +19,7 @@
     // 1. SEGUIR LA BAJADA DE PRECIO
     // En la cuenta (Supabase, con email) si hay sesión y el anuncio es real; si no, en este navegador.
     // =====================================================================
-    const WKEY = "viviendia_watch_v1";
+    const WKEY = "fincadata_watch_v1";
     const local = () => LS.get(WKEY, {});
     let remoteSet = new Set();
     async function loadRemote() {
@@ -54,18 +54,18 @@
     // Bajadas de los anuncios seguidos en este navegador
     function checkLocalDrops() {
       const l = local();
-      const notified = LS.get("viviendia_watch_notified_v1", {});
+      const notified = LS.get("fincadata_watch_notified_v1", {});
       const drops = Object.entries(l).map(([id, was]) => [byId(id), +was]).filter(([it, was]) => it && +it.price > 0 && +it.price < was && notified[it.id] !== +it.price);
       if (!drops.length) return;
       drops.forEach(([it]) => (notified[it.id] = +it.price));
-      LS.set("viviendia_watch_notified_v1", notified);
+      LS.set("fincadata_watch_notified_v1", notified);
       showToast(drops.length === 1 ? `📉 «${drops[0][0].title}» ha bajado ${fmtEur(drops[0][1] - drops[0][0].price)}` : `📉 ${drops.length} anuncios que sigues han bajado de precio`);
     }
 
     // =====================================================================
     // 2. COMPARAR ANUNCIOS
     // =====================================================================
-    const CKEY = "viviendia_cmp_listings_v1";
+    const CKEY = "fincadata_cmp_listings_v1";
     const MAX = 4;
     const cmpIds = () => LS.get(CKEY, []).filter((id) => byId(id));
     function toggleCmp(item, btn) {
@@ -102,7 +102,7 @@
     }
 
     const mortgage = (price) => {
-      const pr = { entrada: 20, interes: 3, anos: 30, ...LS.get("viviendia_hip_prefs_v1", {}) };
+      const pr = { entrada: 20, interes: 3, anos: 30, ...LS.get("fincadata_hip_prefs_v1", {}) };
       return window.VVMortgage?.calc({ price, entrada: pr.entrada, interes: pr.interes, anos: pr.anos, ccaa: "Cataluña", nueva: false })?.cuota || null;
     };
     async function openCompare() {

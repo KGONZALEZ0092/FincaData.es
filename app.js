@@ -1,6 +1,6 @@
 // App instalable (PWA), enlaces directos (?modo=data) y analítica anónima propia.
 (function () {
-  const CFG = window.VIVIENDIA_CONFIG || {};
+  const CFG = window.FINCADATA_CONFIG || {};
 
   // ---------- Service worker ----------
   if ("serviceWorker" in navigator && location.protocol === "https:") {
@@ -42,7 +42,7 @@
   // ---------- Analítica anónima ----------
   // Sin cookies ni datos personales: un identificador de sesión aleatorio (se pierde al cerrar la pestaña),
   // el nombre del evento, la sección y el tipo de dispositivo. Se guarda en la tabla analytics_events de Supabase.
-  const SID_KEY = "viviendia_sid";
+  const SID_KEY = "fincadata_sid";
   let sid = null;
   try { sid = sessionStorage.getItem(SID_KEY); if (!sid) { sid = Math.random().toString(36).slice(2, 12); sessionStorage.setItem(SID_KEY, sid); } } catch (_) {}
   const dnt = navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.globalPrivacyControl === true;

@@ -8,7 +8,7 @@
   const V = () => window.VV || {};
   const PVGIS = "https://re.jrc.ec.europa.eu/api/v5_3/PVcalc";
   const DEM = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
-  const KEY = "viviendia_solar_params";
+  const KEY = "fincadata_solar_params";
   const params = () => { try { return Object.assign({ precio: 0.16, autoc: 0.45, excedente: 0.06, coste: 1300 }, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { return { precio: 0.16, autoc: 0.45, excedente: 0.06, coste: 1300 }; } };
   const DIRS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO"];
   const dirName = (deg) => DIRS[Math.round(((deg % 360) + 360) % 360 / 22.5) % 16];

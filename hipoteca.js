@@ -5,7 +5,7 @@
    Uso: VVMortgage.mount(elemento, { price, prov, ccaa, nueva, compact }) */
 (function () {
   "use strict";
-  const PREFS = "viviendia_hip_prefs_v1";
+  const PREFS = "fincadata_hip_prefs_v1";
   // Tipos generales orientativos (hay tipos reducidos por edad, familia numerosa, VPO…)
   const CCAA = {
     "Andalucía": { p: "04 11 14 18 21 23 29 41", itp: 7, ajd: 1.2 },

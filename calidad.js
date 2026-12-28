@@ -148,17 +148,17 @@
 
     // ------------------------------------------------------------------ modo sin conexión
     const OFFLINE_FILES = ["precios.json", "precios_mapa.json", "precios_hist.json", "alquiler.json", "renta.json", "ibi.json", "radon_cte.json", "playas.json"];
-    const OFF_KEY = "viviendia_offline_v1";
+    const OFF_KEY = "fincadata_offline_v1";
     async function prepareOffline(btn) {
       if (!("caches" in window)) { showToast("Tu navegador no permite guardar datos sin conexión"); return; }
       const label = btn?.textContent;
       const set = (t) => { if (btn) btn.textContent = t; };
       try {
-        const cache = await caches.open("viviendia-offline-v1");
+        const cache = await caches.open("fincadata-offline-v1");
         let i = 0;
         for (const f of OFFLINE_FILES) { set(`Guardando datos… ${++i}/${OFFLINE_FILES.length}`); await cache.add(`${VV.DATA_BASE}${f}`).catch(() => {}); }
         // Fotos de los anuncios de tu cartera y de tus favoritos (las de Supabase Storage)
-        const favs = JSON.parse(localStorage.getItem("viviendia_fav_ids_v1") || "[]");
+        const favs = JSON.parse(localStorage.getItem("fincadata_fav_ids_v1") || "[]");
         const items = (VV.getAllListings() || []).filter((it) => favs.includes(it.id) || (VV.user && it.ownerId === VV.user.id));
         const photos = items.flatMap((it) => (it.photos || []).slice(0, 4)).map((p) => (typeof p === "string" ? p : p?.url)).filter((u) => /^(https:\/\/|img\/anuncios\/)/.test(u || ""));
         let j = 0;

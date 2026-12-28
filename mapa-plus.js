@@ -12,7 +12,7 @@
   };
   const ISO_COLORS = ["#22c55e", "#eab308", "#f97316"];
   const COMP_RADIUS_KM = 2;
-  const LS_COMP = "viviendia_comp_on";
+  const LS_COMP = "fincadata_comp_on";
 
   const VV = () => window.VV || {};
   const esc = (s) => VV().esc(s);
@@ -47,7 +47,7 @@
   const median = (arr) => { const s = [...arr].sort((a, b) => a - b); const m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
 
   // ---------- estado ----------
-  let isoLayer = null, compLayer = null, isoMode = localStorage.getItem("viviendia_iso_mode") || "pedestrian";
+  let isoLayer = null, compLayer = null, isoMode = localStorage.getItem("fincadata_iso_mode") || "pedestrian";
   let isoKey = null, isoReq = 0, lastKey = null;
   const point = () => {
     const st = VV().state || {};
@@ -102,7 +102,7 @@
       const b = e.target.closest("button[data-mode]");
       if (!b) return;
       isoMode = b.dataset.mode;
-      localStorage.setItem("viviendia_iso_mode", isoMode);
+      localStorage.setItem("fincadata_iso_mode", isoMode);
       isoKey = null;
       loadIso(true);
     });

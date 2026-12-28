@@ -6,7 +6,7 @@
   "use strict";
   const VV = () => window.VV || {};
   const RADIUS = 140; // m alrededor de la parcela
-  const KEY = "viviendia_suelo_params";
+  const KEY = "fincadata_suelo_params";
   let seq = 0, cache = null;
 
   const params = () => { try { return Object.assign({ coste: 1250, benef: 0.2 }, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { return { coste: 1250, benef: 0.2 }; } };
@@ -148,7 +148,7 @@
   // ---------- Edificabilidad restante de una parcela edificada ----------
   // Lo que permite la zona (estimado con las parcelas vecinas o el dato del planeamiento que ponga el usuario)
   // menos lo que ya hay construido según el Catastro.
-  const FAR_KEY = "viviendia_edif_plan";
+  const FAR_KEY = "fincadata_edif_plan";
   const planFar = (rc) => { try { return JSON.parse(localStorage.getItem(FAR_KEY) || "{}")[rc] || null; } catch { return null; } };
   const savePlanFar = (rc, v) => { try { const o = JSON.parse(localStorage.getItem(FAR_KEY) || "{}"); if (v) o[rc] = v; else delete o[rc]; localStorage.setItem(FAR_KEY, JSON.stringify(o)); } catch {} };
   let edifSeq = 0, edifCache = null;

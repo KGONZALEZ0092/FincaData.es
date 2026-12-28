@@ -68,7 +68,7 @@ export async function handleCatastroGet(request) {
     const upstream = await fetch(target.toString(), {
       signal: ctrl.signal,
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; Viviendia/1.0)",
+        "User-Agent": "Mozilla/5.0 (compatible; FincaData/1.0)",
         "Accept": "application/xml, text/xml;q=0.9, */*;q=0.8"
       },
       cf: { cacheTtl: 3600, cacheEverything: true }
