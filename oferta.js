@@ -63,7 +63,8 @@
     return {
       id: `lnd:${r.host}:${r.path}`, source: "landerist", lat: r.lat, lng: r.lng, op: r.op ? "alquilar" : "comprar",
       price: r.price, area: r.m2, beds: r.beds, baths: r.baths, year: r.year, approx: !!r.approx,
-      title: `${SUB[sub] || "Vivienda"}${r.beds ? ` · ${r.beds} hab.` : ""}`, type: SUB[sub] || "Vivienda",
+      title: kindOf(r) === "home" ? `${SUB[sub] || "Vivienda"}${r.beds ? ` · ${r.beds} hab.` : ""}` : KIND_LABEL[kindOf(r)],
+      type: kindOf(r) === "home" ? (SUB[sub] || "Vivienda") : KIND_LABEL[kindOf(r)], kind: kindOf(r),
       host: host.replace(/^www\./, ""), url, since: r.since, until: r.until, retired: !!r.until, days,
       km: distKm(lat, lng, r.lat, r.lng), pm2: r.price / r.m2,
       town: r.t != null ? (meta?.municipios?.[r.t] || "") : "",
@@ -71,8 +72,13 @@
     };
   }
 
+  /** Tipo de inmueble del anuncio (los datos antiguos solo tenían viviendas). */
+  const KIND_LABEL = { home: "Vivienda", land: "Terreno", premise: "Local", office: "Oficina", industrial: "Nave",
+    garage: "Garaje", building: "Edificio", storage: "Trastero" };
+  function kindOf(r) { return r.k ? ((meta?.tipos || [])[r.k] || "home") : "home"; }
+
   /** Anuncios cargados cerca del punto (síncrono: usa lo que ya haya cargado ensure()). */
-  function near(lat, lng, { op = "comprar", maxKm = 3, limit = 40, area = null, retired = true, strict = false } = {}) {
+  function near(lat, lng, { op = "comprar", maxKm = 3, limit = 40, area = null, retired = true, strict = false, kind = "home" } = {}) {
     if (!meta) return [];
     const out = [];
     for (const k of cellKeys(lat, lng, maxKm)) {
@@ -80,6 +86,7 @@
       if (!Array.isArray(rows)) continue;
       for (const r of rows) {
         if ((r.op ? "alquilar" : "comprar") !== op) continue;
+        if (kind !== "all" && kindOf(r) !== kind) continue;
         if (!retired && r.until) continue;
         // Ubicación aproximada sin municipio reconocido: puede ser la oficina de la inmobiliaria en otro pueblo
         if (strict && r.approx && r.t == null && meta.municipios) continue;
@@ -105,7 +112,7 @@
     await Promise.all(keys.map(loadCell));
     return fresh;
   }
-  function inBounds(s, w, n, e, { op = "comprar" } = {}) {
+  function inBounds(s, w, n, e, { op = "comprar", kind = "all" } = {}) {
     if (!meta || n - s > 1.2 || e - w > 1.6) return null;
     const out = [], cl = (s + n) / 2, cg = (w + e) / 2;
     for (let a = Math.floor(s * 2); a <= Math.floor(n * 2); a++) for (let b = Math.floor(w * 2); b <= Math.floor(e * 2); b++) {
@@ -113,6 +120,7 @@
       if (!Array.isArray(rows)) continue;
       for (const r of rows) {
         if (r.until || (r.op ? "alquilar" : "comprar") !== op) continue;
+        if (kind !== "all" && kindOf(r) !== kind) continue;
         if (r.lat < s || r.lat > n || r.lng < w || r.lng > e) continue;
         if (r.approx && r.t == null && meta.municipios) continue;
         out.push(toItem(r, cl, cg));

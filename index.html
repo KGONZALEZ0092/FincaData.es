@@ -2977,7 +2977,7 @@
       </div>
     </aside>
 
-    <section id="leftPublicBox" aria-label="Datos públicos del inmueble">
+    <section id="leftPublicBox" class="hidden-popup" aria-label="Datos públicos del inmueble">
       <div class="popup-header-bar">
         <span class="popup-title">Datos públicos del inmueble</span>
         <span class="popup-head-btns">
@@ -4027,7 +4027,8 @@
       // con enlace al anuncio original. Muchos solo tienen la ubicación aproximada (centro del municipio).
       const EXT_TYPE = { "Piso": "Piso", "Ático": "Ático", "Dúplex": "Piso", "Estudio": "Piso", "Loft": "Piso", "Casa": "Casa o chalet",
         "Casa independiente": "Casa o chalet", "Casa pareada": "Casa o chalet", "Casa adosada": "Casa o chalet", "Casa rústica": "Casa o chalet",
-        "Chalet": "Casa o chalet", "Villa": "Casa o chalet" };
+        "Chalet": "Casa o chalet", "Villa": "Casa o chalet", "Terreno": "Terreno", "Local": "Local o nave", "Oficina": "Local o nave",
+        "Nave": "Local o nave" };
       let extReq = 0;
       function externalListings() {
         const O = window.VVOferta;
@@ -4036,7 +4037,7 @@
         const items = O.inBounds(b.getSouth(), b.getWest(), b.getNorth(), b.getEast(), { op: portalState.op }) || [];
         return items.map((x) => ({
           id: x.id, external: true, op: x.op, type: EXT_TYPE[x.type] || x.type || "Vivienda", subtype: x.type, title: x.title,
-          price: x.price, area: x.area, rooms: x.beds, baths: x.baths, lat: x.lat, lng: x.lng, approx: x.approx,
+          price: x.price, area: x.area, rooms: x.beds, baths: x.baths, lat: x.lat, lng: x.lng, approx: x.approx, kind: x.kind,
           city: x.town || "", zone: x.town || "", url: x.url, host: x.host, since: x.since, days: x.days, year: x.year, pm2: x.pm2
         }));
       }
@@ -4064,7 +4065,7 @@
               ${it.year ? `<div><small>Año</small><b>${it.year}</b></div>` : ""}
               ${it.days != null ? `<div><small>Publicado</small><b>hace ${fmtInt(it.days)} días</b></div>` : ""}
             </div>
-            ${zone && it.area && it.op !== "alquilar" ? `<p class="pro-muted">Valor medio de la zona: ${fmtInt(zone)} €/m² (${Math.round((it.price / it.area / zone - 1) * 100) > 0 ? "+" : ""}${Math.round((it.price / it.area / zone - 1) * 100)} %).</p>` : ""}
+            ${zone && it.area && it.op !== "alquilar" && (it.kind || "home") === "home" ? `<p class="pro-muted">Valor medio de la zona: ${fmtInt(zone)} €/m² (${Math.round((it.price / it.area / zone - 1) * 100) > 0 ? "+" : ""}${Math.round((it.price / it.area / zone - 1) * 100)} %).</p>` : ""}
             <p class="pro-muted">${it.approx ? `Ubicación aproximada${it.city ? `: ${esc(it.city)}` : ""}. La web no publica la dirección exacta.` : "Ubicación indicada por la inmobiliaria."}</p>
             <div class="ext-act">
               <a class="pro-btn primary" href="${esc(it.url)}" target="_blank" rel="noopener">Ver anuncio en ${esc(it.host)} ↗</a>
@@ -9252,8 +9253,9 @@
             // Sin parcela elegida todavía
           } else if (isData) {
             // Conserva la referencia solo si el centro sigue siendo la misma parcela
+            // La ficha solo se abre al pinchar una parcela: aquí únicamente se recupera la que ya estaba elegida
             const samePlace = state.rc && Math.abs(prevCenter.lat - state.lat) < 0.0005 && Math.abs(prevCenter.lng - state.lng) < 0.0005;
-            inspectPointData(prevCenter.lat, prevCenter.lng, samePlace ? state.rc : "");
+            if (samePlace) inspectPointData(prevCenter.lat, prevCenter.lng, state.rc);
           } else {
             renderMapPropertyPins();
           }

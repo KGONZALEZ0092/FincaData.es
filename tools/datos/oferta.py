@@ -17,7 +17,20 @@ import argparse, collections, datetime as dt, json, math, os, re, sys, unicodeda
 
 INDEX = "https://landerist.com/downloads/es/"
 UA = {"User-Agent": "FincaData-datos/1.0 (+https://github.com/KGONZALEZ0092/FincaData.es)"}
-FIELDS = ["lat", "lng", "op", "price", "m2", "beds", "baths", "year", "host", "path", "since", "until", "approx", "sub", "p0", "t"]
+FIELDS = ["lat", "lng", "op", "price", "m2", "beds", "baths", "year", "host", "path", "since", "until", "approx", "sub", "p0", "t", "k"]
+# Tipo de inmueble (k): las viviendas (0) son las únicas que se usan como comparables de valoración
+KINDS = ["home", "land", "premise", "office", "industrial", "garage", "building", "storage"]
+# Rangos válidos por tipo: superficie (m²), precio de venta, €/m² de venta, alquiler al mes, €/m² de alquiler
+LIMITS = {
+    "land": ((50, 5_000_000), (5_000, 50_000_000), (1, 6_000), (50, 100_000), (0.01, 60)),
+    "premise": ((10, 20_000), (10_000, 30_000_000), (100, 20_000), (150, 150_000), (2, 200)),
+    "office": ((10, 20_000), (15_000, 50_000_000), (300, 20_000), (150, 200_000), (3, 150)),
+    "industrial": ((50, 200_000), (20_000, 60_000_000), (50, 5_000), (300, 300_000), (0.5, 40)),
+    "garage": ((6, 2_000), (3_000, 3_000_000), (100, 15_000), (30, 10_000), (1, 60)),
+    "building": ((80, 100_000), (60_000, 150_000_000), (150, 25_000), (500, 500_000), (2, 80)),
+    "storage": ((1, 500), (1_000, 400_000), (100, 10_000), (15, 3_000), (1, 80)),
+}
+LAND_URL = re.compile(r"(^|[/_-])(terreno|terrenos|solar|solares|parcela|parcelas|finca|fincas|rustica|rustico|urbanizable|terreny|terrenys|land|plot|plots)([/_-]|$)")
 SUBTYPES = ["", "apartment", "penthouse", "duplex", "studio", "house", "detached", "semidetached", "terraced", "rustic", "loft", "chalet", "villa"]
 
 
@@ -61,7 +74,16 @@ def valid(x):
     """Devuelve el registro limpio o None si el anuncio no sirve como comparable."""
     if x.get("operation") not in ("sell", "rent"):
         return None
-    if x.get("propertyType") != "home" and not is_home(x):
+    pt = x.get("propertyType")
+    if pt == "home" or is_home(x):
+        kind = "home"
+    elif pt in LIMITS:
+        kind = pt
+        # Landerist etiqueta como «land» muchos anuncios que no lo son: terreno solo si el enlace lo dice
+        url0 = ((x.get("sources") or [{}])[0].get("sourceUrl") or "").lower()
+        if kind == "land" and not LAND_URL.search(re.sub(r"^https?://[^/]+", "", url0)):
+            return None
+    else:
         return None
     lat, lng = num(x.get("latitude")), num(x.get("longitude"))
     if lat is None or lng is None or not (27 <= lat <= 44.5 and -18.5 <= lng <= 4.6):
@@ -69,13 +91,24 @@ def valid(x):
     rent = x["operation"] == "rent"
     price = num((x.get("price") or {}).get("amount"))
     m2 = num(x.get("propertySize"))
-    if not price or not m2 or not (15 <= m2 <= 1500):
+    if not price or not m2:
         return None
     pm2 = price / m2
-    if rent and not (150 <= price <= 25000 and 2 <= pm2 <= 80):
-        return None
-    if not rent and not (15000 <= price <= 30_000_000 and 250 <= pm2 <= 25000):
-        return None
+    if kind == "home":
+        if not (15 <= m2 <= 1500):
+            return None
+        if rent and not (150 <= price <= 25000 and 2 <= pm2 <= 80):
+            return None
+        if not rent and not (15000 <= price <= 30_000_000 and 250 <= pm2 <= 25000):
+            return None
+    else:
+        (a0, a1), (sp0, sp1), (sm0, sm1), (rp0, rp1), (rm0, rm1) = LIMITS[kind]
+        if not (a0 <= m2 <= a1):
+            return None
+        if rent and not (rp0 <= price <= rp1 and rm0 <= pm2 <= rm1):
+            return None
+        if not rent and not (sp0 <= price <= sp1 and sm0 <= pm2 <= sm1):
+            return None
     src = (x.get("sources") or [{}])[0]
     url = src.get("sourceUrl") or ""
     if not url.startswith("http"):
@@ -92,6 +125,9 @@ def valid(x):
     sub = x.get("propertySubtype") or ""
     accurate = bool(x.get("locationIsAccurate"))
     town = detect_town(lat, lng, url, f"{x.get('address') or ''} {x.get('description') or ''}")
+    # El enlace nombra otro municipio lejano (p. ej. «illesbalears-islademallorca-inca» situado en Badalona)
+    if far_town_in_url(lat, lng, url):
+        return None
     if town is not None and not accurate:
         tl, tg = TOWNS[town][0], TOWNS[town][1]
         # Solo si el punto está claramente en otra población (su capital más cercana es otra): en las
@@ -103,7 +139,7 @@ def valid(x):
         "beds": int(beds) if beds and 0 < beds < 30 else None, "baths": int(baths) if baths and 0 < baths < 20 else None,
         "year": int(year) if year and 1700 <= year <= dt.date.today().year + 3 else None,
         "url": url, "since": since or None, "until": until or None,
-        "approx": 0 if accurate else 1, "sub": SUBTYPES.index(sub) if sub in SUBTYPES else 0, "t": town,
+        "approx": 0 if accurate else 1, "sub": SUBTYPES.index(sub) if sub in SUBTYPES else 0, "t": town, "k": KINDS.index(kind),
     }
 
 
@@ -114,6 +150,11 @@ def valid(x):
 # a menos de 30 km, y los anuncios aproximados se colocan en el centro de ese municipio.
 ARTICLES = ("el ", "la ", "las ", "los ", "l ", "es ", "sa ", "ses ", "a ", "o ", "os ", "as ")
 TOWNS, TOWN_GRID = [], collections.defaultdict(list)
+TOWN_NAMES = collections.defaultdict(list)  # nombre normalizado -> índices (para buscar en el enlace en toda España)
+# Palabras habituales en los enlaces que coinciden con nombres de pueblos y no indican ubicación
+URL_STOP = set("venta alquiler comprar piso pisos casa casas chalet vivienda viviendas inmueble inmuebles obra nueva "
+               "atico duplex estudio local garaje terreno parcela playa centro norte sur este oeste mar sierra monte "
+               "puerto villa nueva nuevo vista vistas jardin piscina residencial barrio ciudad pueblo".split())
 
 
 def load_towns(path):
@@ -132,12 +173,30 @@ def load_towns(path):
         if not alts:
             continue
         i = len(TOWNS)
+        for x in alts:
+            if x not in URL_STOP:
+                TOWN_NAMES[x].append(i)
         TOWNS.append((lat, lng, name, [re.compile(r"(?<![a-z0-9])" + re.escape(x).replace(r"\ ", r"[ -]") + r"(?![a-z0-9])") for x in sorted(alts, key=len, reverse=True)], sorted(alts, key=len)[0]))
         TOWN_GRID[(round(lat * 4), round(lng * 4))].append(i)
 
 
 def km(a, b, c, d):
     return math.hypot((a - c) * 111.2, (b - d) * 111.2 * math.cos(math.radians(a)))
+
+
+def far_town_in_url(lat, lng, url):
+    """True si el enlace nombra un municipio a más de 30 km y ninguno cercano (coordenadas de otro sitio)."""
+    toks = norm(re.sub(r"^https?://[^/]+", "", url)).split()
+    far = near = False
+    for n in (4, 3, 2, 1):
+        for i in range(len(toks) - n + 1):
+            g = " ".join(toks[i:i + n])
+            for t in TOWN_NAMES.get(g, ()):
+                if km(lat, lng, TOWNS[t][0], TOWNS[t][1]) <= 30:
+                    near = True
+                else:
+                    far = True
+    return far and not near
 
 
 def nearest_town(lat, lng):
@@ -278,14 +337,15 @@ def main():
             json.dump({"c": FIELDS, "r": rows}, fh, ensure_ascii=False, separators=(",", ":"))
     meta = {
         "fuente": "Landerist (landerist.com), anuncios de webs de inmobiliarias. Licencia CC BY 4.0.",
-        "fecha": dt.date.today().isoformat(), "campos": FIELDS, "subtipos": SUBTYPES,
+        "fecha": dt.date.today().isoformat(), "campos": FIELDS, "subtipos": SUBTYPES, "tipos": KINDS,
         "hosts": hosts, "municipios": town_names, "teselas": sorted(f"{la}_{lo}" for la, lo in cells),
         "anuncios": len(recs), "venta": sum(1 for r in recs if r["op"] == 0), "alquiler": sum(1 for r in recs if r["op"] == 1),
+        "por_tipo": {k: sum(1 for r in recs if r["k"] == i) for i, k in enumerate(KINDS)},
         "retirados": sum(1 for r in recs if r["until"]), "revisados": stats["total"], "duplicados": stats["duplicado"],
     }
     with open(os.path.join(a.out, "meta.json"), "w", encoding="utf-8") as fh:
         json.dump(meta, fh, ensure_ascii=False, indent=1)
-    print(json.dumps({k: v for k, v in meta.items() if k not in ("teselas", "campos", "subtipos", "municipios", "hosts")}, ensure_ascii=False), file=sys.stderr)
+    print(json.dumps({k: v for k, v in meta.items() if k not in ("teselas", "campos", "subtipos", "tipos", "municipios", "hosts")}, ensure_ascii=False), file=sys.stderr)
     if len(recs) < 1000:
         sys.exit("Demasiados pocos anuncios válidos: no se publican")
 
