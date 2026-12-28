@@ -5943,6 +5943,14 @@
         return t;
       }
 
+      // Precarga los datos del Catastro de una parcela (informe de zona): quedan guardados y su ficha abre sin consultar
+      async function prefetchParcel(rc14) {
+        rc14 = String(rc14 || "").slice(0, 14).toUpperCase();
+        if (rc14.length !== 14) return false;
+        const r = await Promise.allSettled([catDnprc(rc14), catParcel(rc14), catBuilding(rc14)]);
+        return r.some((x) => x.status === "fulfilled");
+      }
+
       // Edificio: inmuebles, viviendas, superficie, uso, año y foto de fachada (INSPIRE Buildings)
       async function catBuilding(rc14) {
         const [bText, pText] = await Promise.all([
@@ -9849,7 +9857,7 @@
         esc, fmtInt, fmtEur, fmtDec, fmtPct, showToast, fetchJsonCached, DATA_BASE, CAT_FACHADA_URL, CAT_INSPIRE_BASE, CAT_JSON_BASE,
         catFetch, parseXml, xmlAll, xmlFirst, ceeReportHtml, fetchCeeCatalonia, ceeLatestList, inCatalonia, zoneCodes, pointInGeometry, rentSectionAt: (a, b) => rentSectionAt(a, b), rentaSeccionAt: (a, b) => rentaSeccionAt(a, b), checkNatura: (a, b) => checkNatura(a, b), setThematicLayer: (k, on) => setThematicLayer(k, on),
         inspectPointData, getAllListings, setDataPopupVisible, setAppMode: (m) => setAppMode(m), openLogin: (m) => openLoginModal(m),
-        portalState, listingMatchesSearch, pointInPoly, analyzeListing, listingPriceCheck, ibiEstimate, iteStatus, checkSiu, listingRiskCheck, listingCatastroCheck, listingCostsCheck, catDnprc, catSummarize, renderPins: () => renderMapPropertyPins(), openListing: (id) => openListingDetail(id), formatPrice,
+        portalState, listingMatchesSearch, pointInPoly, analyzeListing, listingPriceCheck, ibiEstimate, iteStatus, checkSiu, listingRiskCheck, listingCatastroCheck, listingCostsCheck, catDnprc, catSummarize, prefetchParcel, renderPins: () => renderMapPropertyPins(), openListing: (id) => openListingDetail(id), formatPrice,
         showSearch: () => { if (!state.searchExpanded) { setSearchMapMode(true); mainMap.invalidateSize({ animate: false, pan: false }); } },
         txt: (id) => document.getElementById(id)?.textContent?.trim() || "—"
       };

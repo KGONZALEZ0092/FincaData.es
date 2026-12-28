@@ -212,6 +212,27 @@
     }
     function hideJob() { const el = document.getElementById("zrJob"); if (el) el.hidden = true; }
 
+    // Tras el informe, guarda en segundo plano los datos del Catastro de las parcelas de la zona
+    // (de dos en dos, para no saturar el Catastro): luego cada ficha de la zona abre sin volver a consultar
+    const PREFETCH_MAX = 150;
+    let prefetchRun = 0;
+    async function prefetchZone(rcs) {
+      const pf = window.VV?.prefetchParcel;
+      if (!pf) return;
+      const my = ++prefetchRun;
+      const list = [...new Set(rcs.filter(Boolean).map((r) => String(r).slice(0, 14)))].slice(0, PREFETCH_MAX);
+      let i = 0, ok = 0;
+      const worker = async () => {
+        while (i < list.length && my === prefetchRun) {
+          const rc = list[i++];
+          try { if (await pf(rc)) ok++; } catch (_) {}
+          await new Promise((r) => setTimeout(r, 250));
+        }
+      };
+      await Promise.all([worker(), worker()]);
+      if (my === prefetchRun && ok) showToast(`💾 Guardadas las fichas de ${fmtInt(ok)} parcelas de la zona: se abrirán al momento`);
+    }
+
     async function runReport(poly) {
       const my = ++job;
       showZone(poly);
@@ -258,6 +279,7 @@
       card.querySelector("#zjClose").addEventListener("click", () => { hideJob(); clearZone(); });
       window.VVIcons?.apply?.(card);
       showToast("📊 El informe de zona está listo");
+      if (builds && bRes.list?.length) prefetchZone(bRes.list.map((b) => b.rc));
       try {
         if (document.hidden && "Notification" in window && Notification.permission === "granted") {
           const n = new Notification("FincaData · Informe de zona listo", { body: name, icon: "icons/icon-192.png" });
