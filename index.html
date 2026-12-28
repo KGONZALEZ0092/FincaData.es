@@ -2840,6 +2840,12 @@
           <small>La web recuerda las capas que dejas activadas.</small>
           <button type="button" class="set-link" id="setResetLayers">Desactivar todas las capas</button>
         </div>
+        <div class="set-row" id="setAccountRow">
+          <b>👤 Cuenta</b>
+          <small id="setAccountTxt">Sin sesión iniciada.</small>
+          <div class="set-help-btns"><button type="button" class="set-link" id="btnSetSignOut">🚪 Cerrar sesión</button></div>
+          <small id="setVersion" class="muted" style="margin-top:4px"></small>
+        </div>
         <div class="set-row"><small>FincaData · datos públicos del Catastro, IGN, MITECO, INE y Ministerio de Vivienda. Las valoraciones son estimaciones orientativas.</small><div class="set-legal"><a href="zonas/index.html" target="_blank" rel="noopener">Precios por municipio</a> · <a href="precios.html" target="_blank" rel="noopener">Planes para agentes</a> · <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a> · <a href="aviso-legal.html" target="_blank" rel="noopener">Aviso legal</a></div></div>
       </div>
     </div>
@@ -9707,8 +9713,22 @@
         showToast("Datos guardados borrados: las próximas fichas se consultarán de nuevo");
         refreshCacheInfo();
       });
+      function syncAccountRow() {
+        const t = document.getElementById("setAccountTxt"), btn = document.getElementById("btnSetSignOut");
+        if (t) t.textContent = currentUser ? `Has entrado como ${currentUser.email || "usuario"}.` : "Sin sesión iniciada.";
+        if (btn) btn.hidden = !currentUser;
+        const v = document.getElementById("setVersion");
+        if (v && navigator.serviceWorker?.controller) caches.keys().then((ks) => { const k = ks.filter((x) => /^fincadata-v\d+$/.test(x)).sort((a, b) => +b.slice(11) - +a.slice(11))[0]; if (k) v.textContent = `Versión de la web: ${k.slice(10)}`; }).catch(() => {});
+      }
+      document.getElementById("btnSetSignOut")?.addEventListener("click", async () => {
+        if (!confirm("¿Cerrar la sesión en este dispositivo? Podrás entrar con otra cuenta.")) return;
+        closeSettings();
+        try { if (window.FDAcceso?.signOut) await window.FDAcceso.signOut(); else await sb?.auth.signOut(); } catch (_) {}
+        showToast("Sesión cerrada");
+      });
       function openSettings() {
         refreshCacheInfo();
+        syncAccountRow();
         syncSettings();
         settingsModal?.classList.add("open");
         settingsModal?.setAttribute("aria-hidden", "false");

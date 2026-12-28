@@ -17,7 +17,12 @@
   const remote = new Set();
   const remoteAt = new Map();
   function loadMeta(force = false) {
-    if (meta && !force) return Promise.resolve(meta);
+    // Si se cargó sin sesión (o hace más de 10 minutos), se vuelve a pedir la lista de zonas de la cuenta:
+    // así las zonas descargadas en otro dispositivo aparecen aquí también
+    const stale = meta && ((!meta._user && window.VV?.user) || Date.now() - meta._at > 10 * 60000);
+    if (meta && !force && !stale) return Promise.resolve(meta);
+    if (stale && metaP && !metaP._done) return metaP;
+    if (stale) force = true;
     if (!metaP || force) {
       metaP = (async () => {
         const keys = new Set();
@@ -38,7 +43,8 @@
             }
           } catch (_) {}
         }
-        meta = { ...(info || {}), teselas: [...keys], set: keys };
+        meta = { ...(info || {}), teselas: [...keys], set: keys, _user: !!(sb && window.VV?.user), _at: Date.now() };
+        metaP._done = true;
         return meta;
       })();
     }
