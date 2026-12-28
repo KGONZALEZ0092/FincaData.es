@@ -1,4 +1,4 @@
-/* Viviendia · Portal: seguir la bajada de precio de cualquier anuncio y comparar anuncios lado a lado. */
+/* FincaData · Portal: seguir la bajada de precio de cualquier anuncio y comparar anuncios lado a lado. */
 (function () {
   "use strict";
   const start = () => {

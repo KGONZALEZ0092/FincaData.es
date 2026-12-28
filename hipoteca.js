@@ -1,4 +1,4 @@
-/* Viviendia · Calculadora de hipoteca con controles deslizantes
+/* FincaData · Calculadora de hipoteca con controles deslizantes
    - Precio, entrada, interés y plazo con barras que se arrastran y recalculan al momento
    - Impuestos según la comunidad: ITP (segunda mano) o IVA/IGIC + AJD (obra nueva)
    - Notaría y registro según los aranceles (RD 1426/1989 y RD 1427/1989), gestoría y tasación

@@ -153,7 +153,7 @@ def page(m):
     desc = (f"Precio de la vivienda en {name}: {'' if off else '≈ '}{eur(v)}/m²"
             + (f", alquiler {dec(rent_m2)} €/m² al mes" if rent_m2 else "")
             + (f", {pct(c1)} en un año" if c1 is not None else "")
-            + ". Evolución, IBI, radón, renta y anuncios en Viviendia.")
+            + ". Evolución, IBI, radón, renta y anuncios en FincaData.")
     url = f"{BASE}zonas/{m['slug']}.html"
     mapa_url = f"{BASE}index.html#zona={m['lat']:.5f},{m['lng']:.5f},14"
     kp = [f'<div class="k"><small>Precio de la vivienda</small><b>{"" if off else "≈ "}{eur(v)}/m²</b><em>{"Valor tasado medio · Ministerio de Vivienda" if off else "Estimación con el alquiler oficial del municipio"}</em></div>']
@@ -183,11 +183,11 @@ def page(m):
           "geo": {"@type": "GeoCoordinates", "latitude": round(m["lat"], 5), "longitude": round(m["lng"], 5)}, "url": url}
     return f"""<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{e(title)} · Viviendia</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{url}">
+<title>{e(title)} · FincaData</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{url}">
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}">
 <link rel="icon" href="../icons/icon-192.png"><link rel="stylesheet" href="zonas.css">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script></head>
-<body><header><div class="in"><a class="brand" href="../index.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;filter:drop-shadow(0 0 2px rgba(255,255,255,.5))"><path d="M3 11.2 12 4l9 7.2"/><path d="M5.5 9.6V20h4.8v-5.6h3.4V20h4.8V9.6"/></svg> Viviendia</a><a href="index.html">Todos los municipios</a></div></header>
+<body><header><div class="in"><a class="brand" href="../index.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;filter:drop-shadow(0 0 2px rgba(255,255,255,.5))"><path d="M3 11.2 12 4l9 7.2"/><path d="M5.5 9.6V20h4.8v-5.6h3.4V20h4.8V9.6"/></svg> FincaData</a><a href="index.html">Todos los municipios</a></div></header>
 <main class="in"><h1>Vivienda en {e(name)}</h1><p class="lead">{e(prov)} · precio del metro cuadrado, alquiler, evolución y datos oficiales de la zona.</p>
 <div class="kpis">{''.join(kp)}</div>
 <p><a class="btn" href="{mapa_url}">Ver anuncios en {e(name)}</a><a class="btn o" href="{BASE}index.html#data={m['lat']:.6f},{m['lng']:.6f}">Datos catastrales en el mapa</a></p>
@@ -195,7 +195,7 @@ def page(m):
 {f'<section><h2>Más datos de {e(name)}</h2><table>{"".join(f"<tr><td>{e(k)}</td><td>{e(val)}</td></tr>" for k, val in rows)}</table></section>' if rows else ''}
 <section><h2>Municipios cercanos</h2><div class="near">{''.join(f'<a href="{n["slug"]}.html">{e(n["name"])} · {"" if n["k"] == "o" else "≈"}{eur(n["v"])}/m²</a>' for n in nb)}</div></section>
 <p class="note">Datos públicos: Ministerio de Vivienda y Agenda Urbana (valor tasado y alquiler), INE (renta), Ministerio de Hacienda (IBI), CTE DB HS-6 (radón). Valores orientativos: no son una tasación oficial. Actualizado: {e(precios.get('periodo', ''))}.</p>
-</main><footer class="in"><a href="../index.html">Viviendia</a> · <a href="../privacidad.html">Privacidad</a> · <a href="../aviso-legal.html">Aviso legal</a></footer></body></html>
+</main><footer class="in"><a href="../index.html">FincaData</a> · <a href="../privacidad.html">Privacidad</a> · <a href="../aviso-legal.html">Aviso legal</a></footer></body></html>
 """
 
 
@@ -214,9 +214,9 @@ idx = "".join(f'<section><h2>{e(PROV.get(p, p))}</h2><div class="prov">{"".join(
               for p, ms in sorted(byprov.items(), key=lambda x: slug(PROV.get(x[0], x[0]))))
 open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(f"""<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Precio de la vivienda por municipio en España · Viviendia</title><meta name="description" content="Precio del m², alquiler y datos de {len(info)} municipios de España con datos oficiales.">
+<title>Precio de la vivienda por municipio en España · FincaData</title><meta name="description" content="Precio del m², alquiler y datos de {len(info)} municipios de España con datos oficiales.">
 <link rel="canonical" href="{BASE}zonas/index.html"><link rel="stylesheet" href="zonas.css"></head>
-<body><header><div class="in"><a class="brand" href="../index.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;filter:drop-shadow(0 0 2px rgba(255,255,255,.5))"><path d="M3 11.2 12 4l9 7.2"/><path d="M5.5 9.6V20h4.8v-5.6h3.4V20h4.8V9.6"/></svg> Viviendia</a></div></header>
+<body><header><div class="in"><a class="brand" href="../index.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;filter:drop-shadow(0 0 2px rgba(255,255,255,.5))"><path d="M3 11.2 12 4l9 7.2"/><path d="M5.5 9.6V20h4.8v-5.6h3.4V20h4.8V9.6"/></svg> FincaData</a></div></header>
 <main class="in"><h1>Precio de la vivienda por municipio</h1><p class="lead">{len(info)} municipios con datos oficiales de precio y alquiler.</p>{idx}</main></body></html>
 """)
 urls = [f"{BASE}index.html", f"{BASE}precios.html", f"{BASE}zonas/index.html"] + [f"{BASE}zonas/{m['slug']}.html" for m in info.values()]

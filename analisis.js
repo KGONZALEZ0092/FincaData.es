@@ -1,4 +1,4 @@
-/* Viviendia Data · Análisis del inmueble
+/* FincaData · Análisis del inmueble
    Junta los datos de la ficha en una puntuación de 0 a 100 (legal, estado físico, economía y entorno), alertas,
    riesgos según la época del edificio, coste orientativo de reforma, ayudas, seguridad (Ministerio del Interior),
    riesgo sísmico (IGN, NCSE-02 y mapa 2015), colegios cercanos y puntos para negociar. Todo orientativo. */

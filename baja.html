@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Darse de baja de los avisos · Viviendia</title>
+<title>Darse de baja de los avisos · FincaData</title>
 <link rel="stylesheet" href="legal.css">
 </head>
 <body>
-<header><div class="in"><a class="brand" href="./">🏠 Viviendia</a><nav><a href="privacidad.html">Privacidad</a></nav></div></header>
+<header><div class="in"><a class="brand" href="./">🏠 FincaData</a><nav><a href="privacidad.html">Privacidad</a></nav></div></header>
 <main>
   <h1>Avisos por email</h1>
   <div class="box" id="msg">Procesando tu baja…</div>
@@ -30,7 +30,7 @@
     const { data, error } = await sb.rpc(isWatch ? "unsubscribe_price_watch" : isSearch ? "unsubscribe_saved_search" : "unsubscribe_buyer_alerts", { p_token: t });
     if (error) throw error;
     msg.innerHTML = data
-      ? (isWatch ? "✓ <strong>Hecho.</strong> Ya no te avisaremos de las bajadas de precio de este anuncio." : isSearch ? "✓ <strong>Te has dado de baja.</strong> No recibirás más emails de esta búsqueda guardada. Puedes volver a activarlos en Viviendia, en «🔔 Guardar búsqueda»."
+      ? (isWatch ? "✓ <strong>Hecho.</strong> Ya no te avisaremos de las bajadas de precio de este anuncio." : isSearch ? "✓ <strong>Te has dado de baja.</strong> No recibirás más emails de esta búsqueda guardada. Puedes volver a activarlos en FincaData, en «🔔 Guardar búsqueda»."
         : "✓ <strong>Te has dado de baja.</strong> No recibirás más avisos de inmuebles por email. Si cambias de idea, pídeselo a tu agente.")
       : "No hemos encontrado esta suscripción. Puede que ya te hubieras dado de baja.";
   } catch (_) {

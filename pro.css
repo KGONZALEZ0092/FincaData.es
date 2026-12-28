@@ -1,5 +1,5 @@
 /* =========================================================================
-   Viviendia Pro: informe configurable, oficina (cartera, compradores,
+   FincaData Pro: informe configurable, oficina (cartera, compradores,
    contactos), prospección, calculadoras y plan. Usa las variables de tema.
    ========================================================================= */
 
@@ -301,7 +301,7 @@ body.drawing-zone .portal-results { pointer-events: none; opacity: 0.55; }
 .hip-res span { font-size: 0.7rem; color: var(--tx-3); } .hip-res b { font-size: 0.92rem; color: var(--tx-1); }
 .hip-note { font-size: 0.7rem; color: var(--tx-mute); margin-top: 8px; line-height: 1.4; }
 
-/* Análisis Viviendia de cada anuncio */
+/* Análisis FincaData de cada anuncio */
 .an-card { margin: 12px 0; border: 1px solid var(--accent-border, rgba(16,185,129,.35)); border-radius: 12px; padding: 10px 12px; background: var(--s-3, rgba(255,255,255,.03)); font-size: .8rem; color: var(--tx-2); }
 .an-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
 .an-head b { font-size: .92rem; color: var(--tx-1, inherit); }

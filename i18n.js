@@ -1,4 +1,4 @@
-// Viviendia · English version
+// FincaData · English version
 // Translates the interface text on the fly (Spanish → English) with a dictionary and a few
 // patterns for texts with numbers. Listing titles and descriptions written by advertisers are
 // kept as written. Language: Ajustes → Idioma, or ?lang=en / ?lang=es in the address.
@@ -22,7 +22,7 @@
   // ---------- Exact texts ----------
   const D = {
     // General
-    "Portal Inmobiliario · Catastro · Entorno y Riesgos": "Property Portal · Land Registry · Surroundings & Risks", "Catastro · Urbanismo · Entorno y riesgos · Valor": "Land registry · Planning · Surroundings & risks · Value", "Anuncios": "Listings", "Pantalla al abrir la web": "Screen when opening the site", "🗂 Viviendia Data": "🗂 Viviendia Data", "🏠 Anuncios": "🏠 Listings", "Pincha una parcela del mapa o busca una dirección o referencia catastral": "Tap a plot on the map or search an address or cadastral reference", "La web se abrirá en Viviendia Data": "The site will open in Viviendia Data", "La web se abrirá en los anuncios": "The site will open in the listings", "Referencia catastral del inmueble": "Cadastral reference of the property",
+    "Portal Inmobiliario · Catastro · Entorno y Riesgos": "Property Portal · Land Registry · Surroundings & Risks", "Catastro · Urbanismo · Entorno y riesgos · Valor": "Land registry · Planning · Surroundings & risks · Value", "Anuncios": "Listings", "Pantalla al abrir la web": "Screen when opening the site", "🗂 FincaData": "🗂 FincaData", "🏠 Anuncios": "🏠 Listings", "Pincha una parcela del mapa o busca una dirección o referencia catastral": "Tap a plot on the map or search an address or cadastral reference", "La web se abrirá en FincaData": "The site will open in FincaData", "La web se abrirá en los anuncios": "The site will open in the listings", "Referencia catastral del inmueble": "Cadastral reference of the property",
     "Portal inmobiliario y datos catastrales": "Property portal and land-registry data",
     "Satélite": "Satellite", "Mapa": "Map", "Callejero": "Street map", "Inicio": "Home", "Publicar": "Sell", "Favoritos": "Favourites", "Oficina": "Office", "Data": "Data",
     "Medir distancia": "Measure distance", "Distancia": "Distance", "Área": "Area", "Haz clic en el mapa para marcar puntos.": "Click on the map to add points.",
@@ -36,13 +36,13 @@
     "Precios por municipio": "Prices by town", "Para agentes": "For agents", "Privacidad": "Privacy", "Aviso legal": "Legal notice", "Ajustes": "Settings",
     "Tema": "Theme", "Automático": "Automatic", "Claro": "Light", "Oscuro": "Dark", "Automático: claro de 8:00 a 20:00 y oscuro por la noche.": "Automatic: light from 8:00 to 20:00 and dark at night.",
     "Mapa al abrir la web": "Map when the site opens", "Nombres de calles y lugares sobre el satélite": "Street and place names on the satellite view",
-    "Mostrar la pantalla de bienvenida al entrar": "Show the welcome screen on start", "Instalar Viviendia como app": "Install Viviendia as an app",
+    "Mostrar la pantalla de bienvenida al entrar": "Show the welcome screen on start", "Instalar FincaData como app": "Install FincaData as an app",
     "Ábrela desde la pantalla de inicio, a pantalla completa, como una app más.": "Open it from your home screen, full screen, like any other app.", "Cómo instalarla": "How to install it",
-    "Capas de Viviendia Data": "Viviendia Data layers", "La web recuerda las capas que dejas activadas.": "The site remembers the layers you leave on.", "Desactivar todas las capas": "Turn off all layers",
+    "Capas de FincaData": "FincaData layers", "La web recuerda las capas que dejas activadas.": "The site remembers the layers you leave on.", "Desactivar todas las capas": "Turn off all layers",
     "Verificar mi cuenta": "Verify my account", "Solicitar verificación": "Request verification", "Usar sin conexión": "Use offline",
     "Guarda precios, anuncios, tu cartera y las fotos de tus favoritos para consultarlos en visitas sin cobertura.": "Saves prices, listings, your portfolio and your favourites' photos so you can check them on viewings without signal.",
-    "Guardar para usar sin conexión": "Save for offline use", "Moderación": "Moderation", "Solo para el equipo de Viviendia.": "Viviendia team only.", "Abrir panel": "Open panel",
-    "Viviendia · datos públicos del Catastro, IGN, MITECO, INE y Ministerio de Vivienda. Las valoraciones son estimaciones orientativas.": "Viviendia · public data from the Land Registry (Catastro), IGN, MITECO, INE and the Housing Ministry. Valuations are approximate estimates.",
+    "Guardar para usar sin conexión": "Save for offline use", "Moderación": "Moderation", "Solo para el equipo de FincaData.": "FincaData team only.", "Abrir panel": "Open panel",
+    "FincaData · datos públicos del Catastro, IGN, MITECO, INE y Ministerio de Vivienda. Las valoraciones son estimaciones orientativas.": "FincaData · public data from the Land Registry (Catastro), IGN, MITECO, INE and the Housing Ministry. Valuations are approximate estimates.",
     "Planes para agentes": "Plans for agents", "Política de privacidad": "Privacy policy", "Idioma": "Language",
     "Ir": "Go", "Catastro": "Land Registry", "Capas": "Layers", "Prospección": "Prospecting", "Informe de zona": "Area report", "Vista 3D": "3D view", "Medir": "Measure",
     "Mostrar ficha": "Show details", "Comparador": "Comparison", "Valoración": "Valuation", "Capas del mapa": "Map layers", "Fotografía aérea": "Aerial imagery", "Ortofoto": "Orthophoto",
@@ -92,12 +92,12 @@
     "Rentabilidad y estimación rápida": "Yield and quick estimate", "Selecciona una parcela": "Select a plot", "Precio €/m² de la zona": "Area price €/m²", "Alquiler mensual est.": "Est. monthly rent",
     "Normativa urbanística y planeamiento: contrastar PGOU / POUM municipal y coeficientes de edificabilidad en la Sede Electrónica del Catastro.": "Zoning rules and planning: check the town plan (PGOU / POUM) and building ratios at the Land Registry e-office.",
     "Entorno y servicios a pie": "Surroundings and services on foot", "Selecciona una parcela para ver los servicios cercanos.": "Select a plot to see nearby services.",
-    "Distancias clave y conectividad": "Key distances and connections", "En línea recta": "As the crow flies", "Viviendia Data · Valoración y Comparador": "Viviendia Data · Valuation and comparison",
+    "Distancias clave y conectividad": "Key distances and connections", "En línea recta": "As the crow flies", "FincaData · Valoración y Comparador": "FincaData · Valuation and comparison",
     "Superficie const. (m²)": "Built area (m²)", "Precio medio zona (€/m²)": "Area average price (€/m²)", "Estado conservación": "Condition", "Nuevo o reformado (+12 %)": "New or renovated (+12 %)",
     "Buen estado": "Good condition", "A reformar (−14 %)": "Needs renovation (−14 %)", "Extras (garaje/terraza)": "Extras (garage/terrace)", "Sin extras": "No extras",
     "Terraza o garaje (+6 %)": "Terrace or garage (+6 %)", "Ambos y ascensor (+12 %)": "Both and lift (+12 %)", "Valor de mercado estimado": "Estimated market value",
     "Introduce la superficie": "Enter the floor area", "+ Guardar en comparador": "+ Save to comparison", "Restablecer": "Reset", "Inmuebles guardados": "Saved properties",
-    "Foto 1": "Photo 1", "Salir de pantalla completa": "Exit full screen", "Entrar a Viviendia": "Enter Viviendia", "Alternar entre Viviendia y Viviendia Data": "Switch between Viviendia and Viviendia Data",
+    "Foto 1": "Photo 1", "Salir de pantalla completa": "Exit full screen", "Entrar a FincaData": "Enter FincaData", "FincaData: datos de cualquier finca y anuncios": "FincaData: data on any property, and listings",
     "Mensajes con anunciantes y compradores": "Messages with advertisers and buyers", "Mensajes": "Messages", "Ajustes: tema, mapa y preferencias": "Settings: theme, map and preferences",
     "Mi ubicación": "My location", "Centrar en mi ubicación": "Centre on my location", "Acercar": "Zoom in", "Alejar": "Zoom out", "Cambiar entre Satélite y Mapa": "Switch between Satellite and Map",
     "Vista del mapa: satélite o callejero": "Map view: satellite or street map", "Tipo de medición": "Measurement type", "Tipo de inmueble": "Property type",
@@ -110,13 +110,13 @@
     "Dirección, referencia catastral o coordenadas...": "Address, cadastral reference or coordinates...", "Cerrar capas": "Close layers", "Ocultar la ficha": "Hide the sheet",
     "Copiar referencia catastral": "Copy cadastral reference", "Pasaporte del inmueble: documentación, riesgos, IBI e historial": "Property passport: documents, risks, property tax and history",
     "Pasaporte del inmueble": "Property passport", "Copia el enlace a este punto del visor": "Copy the link to this point", "Distancias en línea recta desde el punto": "Straight-line distances from the point",
-    "Calculadora de valoración Viviendia Data": "Viviendia Data valuation calculator", "Ej. 95": "e.g. 95", "Ej. 2.850": "e.g. 2,850", "Vuelve a los datos de la parcela seleccionada": "Back to the selected plot",
+    "Calculadora de valoración FincaData": "FincaData valuation calculator", "Ej. 95": "e.g. 95", "Ej. 2.850": "e.g. 2,850", "Vuelve a los datos de la parcela seleccionada": "Back to the selected plot",
     "Iniciar sesión": "Sign in", "Vista a pantalla completa de la fotografía": "Full-screen photo", "Foto anterior": "Previous photo", "Foto siguiente": "Next photo",
     // Search results
     "En la zona visible del mapa": "In the visible map area", "Ejemplo": "Example", "En mercado": "Market price", "Sobre mercado": "Above market", "Bajo mercado": "Below market",
     // Listing
     "Pantalla completa": "Full screen", "Favorito": "Favourite", "Guardado": "Saved", "Avisar si baja": "Price-drop alert", "Siguiendo": "Following", "Añadido": "Added",
-    "Análisis Viviendia": "Viviendia analysis", "Precio": "Price", "En precio de mercado": "At market price", "Por debajo del mercado": "Below market", "Por encima del mercado": "Above market",
+    "Análisis FincaData": "FincaData analysis", "Precio": "Price", "En precio de mercado": "At market price", "Por debajo del mercado": "Below market", "Por encima del mercado": "Above market",
     "Comprobación con el Catastro": "Land Registry check", "Riesgos del entorno": "Surrounding risks", "Inundabilidad": "Flooding", "No disponible ahora mismo": "Not available right now",
     "Radón": "Radon", "Ruido": "Noise", "Espacios protegidos": "Protected areas", "Sin avisos": "No warnings",
     "El anuncio declara menos metros que el Catastro: puede ser superficie útil frente a construida. Pregunta cuál es.": "The listing states fewer m² than the Land Registry: it may be usable vs. built area. Ask which it is.",
@@ -134,7 +134,7 @@
     "Notaría (aprox.)": "Notary (approx.)", "Registro de la Propiedad (aprox.)": "Land Registry (approx.)", "Gestoría (aprox.)": "Agency fees (approx.)", "Tasación (aprox.)": "Appraisal (approx.)",
     "Total impuestos y gastos": "Total taxes and costs", "Ahorro necesario": "Savings needed", "entrada + impuestos + gastos": "deposit + taxes + costs", "Coste total": "Total cost",
     "precio + gastos + intereses": "price + costs + interest", "Abrir en grande (hipoteca, gastos y rentabilidad)": "Open full size (mortgage, costs and yield)",
-    "Analizar en Viviendia Data": "Analyse in Viviendia Data", "Contactar": "Contact", "Contactar anunciante": "Contact advertiser", "Calcular hipoteca y gastos": "Mortgage and costs calculator",
+    "Analizar en FincaData": "Analyse in FincaData", "Contactar": "Contact", "Contactar anunciante": "Contact advertiser", "Calcular hipoteca y gastos": "Mortgage and costs calculator",
     "Modo presentación (para enseñar en una visita)": "Presentation mode (to show on a viewing)", "Anuncio de ejemplo: los datos no son reales.": "Example listing: the data is not real.",
     "Historial": "History", "Fecha de publicación: —": "Listing date: —", "Anterior": "Previous", "Siguiente": "Next",
     "Anuncio de ejemplo: visitas de este navegador; en los anuncios reales se cuentan todas.": "Example listing: visits from this browser; real listings count all of them.",
@@ -145,7 +145,7 @@
     "La vivienda": "The home", "Superficie": "Floor area", "Año": "Year", "Precio frente a la zona": "Price vs. the area", "Esta vivienda": "This home", "Referencia": "Reference",
     "Diferencia": "Difference", "Más barato": "Cheaper", "En la media": "Average", "Más caro": "More expensive", "En línea con la zona": "In line with the area",
     "Por debajo de lo habitual en la zona": "Below what is usual in the area", "Algo por encima de la zona": "Somewhat above the area", "Claramente por encima de la zona": "Clearly above the area",
-    "Estimación orientativa con datos oficiales y anuncios de Viviendia; no es una tasación.": "Approximate estimate from official data and Viviendia listings; not an appraisal.",
+    "Estimación orientativa con datos oficiales y anuncios de FincaData; no es una tasación.": "Approximate estimate from official data and FincaData listings; not an appraisal.",
     "Coste al mes": "Monthly cost", "IBI estimado": "Estimated property tax", "IBI": "Property tax (IBI)", "Comunidad": "Community fees", "No indicada": "Not stated", "Total aproximado al mes": "Approximate monthly total",
     "Entorno y riesgos": "Surroundings and risks", "Datos oficiales (MITECO, CSN, Agencia Europea de Medio Ambiente, Catastro y urbanismo). Orientativo.": "Official data (MITECO, CSN, European Environment Agency, Land Registry and zoning). Approximate.",
     "¿Te interesa?": "Interested?", "Escanea el código para guardar este anuncio en tu móvil, con todas las fotos y el análisis de la zona.": "Scan the code to save this listing on your phone, with all the photos and the area analysis.",
@@ -188,7 +188,7 @@
     "Reproducir el día": "Play the day", "Hora del día": "Time of day",
     "Alturas aproximadas: 3 m por planta según el Catastro. Las sombras se calculan sobre terreno plano: son orientativas.": "Approximate heights: 3 m per floor according to the Land Registry. Shadows are calculated on flat ground: they are approximate.",
     // Publish
-    "Publica tu anuncio en Viviendia": "List your property on Viviendia", "Modo demo: el anuncio se guardará solo en este navegador.": "Demo mode: the listing will only be saved in this browser.",
+    "Publica tu anuncio en FincaData": "List your property on FincaData", "Modo demo: el anuncio se guardará solo en este navegador.": "Demo mode: the listing will only be saved in this browser.",
     "1. Operación y tipo de inmueble": "1. Operation and property type", "Vender": "Sell", "Local o nave": "Shop or warehouse", "Terreno": "Land", "2. Ubicación y privacidad": "2. Location and privacy",
     "Calle, número y municipio": "Street, number and town", "Mostrar solo zona aproximada": "Show approximate area only", "Mostrar dirección exacta": "Show exact address",
     "3. Precio, superficie y distribución": "3. Price, size and layout", "Precio (€ o €/mes)": "Price (€ or €/month)", "Superficie construida (m²)": "Built area (m²)", "En trámite": "In progress",
@@ -202,7 +202,7 @@
     "Redacta un borrador con los datos del formulario y, si coinciden, los del Catastro y el entorno": "Writes a draft from the form data and, if they match, the Land Registry and surroundings",
     "Aún no has guardado ningún inmueble en favoritos. Pulsa en cualquier pin del mapa y guárdalo con": "You haven't saved any favourites yet. Tap any pin on the map and save it with",
     // Login
-    "Accede a Viviendia": "Sign in to Viviendia", "Correo electrónico": "Email", "Enviarme el enlace": "Send me the link", "Enviando...": "Sending...", "Escribe un correo válido.": "Enter a valid email.",
+    "Accede a FincaData": "Sign in to FincaData", "Correo electrónico": "Email", "Enviarme el enlace": "Send me the link", "Enviando...": "Sending...", "Escribe un correo válido.": "Enter a valid email.",
     "Te enviaremos un enlace de acceso a tu correo. Sin contraseñas.": "We'll email you a sign-in link. No passwords.", "tu@correo.com": "you@email.com", "Cerrar sesión": "Sign out",
     // Zone report and prospecting
     "Dibuja la zona con el dedo o el ratón": "Draw the area with your finger or the mouse", "Descargar informe PDF": "Download PDF report", "Dibujar otra zona": "Draw another area",

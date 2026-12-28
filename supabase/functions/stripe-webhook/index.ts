@@ -1,5 +1,5 @@
 // =====================================================================
-// Viviendia · Webhook de Stripe → tabla subscriptions
+// FincaData · Webhook de Stripe → tabla subscriptions
 // Despliegue y configuración: ver PAGOS.md
 //
 // Variables (Supabase → Edge Functions → Secrets):

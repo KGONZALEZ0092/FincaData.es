@@ -1,4 +1,4 @@
-// Vista 3D de Viviendia Data
+// Vista 3D de FincaData
 // - Edificios del Catastro levantados con su número de plantas (≈3 m por planta)
 // - Relieve del terreno (modelo de elevación abierto de AWS / Mapzen, formato Terrarium)
 // - Ortofoto PNOA del IGN

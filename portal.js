@@ -1,4 +1,4 @@
-/* Viviendia · Portal para compradores
+/* FincaData · Portal para compradores
    - Filtros avanzados (precio, m², habitaciones, baños, extras) y zona dibujada en el mapa
    - Búsquedas guardadas con anuncios nuevos y aviso por email (función buyer-alerts)
    - Mensajes entre comprador y anunciante
@@ -423,7 +423,7 @@
     function mountAnalysis(item, box) {
       const card = document.createElement("section");
       card.className = "an-card";
-      card.innerHTML = `<div class="an-head"><b>🧭 Análisis Viviendia</b><span data-an-chip></span></div>
+      card.innerHTML = `<div class="an-head"><b>🧭 Análisis FincaData</b><span data-an-chip></span></div>
         <div class="an-sec"><h4>💶 Precio</h4><div data-an="price"></div></div>
         <div class="an-sec"><h4>🏛️ Comprobación con el Catastro</h4><div data-an="catastro"></div></div>
         <div class="an-sec"><h4>🚦 Riesgos del entorno</h4><div data-an="risks"></div></div>

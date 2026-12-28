@@ -1,4 +1,4 @@
-/* Viviendia · Etiqueta de calificación energética (escala A–G) dibujada a partir de los datos del certificado:
+/* FincaData · Etiqueta de calificación energética (escala A–G) dibujada a partir de los datos del certificado:
    letra y valor de consumo de energía primaria no renovable y de emisiones de CO₂.
    No es la etiqueta oficial registrada: es una representación con los mismos datos, para el informe. */
 (function () {

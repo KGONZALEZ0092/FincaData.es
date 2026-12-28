@@ -1,4 +1,4 @@
-/* Viviendia Data · Resumen de una nota simple del Registro de la Propiedad
+/* FincaData · Resumen de una nota simple del Registro de la Propiedad
    El usuario sube la nota (PDF, o fotos/escaneos). Todo se procesa en su navegador:
    - PDF con texto: se lee con pdf.js
    - PDF escaneado o imágenes: reconocimiento de texto (OCR) con Tesseract en español

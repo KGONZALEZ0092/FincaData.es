@@ -1,4 +1,4 @@
-// Viviendia · iconos propios (estilo "neón fino")
+// FincaData · iconos propios (estilo "neón fino")
 // Iconos de línea en blanco (tema noche) o negro (tema día) con un halo suave.
 // Sustituye automáticamente los emojis del texto de la página por estos iconos,
 // también en el contenido que se genera después (fichas, ventanas, avisos...).

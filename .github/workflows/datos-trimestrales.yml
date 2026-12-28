@@ -1,4 +1,4 @@
-# Actualiza cada trimestre los datos oficiales de Viviendia (valor tasado, evolución, renta del INE
+# Actualiza cada trimestre los datos oficiales de FincaData (valor tasado, evolución, renta del INE
 # y páginas por municipio) y abre una pull request con los cambios para revisarlos antes de publicarlos.
 name: Datos trimestrales
 
@@ -48,7 +48,7 @@ jobs:
           commit-message: "Datos oficiales actualizados (trimestral)"
           title: "Datos oficiales actualizados (trimestral)"
           body: |
-            Actualización automática de los datos de Viviendia:
+            Actualización automática de los datos de FincaData:
             - Valor tasado de la vivienda por provincia y municipio (Ministerio de Vivienda) y su evolución
             - Mapa de precios por municipio
             - Renta media por municipio y por sección censal (INE)

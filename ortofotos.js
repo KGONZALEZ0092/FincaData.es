@@ -1,4 +1,4 @@
-// Viviendia Data · Fotos aéreas antiguas (ortofotos históricas del IGN)
+// FincaData · Fotos aéreas antiguas (ortofotos históricas del IGN)
 // Barra de tiempo con los vuelos disponibles en la zona y modo «Comparar con hoy»
 // con una cortina que se arrastra sobre el mapa.
 (function () {
@@ -243,7 +243,7 @@
     e.preventDefault();
     open ? close() : openPanel();
   });
-  // Al salir de Viviendia Data se quita la capa
+  // Al salir de FincaData se quita la capa
   new MutationObserver(() => { if (open && !document.body.classList.contains("mode-data")) close(); })
     .observe(document.body, { attributes: true, attributeFilter: ["class"] });
 

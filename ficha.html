@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ficha del inmueble · Viviendia</title>
+<title>Ficha del inmueble · FincaData</title>
 <meta name="description" content="Ficha del inmueble con datos del Catastro, precios de la zona y servicios cercanos.">
-<meta property="og:title" content="Ficha del inmueble · Viviendia">
+<meta property="og:title" content="Ficha del inmueble · FincaData">
 <meta property="og:description" content="Datos del Catastro, precios de la zona y servicios cercanos.">
 <meta property="og:type" content="website">
 <meta name="robots" content="noindex">
@@ -59,7 +59,7 @@
 <div class="contact" id="contact" hidden><div class="wrap" id="contactIn"></div></div>
 <footer class="wrap">
   Datos públicos de la Dirección General del Catastro, IGN, MITECO, INE y Ministerio de Vivienda. Los valores son estimaciones orientativas, no una tasación oficial.<br>
-  <a href="./">Generado con Viviendia</a> · <a href="privacidad.html">Privacidad</a> · <a href="aviso-legal.html">Aviso legal</a>
+  <a href="./">Generado con FincaData</a> · <a href="privacidad.html">Privacidad</a> · <a href="aviso-legal.html">Aviso legal</a>
 </footer>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -69,7 +69,7 @@
   "use strict";
   const CFG = window.VIVIENDIA_CONFIG || {};
   const FACHADA = "https://ovc.catastro.meh.es/OVCServWeb/OVCWcfLibres/OVCFotoFachada.svc/RecuperarFotoFachadaGet?ReferenciaCatastral=";
-  const LOGO = '<svg viewBox="0 0 120 120" width="44" height="44" fill="none" aria-hidden="true"><polygon points="60,64 98,82 60,100 22,82" stroke="#15803d" stroke-width="5" stroke-linejoin="round"/><path d="M36 57 L60 35 L84 57 V79 H67 V63 H53 V79 H36 Z" fill="#fff" stroke="#15803d" stroke-width="6" stroke-linejoin="round"/><circle cx="22" cy="82" r="6" fill="#0f172a"/><circle cx="98" cy="82" r="6" fill="#0f172a"/><circle cx="60" cy="100" r="6" fill="#0f172a"/></svg>';
+  const LOGO = '<svg viewBox="0 0 120 120" width="44" height="44" fill="none" aria-hidden="true"><rect width="120" height="120" rx="26" fill="#0b1220"/><polygon points="26,34 86,24 96,86 34,96" stroke="#4ade80" stroke-width="7" stroke-linejoin="round"/><path d="M48 76 V44 H70 M48 60 H64" stroke="#4ade80" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><g fill="#4ade80"><circle cx="26" cy="34" r="6.5"/><circle cx="86" cy="24" r="6.5"/><circle cx="96" cy="86" r="6.5"/><circle cx="34" cy="96" r="6.5"/></g></svg>';
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   const eur = (n) => `${fmt(n)} €`;
@@ -120,12 +120,12 @@
     const color = ag && /^#[0-9a-f]{6}$/i.test(ag.color || "") ? ag.color : "#15803d";
     document.documentElement.style.setProperty("--brand", color);
     const title = s.title || s.dir || "Inmueble";
-    document.title = `${title} · ${ag ? ag.agency || ag.name : "Viviendia"}`;
+    document.title = `${title} · ${ag ? ag.agency || ag.name : "FincaData"}`;
 
     document.getElementById("brand").innerHTML = ag
       ? `${ag.logo && /^data:image\//.test(ag.logo) ? `<img class="logo" src="${esc(ag.logo)}" alt="">` : ""}
          <div><div class="brand-name">${esc(ag.agency || ag.name)}</div><div class="brand-sub">${esc([ag.agency && ag.name ? ag.name : "", ag.web].filter(Boolean).join(" · "))}</div></div>`
-      : `${LOGO}<div><div class="brand-name">Viviendia</div><div class="brand-sub">Portal inmobiliario y datos catastrales</div></div>`;
+      : `${LOGO}<div><div class="brand-name">FincaData</div><div class="brand-sub">Portal inmobiliario y datos catastrales</div></div>`;
 
     const opTag = s.op === "alquiler" ? "En alquiler" : s.op === "info" ? "Ficha del inmueble" : "En venta";
     const rc = String(s.rc || "");
@@ -164,16 +164,16 @@
       btns.push(`<a href="tel:${esc(String(ag.phone).replace(/[^\d+]/g, ""))}">Llamar</a>`);
     }
     if (ag && ag.email) btns.push(`<a href="mailto:${esc(ag.email)}?subject=${subject}&body=${text}">Email</a>`);
-    if (!ag) btns.push(`<a class="main" href="./">Ver más en Viviendia</a>`);
+    if (!ag) btns.push(`<a class="main" href="./">Ver más en FincaData</a>`);
     document.getElementById("contactIn").innerHTML = btns.join("");
     document.getElementById("contact").hidden = !btns.length;
   }
 
   load().then(render).catch((err) => {
-    document.getElementById("brand").innerHTML = `${LOGO}<div><div class="brand-name">Viviendia</div></div>`;
+    document.getElementById("brand").innerHTML = `${LOGO}<div><div class="brand-name">FincaData</div></div>`;
     app.innerHTML = `<div class="msg">${String(err && err.message) === "not-found"
       ? "Esta ficha no existe o ha sido borrada por quien la compartió."
-      : "No se ha podido abrir la ficha. Comprueba el enlace o vuelve a intentarlo."}<br><br><a href="./">Ir a Viviendia</a></div>`;
+      : "No se ha podido abrir la ficha. Comprueba el enlace o vuelve a intentarlo."}<br><br><a href="./">Ir a FincaData</a></div>`;
   });
 })();
 </script>

@@ -1,5 +1,5 @@
-// Viviendia Data · Informe de una zona dibujada en el mapa
-// El agente dibuja un contorno y obtiene precios oficiales, anuncios de Viviendia,
+// FincaData · Informe de una zona dibujada en el mapa
+// El agente dibuja un contorno y obtiene precios oficiales, anuncios de FincaData,
 // edificios del Catastro (antigüedad, usos, ITE, estado) y oportunidades de captación,
 // con un PDF con su marca listo para enviar a un propietario.
 (function () {
@@ -212,7 +212,7 @@
           </div>
         </div>
         <div class="pro-card">
-          <h4>🏷️ Anuncios de Viviendia en la zona</h4>
+          <h4>🏷️ Anuncios de FincaData en la zona</h4>
           ${listings.sale.n || listings.rent.n ? `<div class="zr-kpis">
             ${kpi("En venta", fmtInt(listings.sale.n), listings.sale.n ? `${fmtEur(listings.sale.min)} – ${fmtEur(listings.sale.max)}` : "")}
             ${kpi("Mediana venta", listings.sale.medM2 ? `${fmtInt(Math.round(listings.sale.medM2))} €/m²` : "—", vsZone != null ? `${vsZone >= 0 ? "+" : "−"}${fmtDec(Math.abs(vsZone) * 100)} % frente a la zona` : "")}
@@ -246,7 +246,7 @@
           <button type="button" class="pro-btn ghost" id="zrRedraw">✏️ Dibujar otra zona</button>
           <button type="button" class="pro-btn ghost" id="zrClear">Quitar la zona del mapa</button>
         </div>
-        <div class="pro-muted">Datos oficiales (Catastro, Ministerio de Vivienda, Ministerio de Transportes) y anuncios de Viviendia. Estimación orientativa, no es una tasación.</div>`;
+        <div class="pro-muted">Datos oficiales (Catastro, Ministerio de Vivienda, Ministerio de Transportes) y anuncios de FincaData. Estimación orientativa, no es una tasación.</div>`;
       window.VVIcons?.apply?.(body);
       $("#zrPdf", box).addEventListener("click", () => printReport(d));
       $("#zrRedraw", box).addEventListener("click", () => { window.VVPro?._ui?.closeModal?.(); startDraw(); });
@@ -287,8 +287,8 @@
       const row = (l, v) => `<tr><td>${esc(l)}</td><td>${v}</td></tr>`;
       const hdr = brand
         ? `<div class="hd"><div>${a.logo ? `<img src="${esc(a.logo)}" alt="">` : ""}<b>${esc(a.agency || a.name)}</b></div><div class="ct">${esc([a.agency && a.name ? a.name : "", a.phone, a.email, a.web].filter(Boolean).join(" · "))}</div></div>`
-        : `<div class="hd"><div class="vv">${P.VV_LOGO_SVG || ""}<b>Viviendia</b></div><div class="ct">Portal inmobiliario y datos catastrales<br>${esc(P.VV_SITE || "")}</div></div>`;
-      const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Informe de zona · ${esc(zoneName(d) || "Viviendia")}</title><style>
+        : `<div class="hd"><div class="vv">${P.VV_LOGO_SVG || ""}<b>FincaData</b></div><div class="ct">Portal inmobiliario y datos catastrales<br>${esc(P.VV_SITE || "")}</div></div>`;
+      const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Informe de zona · ${esc(zoneName(d) || "FincaData")}</title><style>
         @page { size: A4; margin: 14mm; } * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; margin: 0 auto; max-width: 190mm; padding: 0 4mm; font-size: 12.5px; }
         .hd { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid ${color}; padding-bottom: 8px; }
@@ -340,7 +340,7 @@
           ${row("Casas grandes anteriores a 1986", fmtInt(builds.bigOld.length))}
           ${row("Edificios de viviendas de un solo propietario", fmtInt(builds.oneOwner.length))}
         </table>` : ""}
-        <p class="note">Fuentes: Dirección General del Catastro, Ministerio de Vivienda y Agenda Urbana, Ministerio de Transportes y anuncios publicados en Viviendia. Las cifras son una estimación orientativa y no constituyen una tasación oficial.${brand ? "" : " Generado con Viviendia."}</p>
+        <p class="note">Fuentes: Dirección General del Catastro, Ministerio de Vivienda y Agenda Urbana, Ministerio de Transportes y anuncios publicados en FincaData. Las cifras son una estimación orientativa y no constituyen una tasación oficial.${brand ? "" : " Generado con FincaData."}</p>
       </body></html>`;
       P.printInWindow(win, html);
     }

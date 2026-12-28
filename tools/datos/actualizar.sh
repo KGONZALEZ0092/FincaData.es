@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Actualización trimestral de los datos de Viviendia (precios, evolución, renta y páginas por municipio).
+# Actualización trimestral de los datos de FincaData (precios, evolución, renta y páginas por municipio).
 # Uso, desde la raíz del repositorio:  bash tools/datos/actualizar.sh
 # Requiere Python 3 con xlrd. La usa la GitHub Action .github/workflows/datos-trimestrales.yml
 set -euo pipefail

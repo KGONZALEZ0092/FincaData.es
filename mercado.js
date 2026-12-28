@@ -1,5 +1,5 @@
-/* Viviendia · Informe de mercado mensual de una zona, con la marca del agente.
-   Usa los datos públicos de data/ (Ministerio de Vivienda, INE, Hacienda) y la actividad de Viviendia. */
+/* FincaData · Informe de mercado mensual de una zona, con la marca del agente.
+   Usa los datos públicos de data/ (Ministerio de Vivienda, INE, Hacienda) y la actividad de FincaData. */
 (function () {
   "use strict";
   const start = () => {
@@ -58,7 +58,7 @@
       // Municipios cercanos con dato propio
       const near = mapa.features.filter((x) => x.properties.c !== code && ["o", "e"].includes(x.properties.k)).map((x) => { const [a, b] = centroid(x.geometry); return { p: x.properties, d: (a - lat) ** 2 + ((b - lng) * Math.cos((lat * Math.PI) / 180)) ** 2 }; })
         .sort((a, b) => a.d - b.d).slice(0, 6).map(({ p }) => ({ name: p.n, v: p.v, k: p.k, rent: alq.muni?.[p.c]?.vc || null }));
-      // Actividad en Viviendia dentro del municipio
+      // Actividad en FincaData dentro del municipio
       const inMuni = (VV.getAllListings() || []).filter((it) => it.lat && VV.pointInGeometry(f.geometry, it.lng, it.lat));
       const sale = inMuni.filter((it) => it.op === "comprar" && +it.price > 0);
       const rent = inMuni.filter((it) => it.op === "alquilar" && +it.price > 0);
@@ -84,7 +84,7 @@
       t.push(`El metro cuadrado se sitúa en ${d.k === "o" ? "" : "unos "}${fmtEur(d.v)}${d.k === "o" ? " (valor tasado medio)" : ", según la estimación a partir del alquiler oficial"}.`);
       if (d.alq?.vc) { const y = (d.alq.vc * 12) / d.v * 100; t.push(`El alquiler de pisos ronda los ${dec(d.alq.vc)} €/m² al mes, lo que da una rentabilidad bruta del ${dec(y)} %${y >= 5 ? ", atractiva para inversores" : y < 3.5 ? ", baja: es una zona más de compra para vivir que de inversión" : ""}.`); }
       if (d.renta && d.nac?.h) { const r = (d.renta[0] / d.nac.h - 1) * 100; t.push(`La renta media por hogar es de ${fmtEur(d.renta[0])}, un ${dec(Math.abs(r), 0)} % ${r >= 0 ? "por encima" : "por debajo"} de la media de España.`); }
-      if (d.act.gap != null && !d.act.demo) t.push(`En Viviendia, los anuncios en venta piden de mediana ${fmtEur(Math.round(d.act.m2))}/m², un ${dec(Math.abs(d.act.gap))} % ${d.act.gap >= 0 ? "por encima" : "por debajo"} del valor de referencia: ${d.act.gap > 15 ? "hay margen de negociación" : d.act.gap < 0 ? "los precios de salida están ajustados" : "precios de salida en línea con el mercado"}.`);
+      if (d.act.gap != null && !d.act.demo) t.push(`En FincaData, los anuncios en venta piden de mediana ${fmtEur(Math.round(d.act.m2))}/m², un ${dec(Math.abs(d.act.gap))} % ${d.act.gap >= 0 ? "por encima" : "por debajo"} del valor de referencia: ${d.act.gap > 15 ? "hay margen de negociación" : d.act.gap < 0 ? "los precios de salida están ajustados" : "precios de salida en línea con el mercado"}.`);
       return t;
     }
 
@@ -115,7 +115,7 @@
         @media print { body { background: #fff; } .pg { margin: 0; padding: 0; max-width: none; } .print-bar { display: none; } }
       </style></head><body><div class="pg">
         <div class="hd">${branded ? `<div>${ag.logo ? `<img src="${esc(ag.logo)}" alt="">` : `<b>${esc(ag.agency || ag.name)}</b>`}</div><div class="ct">${esc([ag.agency && ag.name ? ag.name : "", ag.phone, ag.email, ag.web].filter(Boolean).join(" · "))}</div>`
-          : `<div class="vvb">${p?.VV_LOGO_SVG || ""}<span>Viviendia</span></div><div class="ct">Portal inmobiliario y datos catastrales<br>${esc(site.replace(/^https?:\/\//, ""))}</div>`}</div>
+          : `<div class="vvb">${p?.VV_LOGO_SVG || ""}<span>FincaData</span></div><div class="ct">Portal inmobiliario y datos catastrales<br>${esc(site.replace(/^https?:\/\//, ""))}</div>`}</div>
         <h1>Informe de mercado: ${esc(d.name)}</h1><p class="sub">${esc(d.provName)} · ${esc(month)}${opt.client ? ` · Preparado para ${esc(opt.client)}` : ""}</p>
         <div class="kp">${kp.map(([v, l]) => `<div><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join("")}</div>
         ${sec("resumen", `<h2>Resumen</h2>${commentary(d).map((t) => `<p>${esc(t)}</p>`).join("")}`)}
@@ -124,9 +124,9 @@
         ${sec("alquiler", d.alq ? `<h2>Alquiler</h2><table><tr><td>Pisos</td><td class="n">${dec(d.alq.vc)} €/m² · ${esc(fmtEur(Math.round(d.alq.mc)))}/mes típico</td></tr>${d.alq.vu ? `<tr><td>Casas</td><td class="n">${dec(d.alq.vu)} €/m² · ${esc(fmtEur(Math.round(d.alq.mu)))}/mes típico</td></tr>` : ""}<tr><td>Horquilla de pisos (25–75 %)</td><td class="n">${dec(d.alq.p25)} – ${dec(d.alq.p75)} €/m²</td></tr><tr><td>Rentabilidad bruta</td><td class="n">${dec((d.alq.vc * 12 * 100) / d.v)} %</td></tr></table>` : "")}
         ${sec("zona", `<h2>La zona</h2><table>${d.renta ? `<tr><td>Renta media por hogar (INE)</td><td class="n">${esc(fmtEur(d.renta[0]))}</td></tr><tr><td>Renta media por persona</td><td class="n">${esc(fmtEur(d.renta[1]))}</td></tr>` : ""}${d.ibi ? `<tr><td>Tipo del IBI urbano</td><td class="n">${dec(d.ibi[0], 3)} % · revisión ${d.ibi[1]}</td></tr>` : ""}</table>`)}
         ${sec("cercanos", d.near.length ? `<h2>Municipios cercanos</h2><table><tr><th>Municipio</th><th class="n">€/m²</th><th class="n">Alquiler €/m²</th></tr>${d.near.map((n) => `<tr><td>${esc(n.name)}</td><td class="n">${n.k === "o" ? "" : "≈ "}${esc(fmtEur(n.v))}</td><td class="n">${n.rent ? dec(n.rent) : "—"}</td></tr>`).join("")}</table>` : "")}
-        ${sec("viviendia", `<h2>Actividad en Viviendia</h2>${d.act.sale + d.act.rent ? `<table><tr><td>Anuncios en venta</td><td class="n">${d.act.sale}</td></tr><tr><td>Anuncios en alquiler</td><td class="n">${d.act.rent}</td></tr>${d.act.m2 ? `<tr><td>€/m² pedido (mediana)</td><td class="n">${esc(fmtEur(Math.round(d.act.m2)))}${d.act.gap != null ? ` (${esc(pct(d.act.gap))} frente a la referencia)` : ""}</td></tr>` : ""}${d.act.cuts ? `<tr><td>Anuncios que han bajado de precio</td><td class="n">${d.act.cuts.n} de ${d.act.cuts.of}${d.act.cuts.med != null ? ` · ${esc(pct(d.act.cuts.med))} de mediana` : ""}</td></tr>` : ""}</table>${d.act.demo ? "<p><small>Incluye anuncios de ejemplo.</small></p>" : ""}` : "<p>Todavía no hay anuncios publicados en este municipio.</p>"}`)}
+        ${sec("viviendia", `<h2>Actividad en FincaData</h2>${d.act.sale + d.act.rent ? `<table><tr><td>Anuncios en venta</td><td class="n">${d.act.sale}</td></tr><tr><td>Anuncios en alquiler</td><td class="n">${d.act.rent}</td></tr>${d.act.m2 ? `<tr><td>€/m² pedido (mediana)</td><td class="n">${esc(fmtEur(Math.round(d.act.m2)))}${d.act.gap != null ? ` (${esc(pct(d.act.gap))} frente a la referencia)` : ""}</td></tr>` : ""}${d.act.cuts ? `<tr><td>Anuncios que han bajado de precio</td><td class="n">${d.act.cuts.n} de ${d.act.cuts.of}${d.act.cuts.med != null ? ` · ${esc(pct(d.act.cuts.med))} de mediana` : ""}</td></tr>` : ""}</table>${d.act.demo ? "<p><small>Incluye anuncios de ejemplo.</small></p>" : ""}` : "<p>Todavía no hay anuncios publicados en este municipio.</p>"}`)}
         ${opt.note ? `<h2>Comentario del agente</h2><p>${esc(opt.note).replace(/\n/g, "<br>")}</p>` : ""}
-        <div class="ft">Fuentes: Ministerio de Vivienda y Agenda Urbana (valor tasado y alquiler), INE (renta), Ministerio de Hacienda (IBI) y anuncios publicados en Viviendia. Datos de ${esc(d.periodo || "")}. Estimaciones orientativas: no son una tasación oficial.${branded ? "" : " Informe generado con Viviendia."}</div>
+        <div class="ft">Fuentes: Ministerio de Vivienda y Agenda Urbana (valor tasado y alquiler), INE (renta), Ministerio de Hacienda (IBI) y anuncios publicados en FincaData. Datos de ${esc(d.periodo || "")}. Estimaciones orientativas: no son una tasación oficial.${branded ? "" : " Informe generado con FincaData."}</div>
       </div></body></html>`;
     }
 
@@ -145,7 +145,7 @@
           <label class="pro-field">Municipio<input type="text" id="mkMuni" list="mkMuniList" autocomplete="off" placeholder="Escribe el municipio" value="${esc(cur?.n || "")}" /><datalist id="mkMuniList"></datalist></label>
           <label class="pro-field">Preparado para (opcional)<input type="text" id="mkClient" placeholder="Nombre del cliente o del propietario" /></label>
           <label class="pro-field">Comentario del agente (opcional)<textarea id="mkNote" rows="3" placeholder="Tu lectura del mercado, una recomendación…"></textarea></label>
-          <div class="pro-field">Secciones<div class="mk-secs">${[["resumen", "Resumen"], ["evolucion", "Evolución del precio"], ["alquiler", "Alquiler y rentabilidad"], ["zona", "Renta e IBI"], ["cercanos", "Municipios cercanos"], ["viviendia", "Actividad en Viviendia"]].map(([k, l]) => `<label><input type="checkbox" data-sec="${k}" checked /> ${l}</label>`).join("")}</div></div>
+          <div class="pro-field">Secciones<div class="mk-secs">${[["resumen", "Resumen"], ["evolucion", "Evolución del precio"], ["alquiler", "Alquiler y rentabilidad"], ["zona", "Renta e IBI"], ["cercanos", "Municipios cercanos"], ["viviendia", "Actividad en FincaData"]].map(([k, l]) => `<label><input type="checkbox" data-sec="${k}" checked /> ${l}</label>`).join("")}</div></div>
           <label class="mk-chk"><input type="checkbox" id="mkBrand" ${ag.name || ag.agency ? "checked" : "disabled"} /> Con mi marca${ag.name || ag.agency ? "" : " (añádela en Oficina → Mi marca)"}</label>
           <div class="of-item-actions"><button type="button" class="pro-btn primary" id="mkGo">⬇️ Generar PDF</button><button type="button" class="pro-btn ghost" id="mkCopy">📋 Copiar resumen</button></div>
           <div class="pro-muted" id="mkStatus"></div>
@@ -174,7 +174,7 @@
         const m = pick();
         if (!m) { $("#mkStatus", box).textContent = "Elige un municipio de la lista."; return; }
         const d = await gather(m.c);
-        const txt = `📰 Mercado de la vivienda en ${d.name} (${new Date().toLocaleDateString("es-ES", { month: "long", year: "numeric" })})\n\n${commentary(d).join("\n")}\n\nFuentes: Ministerio de Vivienda, INE y Viviendia. Estimación orientativa.`;
+        const txt = `📰 Mercado de la vivienda en ${d.name} (${new Date().toLocaleDateString("es-ES", { month: "long", year: "numeric" })})\n\n${commentary(d).join("\n")}\n\nFuentes: Ministerio de Vivienda, INE y FincaData. Estimación orientativa.`;
         try { await navigator.clipboard.writeText(txt); showToast("Resumen copiado: pégalo en un email o WhatsApp"); } catch (_) { prompt("Copia el resumen:", txt); }
       });
       return box;

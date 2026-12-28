@@ -1,4 +1,4 @@
-// Viviendia · Traducción automática del título y la descripción de cada anuncio
+// FincaData · Traducción automática del título y la descripción de cada anuncio
 // 1) Traductor integrado del navegador (Chrome: en el propio dispositivo, sin límite ni envío de datos)
 // 2) Servicio gratuito MyMemory (límite diario por conexión)
 // 3) Si no hay ninguno disponible, abre Google Traductor con el texto

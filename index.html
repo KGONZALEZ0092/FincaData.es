@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Viviendia Data · Catastro, urbanismo y riesgos de cualquier inmueble</title>
+  <title>FincaData · Catastro, urbanismo y riesgos de cualquier inmueble</title>
   <meta name="theme-color" content="#070d19" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Viviendia" />
+  <meta name="apple-mobile-web-app-title" content="FincaData" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <script>
     // Tema: "auto" (claro de 8:00 a 20:00, oscuro de noche), "light" o "dark"
@@ -321,14 +321,14 @@
     }
 
     .splash-draw-parcel {
-      stroke-dasharray: 220;
-      stroke-dashoffset: 220;
+      stroke-dasharray: 260;
+      stroke-dashoffset: 260;
       animation: drawSplashStroke 1.1s ease forwards;
     }
 
     .splash-draw-house {
-      stroke-dasharray: 260;
-      stroke-dashoffset: 260;
+      stroke-dasharray: 80;
+      stroke-dashoffset: 80;
       animation: drawSplashStroke 1.2s ease 0.25s forwards;
     }
 
@@ -396,6 +396,8 @@
       flex-shrink: 0;
     }
 
+    .brand-word .bw-data { color: var(--accent); }
+    .splash-brand-title .bw-data { color: #4ade80; }
     .brand-gp-icon .gp-stroke {
       stroke: var(--accent);
       transition: stroke 0.25s ease;
@@ -1388,7 +1390,7 @@
       white-space: nowrap;
     }
 
-    /* Referencia catastral: mismo lila que el título «Viviendia Data» */
+    /* Referencia catastral: mismo lila que el título «FincaData» */
     body.mode-data .rc-link-green { color: var(--accent-light); }
 
     .rc-link-green:hover {
@@ -2243,7 +2245,7 @@
       white-space: nowrap;
     }
 
-    /* ---------- Viviendia Data: panel de capas, afecciones y herramientas ---------- */
+    /* ---------- FincaData: panel de capas, afecciones y herramientas ---------- */
     .layers-panel {
       position: fixed;
       right: 12px;
@@ -2521,17 +2523,18 @@
   <!-- =======================================================================
        1. PANTALLA INICIAL OPACA (#070d19, OPACIDAD 1) · GLOWING PARCEL ~3,2s
        ======================================================================= -->
-  <div id="splashScreen" role="button" tabindex="0" aria-label="Entrar a Viviendia">
+  <div id="splashScreen" role="button" tabindex="0" aria-label="Entrar a FincaData">
     <div class="splash-halo">
       <svg class="splash-gp-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <polygon class="splash-draw-parcel" points="60,64 98,82 60,100 22,82" stroke="#4ade80" stroke-width="3.2" stroke-linejoin="round" />
-        <path class="splash-draw-house" d="M36 57 L60 35 L84 57 V79 H67 V63 H53 V79 H36 Z" style="fill:var(--s-app)" stroke="#4ade80" stroke-width="4.2" stroke-linejoin="round" />
-        <circle class="splash-node" style="--d:1.1s;fill:var(--tx-1)" cx="22" cy="82" r="4.5" stroke="#4ade80" stroke-width="2" />
-        <circle class="splash-node" style="--d:1.25s;fill:var(--tx-1)" cx="98" cy="82" r="4.5" stroke="#4ade80" stroke-width="2" />
-        <circle class="splash-node" style="--d:1.4s;fill:var(--tx-1)" cx="60" cy="100" r="4.5" stroke="#4ade80" stroke-width="2" />
+        <polygon class="splash-draw-parcel" points="26,34 86,24 96,86 34,96" stroke="#4ade80" stroke-width="5" stroke-linejoin="round" />
+        <path class="splash-draw-house" d="M48 76 V44 H70 M48 60 H64" stroke="#4ade80" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+        <circle class="splash-node" style="--d:1.1s;fill:#4ade80" cx="26" cy="34" r="5" />
+        <circle class="splash-node" style="--d:1.2s;fill:#4ade80" cx="86" cy="24" r="5" />
+        <circle class="splash-node" style="--d:1.3s;fill:#4ade80" cx="96" cy="86" r="5" />
+        <circle class="splash-node" style="--d:1.4s;fill:#4ade80" cx="34" cy="96" r="5" />
       </svg>
     </div>
-    <div class="splash-brand-title">Viviendia</div>
+    <div class="splash-brand-title">Finca<span class="bw-data">Data</span></div>
     <div class="splash-sub">Catastro · Urbanismo · Entorno y riesgos · Valor</div>
   </div>
 
@@ -2564,15 +2567,14 @@
        2. CABECERA FIJA SUPERIOR (TÍTULO DE MODO + INTERRUPTOR CON DATA INTERNO)
        ======================================================================= -->
   <header class="top-navbar">
-    <div class="brand-anchor" id="brandAnchor" title="Alternar entre Viviendia y Viviendia Data">
+    <div class="brand-anchor" id="brandAnchor" title="FincaData: datos de cualquier finca y anuncios">
       <svg class="brand-gp-icon" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <polygon class="gp-stroke" points="60,64 98,82 60,100 22,82" stroke-width="3.2" stroke-linejoin="round" />
-        <path class="gp-stroke" d="M36 57 L60 35 L84 57 V79 H67 V63 H53 V79 H36 Z" style="fill:var(--s-app)" stroke-width="4" stroke-linejoin="round" />
-        <circle cx="22" cy="82" r="4" style="fill:var(--tx-1)" />
-        <circle cx="98" cy="82" r="4" style="fill:var(--tx-1)" />
-        <circle cx="60" cy="100" r="4" style="fill:var(--tx-1)" />
+        <polygon class="gp-stroke" points="26,34 86,24 96,86 34,96" stroke-width="7" stroke-linejoin="round" />
+        <path class="gp-stroke" d="M48 76 V44 H70 M48 60 H64" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" />
+        <circle cx="26" cy="34" r="6.5" style="fill:var(--accent)" /><circle cx="86" cy="24" r="6.5" style="fill:var(--accent)" />
+        <circle cx="96" cy="86" r="6.5" style="fill:var(--accent)" /><circle cx="34" cy="96" r="6.5" style="fill:var(--accent)" />
       </svg>
-      <span class="brand-word" id="brandWordText">Viviendia</span>
+      <span class="brand-word" id="brandWordText">Finca<span class="bw-data">Data</span></span>
     </div>
 
     <div class="top-nav-right">
@@ -2755,7 +2757,7 @@
         <div class="set-row">
           <b>Pantalla al abrir la web</b>
           <div class="set-seg" id="setStart">
-            <button type="button" data-start-set="data">🗂 Viviendia Data</button>
+            <button type="button" data-start-set="data">🗂 FincaData</button>
             <button type="button" data-start-set="portal">🏠 Anuncios</button>
           </div>
         </div>
@@ -2777,16 +2779,16 @@
           <label class="set-switch"><span>Mostrar la pantalla de bienvenida al entrar</span><input type="checkbox" id="setSplash" /></label>
         </div>
         <div class="set-row" id="setInstallRow">
-          <b>📲 Instalar Viviendia como app</b>
+          <b>📲 Instalar FincaData como app</b>
           <small id="setInstallTxt">Ábrela desde la pantalla de inicio, a pantalla completa, como una app más.</small>
           <button type="button" class="set-link" id="setInstall">Instalar</button>
         </div>
         <div class="set-row">
-          <b>Capas de Viviendia Data</b>
+          <b>Capas de FincaData</b>
           <small>La web recuerda las capas que dejas activadas.</small>
           <button type="button" class="set-link" id="setResetLayers">Desactivar todas las capas</button>
         </div>
-        <div class="set-row"><small>Viviendia · datos públicos del Catastro, IGN, MITECO, INE y Ministerio de Vivienda. Las valoraciones son estimaciones orientativas.</small><div class="set-legal"><a href="zonas/index.html" target="_blank" rel="noopener">Precios por municipio</a> · <a href="precios.html" target="_blank" rel="noopener">Planes para agentes</a> · <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a> · <a href="aviso-legal.html" target="_blank" rel="noopener">Aviso legal</a></div></div>
+        <div class="set-row"><small>FincaData · datos públicos del Catastro, IGN, MITECO, INE y Ministerio de Vivienda. Las valoraciones son estimaciones orientativas.</small><div class="set-legal"><a href="zonas/index.html" target="_blank" rel="noopener">Precios por municipio</a> · <a href="precios.html" target="_blank" rel="noopener">Planes para agentes</a> · <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a> · <a href="aviso-legal.html" target="_blank" rel="noopener">Aviso legal</a></div></div>
       </div>
     </div>
   </div>
@@ -2795,7 +2797,7 @@
        6. BARRA INFERIOR MINIMALISTA EN VERDE NEÓN SOBRE FONDO OSCURO
        ======================================================================= -->
   <nav class="bottom-neon-bar" id="bottomNeonBar" aria-label="Navegación inferior">
-    <button type="button" class="neon-nav-btn active" data-nav="data" aria-label="Viviendia Data" title="Viviendia Data: catastro, urbanismo, riesgos y valor de cualquier inmueble">
+    <button type="button" class="neon-nav-btn active" data-nav="data" aria-label="FincaData" title="FincaData: catastro, urbanismo, riesgos y valor de cualquier inmueble">
       <svg viewBox="0 0 24 24">
         <polygon points="12 2 2 7 12 12 22 7 12 2" />
         <polyline points="2 12 12 17 22 12" />
@@ -3168,9 +3170,9 @@
       </div>
     </section>
 
-    <aside id="techDrawer" aria-label="Calculadora de valoración Viviendia Data">
+    <aside id="techDrawer" aria-label="Calculadora de valoración FincaData">
       <div class="drawer-header">
-        <h3>Viviendia Data · Valoración y Comparador</h3>
+        <h3>FincaData · Valoración y Comparador</h3>
         <button type="button" class="btn-mini-pill" id="btnCloseTech">✕</button>
       </div>
 
@@ -3300,7 +3302,7 @@
       })();
 
       const DEFAULT_GPS = { lat: 41.4938, lng: 2.2945, city: "Alella", prov: "Barcelona" };
-      // Pantalla al abrir la web: Viviendia Data (por defecto) o los anuncios
+      // Pantalla al abrir la web: FincaData (por defecto) o los anuncios
       const START_KEY = "viviendia_start";
       function startPref() { try { return localStorage.getItem(START_KEY) === "portal" ? "portal" : "data"; } catch (_) { return "data"; } }
       const DEFAULT_ADDR_TEXT = "Avinguda Gaietana, 50, Alella";
@@ -3521,7 +3523,7 @@
       });
 
       const listingsLayerGroup = L.layerGroup().addTo(mainMap);
-      // Contorno de la parcela consultada en Viviendia Data
+      // Contorno de la parcela consultada en FincaData
       const parcelLayer = L.layerGroup();
 
       const catastroWms = L.tileLayer.wms("https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx", {
@@ -4478,7 +4480,7 @@
           ${listingFeaturesHtml(item)}
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
-            <button type="button" class="btn-accent" style="flex:1;" id="btnInspectInData">🟣 Analizar en Viviendia Data</button>
+            <button type="button" class="btn-accent" style="flex:1;" id="btnInspectInData">🟣 Analizar en FincaData</button>
             <button type="button" class="btn-mini-pill" id="btnContactAdvertiser">📞 Contactar anunciante</button>
           </div>
           <div class="ad-share">
@@ -4521,7 +4523,7 @@
         {
           const shareUrl = `${location.origin}${location.pathname}?anuncio=${encodeURIComponent(item.id)}`;
           const loc = item.zone || item.location || item.city || "";
-          const shareText = `${item.title || "Anuncio en Viviendia"}${loc ? ` · ${loc}` : ""} · ${formatPrice(item)}`;
+          const shareText = `${item.title || "Anuncio en FincaData"}${loc ? ` · ${loc}` : ""} · ${formatPrice(item)}`;
           const wa = document.getElementById("btnShareWa");
           if (wa) {
             wa.href = `https://wa.me/?text=${encodeURIComponent(`${shareText}\n${shareUrl}`)}`;
@@ -4539,7 +4541,7 @@
           const more = document.getElementById("btnShareMore");
           if (more && navigator.share) {
             more.hidden = false;
-            more.addEventListener("click", () => navigator.share({ title: item.title || "Viviendia", text: shareText, url: shareUrl }).catch(() => {}));
+            more.addEventListener("click", () => navigator.share({ title: item.title || "FincaData", text: shareText, url: shareUrl }).catch(() => {}));
           }
         }
 
@@ -4803,7 +4805,7 @@
 
         box.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <h3 style="font-size:1.02rem;font-weight:800;color:var(--tx-ok);">Accede a Viviendia</h3>
+            <h3 style="font-size:1.02rem;font-weight:800;color:var(--tx-ok);">Accede a FincaData</h3>
             <button type="button" class="btn-mini-pill" id="btnCloseLogin">✕</button>
           </div>
           <p style="font-size:0.8rem;color:var(--tx-3);line-height:1.45;">${esc(message || "Te enviaremos un enlace de acceso a tu correo. Sin contraseñas.")}</p>
@@ -4916,7 +4918,7 @@
 
         box.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <h3 style="font-size:1.02rem;font-weight:800;color:var(--tx-ok);">Publica tu anuncio en Viviendia</h3>
+            <h3 style="font-size:1.02rem;font-weight:800;color:var(--tx-ok);">Publica tu anuncio en FincaData</h3>
             <button type="button" class="btn-mini-pill" id="btnCloseCreateAd">✕</button>
           </div>
           ${sb ? `
@@ -6477,7 +6479,7 @@
           }
           const willRetry = autoTry < 2;
           setCatStatus(
-            `El Catastro ${catErrorMessage(err)} ahora mismo. Es un fallo de los servidores del Catastro (Hacienda), no de Viviendia: el resto de datos de la zona se cargan igualmente.${willRetry ? " Lo volveremos a intentar solos en 30 s." : ""}`,
+            `El Catastro ${catErrorMessage(err)} ahora mismo. Es un fallo de los servidores del Catastro (Hacienda), no de FincaData: el resto de datos de la zona se cargan igualmente.${willRetry ? " Lo volveremos a intentar solos en 30 s." : ""}`,
             "error",
             () => inspectPointData(lat, lng, presetRc)
           );
@@ -7001,7 +7003,7 @@
         frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
         document.body.appendChild(frame);
         const doc = frame.contentDocument;
-        const fileName = opts.title || `Informe Viviendia ${state.rc || ""}`.trim();
+        const fileName = opts.title || `Informe FincaData ${state.rc || ""}`.trim();
         doc.open();
         doc.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(fileName)}</title>
           <style>
@@ -7078,7 +7080,7 @@
         reportBox.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(192,132,252,0.4);padding-bottom:10px;">
             <div>
-              <div style="font-size:1rem;font-weight:900;color:#e9d5ff;">Viviendia Data · Informe de la parcela</div>
+              <div style="font-size:1rem;font-weight:900;color:#e9d5ff;">FincaData · Informe de la parcela</div>
               <div style="font-size:0.72rem;color:#94a3b8;">Generado el ${esc(new Date().toLocaleDateString("es-ES"))} · Datos de fuentes oficiales</div>
             </div>
             <div style="display:flex;gap:6px;">
@@ -7137,7 +7139,7 @@
             <div style="font-size:0.72rem;color:#94a3b8;">Fuentes: ArcGIS (lugares) y Guía de Playas del Ministerio para la Transición Ecológica. Distancias en línea recta.</div>
           </div>` : ""}
           <div style="background:rgba(192,132,252,0.14);border:1px solid rgba(192,132,252,0.45);border-radius:12px;padding:12px;">
-            <div style="font-size:0.75rem;color:#e9d5ff;font-weight:700;">Valoración orientativa (estimación de Viviendia, no oficial)</div>
+            <div style="font-size:0.75rem;color:#e9d5ff;font-weight:700;">Valoración orientativa (estimación de FincaData, no oficial)</div>
             <div style="font-size:1.4rem;font-weight:900;color:#c084fc;margin:4px 0;">${esc(estPrice)}</div>
             <div style="font-size:0.74rem;color:#cbd5e1;">Contrasta siempre el Valor de Referencia oficial en la Sede Electrónica del Catastro (ejercicio ${CURRENT_YEAR}).</div>
           </div>
@@ -7417,7 +7419,7 @@
         `);
         if (!box) return;
         box.classList.add("wide");
-        box.querySelector("#btnCmpPrint")?.addEventListener("click", () => printReport({ landscape: true, title: "Comparador Viviendia" }));
+        box.querySelector("#btnCmpPrint")?.addEventListener("click", () => printReport({ landscape: true, title: "Comparador FincaData" }));
         box.querySelector("#btnCmpClear")?.addEventListener("click", () => {
           cmpSave([]);
           document.getElementById("reportModal")?.classList.remove("open");
@@ -8034,7 +8036,7 @@
 
       document.getElementById("btnShareSpot")?.addEventListener("click", async () => {
         const url = currentShareUrl();
-        const title = state.rc ? `Parcela ${state.rc} · Viviendia Data` : "Viviendia Data";
+        const title = state.rc ? `Parcela ${state.rc} · FincaData` : "FincaData";
         if (navigator.share && window.matchMedia("(max-width: 768px)").matches) {
           try {
             await navigator.share({ title, url });
@@ -8116,7 +8118,7 @@
 
       // Enlace compartido: #data=lat,lng&rc=XXXX
       let restoringHistory = false;
-      // Atrás / Adelante del navegador: vuelve a la parcela anterior o al portal sin salir de Viviendia
+      // Atrás / Adelante del navegador: vuelve a la parcela anterior o al portal sin salir de FincaData
       window.addEventListener("popstate", () => {
         const spot = readShareHash();
         restoringHistory = true;
@@ -8475,7 +8477,7 @@
           if (map.getZoom() < 8) { this._labels.clearLayers(); return; }
           renderAreaLabels(map, this._labels, this._geo.getLayers(), (p) => esc(fmtYield(p.y)), "lbl-yield", 46, 18);
         },
-        getAttribution() { return "Rentabilidad: Viviendia con datos del Ministerio de Vivienda (SERPAVI y valor tasado)"; },
+        getAttribution() { return "Rentabilidad: FincaData con datos del Ministerio de Vivienda (SERPAVI y valor tasado)"; },
         _style(f) {
           return { color: "#f8fafc", weight: 1, opacity: this._opacity * 0.7, fillColor: yieldColor(f.properties.y), fillOpacity: this._opacity * 0.75 };
         },
@@ -9111,12 +9113,12 @@
         const brandText = document.getElementById("brandWordText");
         const toggleBtn = document.getElementById("btnModeToggle");
 
-        if (brandText) brandText.textContent = isData ? "Viviendia Data" : "Viviendia";
+        if (brandText) brandText.innerHTML = 'Finca<span class="bw-data">Data</span>';
         if (toggleBtn) toggleBtn.setAttribute("aria-checked", isData ? "true" : "false");
 
         document.title = isData
-          ? "Viviendia Data · Catastro, urbanismo y riesgos de cualquier inmueble"
-          : "Viviendia · Anuncios de viviendas";
+          ? "FincaData · Catastro, urbanismo y riesgos de cualquier inmueble"
+          : "FincaData · Anuncios de viviendas";
 
         syncMapLayersForMode();
         mainMap.invalidateSize({ animate: false, pan: false });
@@ -9277,14 +9279,14 @@
       if (sharedSpot) {
         setAppMode("data", { centerTarget: true, lat: sharedSpot.lat, lng: sharedSpot.lng, rc: sharedSpot.rc });
       } else if (!new URLSearchParams(location.search).get("anuncio") && startPref() === "data") {
-        // Viviendia Data es la pantalla principal: mapa listo para pinchar una parcela, sin consultar nada todavía
+        // FincaData es la pantalla principal: mapa listo para pinchar una parcela, sin consultar nada todavía
         mainMap.setView([DEFAULT_GPS.lat, DEFAULT_GPS.lng], 17, { animate: false });
         setAppMode("data", { noInspect: true });
         if (window.matchMedia("(max-width: 768px)").matches) setDataPopupVisible(false);
         setTimeout(() => showToast("Pincha una parcela del mapa o busca una dirección o referencia catastral"), 900);
       } else {
         syncBottomNavSelection("home");
-        document.title = "Viviendia · Anuncios de viviendas";
+        document.title = "FincaData · Anuncios de viviendas";
       }
 
       // ===== Tema claro (día) / oscuro (noche) =====
@@ -9363,7 +9365,7 @@
       document.querySelectorAll("[data-start-set]").forEach((b) => b.addEventListener("click", () => {
         try { localStorage.setItem(START_KEY, b.dataset.startSet); } catch (e) {}
         syncSettings();
-        showToast(b.dataset.startSet === "data" ? "La web se abrirá en Viviendia Data" : "La web se abrirá en los anuncios");
+        showToast(b.dataset.startSet === "data" ? "La web se abrirá en FincaData" : "La web se abrirá en los anuncios");
       }));
       document.getElementById("setSplash")?.addEventListener("change", (e) => {
         try { localStorage.setItem("viviendia_splash_off", e.target.checked ? "0" : "1"); } catch (_) {}
@@ -9390,7 +9392,7 @@
       // ===== API para los módulos de pro.js (informe, oficina, prospección...) =====
       // =====================================================================
       // ANÁLISIS DE UN ANUNCIO: precio frente al mercado, comprobación con el
-      // Catastro y semáforo de riesgos. No toca el estado de Viviendia Data.
+      // Catastro y semáforo de riesgos. No toca el estado de FincaData.
       // =====================================================================
       const median = (a) => { const v = a.filter(Number.isFinite).sort((x, y) => x - y); if (!v.length) return null; const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
       const distM = (a, b) => mainMap.distance([a.lat, a.lng], [b.lat, b.lng]);

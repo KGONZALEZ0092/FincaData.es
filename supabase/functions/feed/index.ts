@@ -1,4 +1,4 @@
-// Viviendia · Feed XML (Kyero v3) con los anuncios publicados de un agente.
+// FincaData · Feed XML (Kyero v3) con los anuncios publicados de un agente.
 // URL pública: https://<proyecto>.supabase.co/functions/v1/feed?t=<token>
 // Publicar SIN verificación de JWT, porque los portales no envían cabeceras:
 //   supabase functions deploy feed --no-verify-jwt

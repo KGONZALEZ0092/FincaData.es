@@ -1,5 +1,5 @@
 /* =========================================================================
-   Viviendia Pro
+   FincaData Pro
    - Informe PDF configurable con la marca del agente
    - Calculadoras (gastos de compraventa, hipoteca, rentabilidad)
    - Comparables y ajustes de valoración
@@ -158,7 +158,7 @@
     function checkMissing(error, table) {
       const code = error?.code || "";
       if (code === "42P01" || code === "PGRST205" || code === "PGRST202" || /does not exist|schema cache/i.test(error?.message || "")) {
-        if (!remoteMissing) console.info("Viviendia Pro: faltan tablas de supabase/schema_pro.sql; se guarda en este navegador.");
+        if (!remoteMissing) console.info("FincaData Pro: faltan tablas de supabase/schema_pro.sql; se guarda en este navegador.");
         remoteMissing = true;
         if (table) missingTables.add(table);
       }
@@ -438,8 +438,8 @@
 
     // ---------------------------------------------------------------- informe: HTML imprimible
     const VV_GREEN = "#15803d";
-    const VV_SITE = location.host ? (location.host + location.pathname.replace(/[^/]*$/, "")).replace(/\/$/, "") : "Viviendia";
-    const VV_LOGO_SVG = `<svg viewBox="0 0 120 120" width="40" height="40" fill="none" aria-hidden="true"><polygon points="60,64 98,82 60,100 22,82" stroke="${VV_GREEN}" stroke-width="5" stroke-linejoin="round"/><path d="M36 57 L60 35 L84 57 V79 H67 V63 H53 V79 H36 Z" fill="#fff" stroke="${VV_GREEN}" stroke-width="6" stroke-linejoin="round"/><circle cx="22" cy="82" r="6" fill="#0f172a"/><circle cx="98" cy="82" r="6" fill="#0f172a"/><circle cx="60" cy="100" r="6" fill="#0f172a"/></svg>`;
+    const VV_SITE = location.host ? (location.host + location.pathname.replace(/[^/]*$/, "")).replace(/\/$/, "") : "FincaData";
+    const VV_LOGO_SVG = `<svg viewBox="0 0 120 120" width="40" height="40" fill="none" aria-hidden="true"><rect width="120" height="120" rx="26" fill="#0b1220"/><polygon points="26,34 86,24 96,86 34,96" stroke="#4ade80" stroke-width="7" stroke-linejoin="round"/><path d="M48 76 V44 H70 M48 60 H64" stroke="#4ade80" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><g fill="#4ade80"><circle cx="26" cy="34" r="6.5"/><circle cx="86" cy="24" r="6.5"/><circle cx="96" cy="86" r="6.5"/><circle cx="34" cy="96" r="6.5"/></g></svg>`;
     const REPORT_CSS = `
       @page { size: A4; margin: 13mm 12mm; }
       * { box-sizing: border-box; }
@@ -520,11 +520,11 @@
       parts.push(`<div class="top">
         <div>
           ${showBrand && agent.logo ? `<img src="${esc(agent.logo)}" alt="Logo" /><br/>` : ""}
-          ${showBrand ? "" : `<div class="vvb">${VV_LOGO_SVG}<span>Viviendia</span></div>`}
+          ${showBrand ? "" : `<div class="vvb">${VV_LOGO_SVG}<span>FincaData</span></div>`}
           <h1>${esc(kindTitle)}</h1>
           <div class="sub">${esc(state.direccion || "Inmueble")} · ${esc(today())}${rc.client ? ` · Preparado para ${esc(rc.client)}` : ""}</div>
         </div>
-        ${showBrand ? "" : `<div class="agent"><b>Viviendia</b>Portal inmobiliario y datos catastrales<br/>${esc(VV_SITE)}</div>`}
+        ${showBrand ? "" : `<div class="agent"><b>FincaData</b>Portal inmobiliario y datos catastrales<br/>${esc(VV_SITE)}</div>`}
         ${showBrand ? `<div class="agent"><b>${esc(agent.name || agent.agency)}</b>${agent.name && agent.agency ? `${esc(agent.agency)}<br/>` : ""}${agent.phone ? `${esc(agent.phone)}<br/>` : ""}${agent.email ? `${esc(agent.email)}<br/>` : ""}${agent.web ? esc(agent.web) : ""}</div>` : ""}
       </div>`);
 
@@ -564,12 +564,12 @@
       if (S.comparables) {
         const c = v.comp;
         const O = window.VVOferta;
-        const st = (i) => i.source === "landerist" ? O.statusText(i) : "En Viviendia";
+        const st = (i) => i.source === "landerist" ? O.statusText(i) : "En FincaData";
         parts.push(rSec("Comparables cercanos", c.list.length ? `<table><thead><tr><th>Inmueble</th><th class="n">Dist.</th><th class="n">m²</th><th class="n">Precio</th><th class="n">€/m²</th><th>Estado</th></tr></thead><tbody>
             ${c.list.map((i) => `<tr><td>${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title || i.type || "Inmueble")}</a>` : esc(i.title || i.type || "Inmueble")}${i.isDemo || i.demo ? " (ejemplo)" : ""}${i.host ? `<br><span class="muted" style="font-size:7.5pt">${esc(i.host)}</span>` : ""}</td><td class="n">${esc(i.km < 1 ? `${fmtInt(Math.round(i.km * 1000))} m` : `${i.km.toFixed(1).replace(".", ",")} km`)}${i.approx ? "*" : ""}</td><td class="n">${esc(fmtInt(i.area))}</td><td class="n">${esc(eur(i.price))}</td><td class="n">${esc(fmtInt(Math.round(i.pm2)))}</td><td style="font-size:8pt">${esc(st(i))}</td></tr>`).join("")}
           </tbody></table><div style="margin-top:5px;">${rRow("Mediana €/m²", eurM2(c.medianPm2))}</div>${c.list.some((i) => i.approx) ? `<div class="muted" style="font-size:7.5pt">* Ubicación aproximada del anuncio (calle o zona).</div>` : ""}`
           : `<div class="muted">No hay viviendas en venta de tamaño parecido anunciadas a menos de 3 km.</div>`,
-          `Precios de oferta, no de venta. Fuentes: ${c.real ? `${O.SOURCE}${c.list.length > c.real ? " y anuncios publicados en Viviendia" : ""}` : "anuncios publicados en Viviendia"}.`));
+          `Precios de oferta, no de venta. Fuentes: ${c.real ? `${O.SOURCE}${c.list.length > c.real ? " y anuncios publicados en FincaData" : ""}` : "anuncios publicados en FincaData"}.`));
       }
       if (S.mercado) {
         const rows = sameSpot(state.marketReport) ? state.marketReport.rows : [];
@@ -674,7 +674,7 @@
         parts.push(rSec("Documentación para vender", `<div class="two">${DOCS.map(([k, l]) => `<div class="row"><span>${esc(l)}</span><b class="${rc.docs[k] ? "doc-ok" : "doc-no"}">${rc.docs[k] ? "✓ Aportado" : "Pendiente"}</b></div>`).join("")}</div>`));
       }
       if (S.notas && rc.notes?.trim()) parts.push(rSec("Notas del agente", `<div class="notes">${esc(rc.notes)}</div>`));
-      parts.push(`<div class="foot">Datos procedentes de fuentes oficiales públicas (Catastro, Ministerio de Vivienda, INE, MITECO, IGN). La valoración es una estimación orientativa y no sustituye a una tasación homologada. Generado con Viviendia el ${esc(today())}.${showBrand ? "" : ` · ${esc(VV_SITE)}`}</div>`);
+      parts.push(`<div class="foot">Datos procedentes de fuentes oficiales públicas (Catastro, Ministerio de Vivienda, INE, MITECO, IGN). La valoración es una estimación orientativa y no sustituye a una tasación homologada. Generado con FincaData el ${esc(today())}.${showBrand ? "" : ` · ${esc(VV_SITE)}`}</div>`);
       return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(kindTitle)} ${esc(state.rc || "")}</title>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
         <style>:root{--brand:${brand};}${REPORT_CSS} h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-0.01em}</style></head><body><div class="paper">${parts.join("")}</div></body></html>`;
@@ -782,7 +782,7 @@
               </div>
               <details class="pro-card" ${agent.name || agent.agency ? "" : "open"}>
                 <summary>Tu marca en el informe</summary>
-                ${currentPlan() === "free" ? `<div class="pro-warn">Con el plan Gratis el informe sale con el nombre y el logo de Viviendia. Para poner tu marca: <a href="#" id="rbPlans">ver planes</a></div>` : ""}
+                ${currentPlan() === "free" ? `<div class="pro-warn">Con el plan Gratis el informe sale con el nombre y el logo de FincaData. Para poner tu marca: <a href="#" id="rbPlans">ver planes</a></div>` : ""}
                 <label class="pro-check"><input type="checkbox" id="agShow" ${agent.show !== false ? "checked" : ""}/> Mostrar mi logo y mis datos</label>
                 <div class="pro-grid2">
                   <label class="pro-field">Nombre<input data-ag="name" value="${esc(agent.name)}" /></label>
@@ -1337,7 +1337,7 @@
     const defaultClause = (who) => `El/la visitante declara haber visitado el inmueble indicado en la fecha de este documento por mediación de ${who}, que le ha facilitado la información del mismo. Se compromete a comunicar a ${who} cualquier interés en su compra o alquiler y a no tratar sobre este inmueble directamente con la propiedad ni a través de otro intermediario durante los 12 meses siguientes a la visita.`;
     function hojaHtml(d) {
       const color = /^#[0-9a-f]{6}$/i.test(d.agent?.color || "") ? d.agent.color : "#15803d";
-      const who = d.agent?.agency || d.agent?.name || "Viviendia";
+      const who = d.agent?.agency || d.agent?.name || "FincaData";
       const row = (k, v) => (v ? `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>` : "");
       return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Hoja de visita · ${esc(d.visitor.name)}</title><style>
         @page { size: A4; margin: 16mm; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -1489,7 +1489,7 @@
     function docHtml(d) {
       const T = DOC_TYPES[d.type] || DOC_TYPES.encargo;
       const color = /^#[0-9a-f]{6}$/i.test(d.agent?.color || "") ? d.agent.color : "#15803d";
-      const who = d.agent?.agency || d.agent?.name || "Viviendia";
+      const who = d.agent?.agency || d.agent?.name || "FincaData";
       const v = d.values || {};
       const row = (k, x) => (x ? `<tr><th>${esc(k)}</th><td>${esc(x)}</td></tr>` : "");
       const fmtV = (f, x) => (f[2] === "num" ? (/pct/.test(f[0]) ? `${pctTxt(x)} %` : f[0] === "days" ? `${x} días` : f[0] === "months" ? `${x} meses` : eur(+x)) : f[2] === "check" ? (x ? "Sí" : "No") : f[2] === "date" ? dateTxt(x) : String(x));
@@ -1519,7 +1519,7 @@
         ${groups}
         <h2>Condiciones pactadas</h2><div class="clause">${esc(d.clause)}</div>
         <div class="sigs">${sigs}</div>
-        <div class="foot">Documento firmado electrónicamente en un dispositivo del agente el ${esc(new Date(d.signedAt).toLocaleString("es-ES"))}. Plantilla orientativa generada con Viviendia: no sustituye el asesoramiento jurídico. Protección de datos: ${esc(who)} trata estos datos para gestionar la operación${d.agent?.email ? `; puedes ejercer tus derechos escribiendo a ${esc(d.agent.email)}` : ""}.</div>
+        <div class="foot">Documento firmado electrónicamente en un dispositivo del agente el ${esc(new Date(d.signedAt).toLocaleString("es-ES"))}. Plantilla orientativa generada con FincaData: no sustituye el asesoramiento jurídico. Protección de datos: ${esc(who)} trata estos datos para gestionar la operación${d.agent?.email ? `; puedes ejercer tus derechos escribiendo a ${esc(d.agent.email)}` : ""}.</div>
       </body></html>`;
     }
     function printDoc(d) {
@@ -2117,11 +2117,11 @@
           <div class="of-item-actions"><button type="button" class="pro-btn sm" data-t="shares">Ver mis fichas</button></div></div>
         <div class="of-item"><div class="of-item-title">📦 Exportar e importar anuncios</div><div class="of-item-meta">XML Kyero, CSV o texto para publicar en otros portales, e importación de tu cartera desde XML o CSV.</div>
           <div class="of-item-actions"><button type="button" class="pro-btn sm" data-t="export">Exportar</button><button type="button" class="pro-btn sm ghost" data-t="import">Importar</button></div></div>
-        <div class="of-item"><div class="of-item-title">📊 Demanda e índice Viviendia</div><div class="of-item-meta">Dónde buscan los compradores y con qué presupuesto, y el precio real de oferta, las rebajas y los días publicados por municipio.</div>
+        <div class="of-item"><div class="of-item-title">📊 Demanda e índice FincaData</div><div class="of-item-meta">Dónde buscan los compradores y con qué presupuesto, y el precio real de oferta, las rebajas y los días publicados por municipio.</div>
           <div class="of-item-actions"><button type="button" class="pro-btn sm" data-t="demand">Abrir</button></div></div>
-        <div class="of-item"><div class="of-item-title">📰 Informe de mercado mensual</div><div class="of-item-meta">Un informe de la zona con tu marca para enviar a clientes y propietarios: precio, evolución, alquiler, rentabilidad, municipios cercanos y la actividad en Viviendia.</div>
+        <div class="of-item"><div class="of-item-title">📰 Informe de mercado mensual</div><div class="of-item-meta">Un informe de la zona con tu marca para enviar a clientes y propietarios: precio, evolución, alquiler, rentabilidad, municipios cercanos y la actividad en FincaData.</div>
           <div class="of-item-actions"><button type="button" class="pro-btn sm" data-t="market">Crear informe</button></div></div>
-        <div class="of-item"><div class="of-item-title">🪪 Revisar documentos</div><div class="of-item-meta">Solo para el equipo de Viviendia: notas simples, certificados e ITE aportados por los anunciantes.</div>
+        <div class="of-item"><div class="of-item-title">🪪 Revisar documentos</div><div class="of-item-meta">Solo para el equipo de FincaData: notas simples, certificados e ITE aportados por los anunciantes.</div>
           <div class="of-item-actions"><button type="button" class="pro-btn sm ghost" data-t="docs">Abrir</button></div></div>
         <div class="of-item"><div class="of-item-title">🧮 Calculadoras</div><div class="of-item-meta">Gastos de compraventa por comunidad, cuota de hipoteca y rentabilidad.</div>
           <div class="of-item-actions"><button type="button" class="pro-btn sm" data-t="calc">Abrir</button></div></div>
@@ -2696,7 +2696,7 @@
             <label class="pro-field">Cuántas cartas (de ${fmtInt(list.length)})<input id="ltN" inputmode="numeric" value="${max}" /></label>
             <label class="pro-check" style="align-self:end;"><input type="checkbox" id="ltQr" checked /> Incluir QR a «¿Cuánto vale tu casa?»</label>
           </div>
-          ${free ? `<div class="pro-note">Con el plan Gratis las cartas llevan la marca de Viviendia.</div>` : !(a.name || a.agency) ? `<div class="pro-note">Rellena «Mi marca» en la Oficina para que las cartas lleven tu nombre y teléfono.</div>` : ""}
+          ${free ? `<div class="pro-note">Con el plan Gratis las cartas llevan la marca de FincaData.</div>` : !(a.name || a.agency) ? `<div class="pro-note">Rellena «Mi marca» en la Oficina para que las cartas lleven tu nombre y teléfono.</div>` : ""}
           <div class="pro-muted" style="margin-top:6px;">Se busca la dirección de cada edificio en el Catastro (unos segundos por cada 10). Las cartas van dirigidas a la propiedad, sin datos personales.</div>
           <div class="of-item-actions" style="margin-top:8px;"><button type="button" class="pro-btn primary" id="ltGo">🖨️ Preparar cartas</button></div>
           <div class="pro-muted" id="ltStatus"></div>
@@ -2732,16 +2732,16 @@
         const color = brand && /^#[0-9a-f]{6}$/i.test(a.color) ? a.color : P.VV_GREEN;
         const qr = withQr && window.VVPro.qrSvg ? window.VVPro.qrSvg(widgetUrl(), 260) : "";
         const fill = (ad) => esc(text).replace(/\{direccion\}/g, esc(ad.street)).replace(/\{municipio\}/g, esc(ad.mun))
-          .replace(/\{agente\}/g, esc(brand ? a.name || a.agency : "su agente")).replace(/\{agencia\}/g, esc(brand ? a.agency || a.name : "Viviendia"))
+          .replace(/\{agente\}/g, esc(brand ? a.name || a.agency : "su agente")).replace(/\{agencia\}/g, esc(brand ? a.agency || a.name : "FincaData"))
           .replace(/\{telefono\}/g, esc(a.phone || "")).replace(/\n/g, "<br>");
         const today = new Date().toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
         const pages = ok.map(({ ad }) => `<section class="pg">
-            <div class="hd"><div>${brand && a.logo ? `<img src="${esc(a.logo)}" alt="">` : ""}<b>${esc(brand ? a.agency || a.name : "Viviendia")}</b></div>
+            <div class="hd"><div>${brand && a.logo ? `<img src="${esc(a.logo)}" alt="">` : ""}<b>${esc(brand ? a.agency || a.name : "FincaData")}</b></div>
               <div class="ct">${esc([brand && a.agency && a.name ? a.name : "", a.phone, a.email, a.web].filter(Boolean).join(" · "))}</div></div>
             <div class="to">A la atención de la propiedad<br>${esc(ad.street)}<br>${esc(`${ad.cp} ${ad.mun}`.trim())}${ad.prov && ad.prov !== ad.mun ? ` (${esc(ad.prov)})` : ""}</div>
             <div class="dt">${esc(ad.mun)}, ${esc(today)}</div>
             <div class="tx">${fill(ad)}</div>
-            <div class="sg">${esc(brand ? a.name || a.agency : "Viviendia")}${a.phone ? `<br>📞 ${esc(a.phone)}` : ""}</div>
+            <div class="sg">${esc(brand ? a.name || a.agency : "FincaData")}${a.phone ? `<br>📞 ${esc(a.phone)}` : ""}</div>
             ${qr ? `<div class="qr">${qr}<div>¿Cuánto vale su vivienda?<br><b>Escanee el código</b> y obtenga una estimación gratuita al momento.</div></div>` : ""}
             <div class="ft">Si no desea recibir más comunicaciones, ${a.email ? `escriba a ${esc(a.email)}` : "comuníquelo a la agencia"} y no volveremos a dejarle cartas.</div>
           </section>`).join("");
@@ -2890,7 +2890,7 @@
           </div>
           <div class="foot">
             <div class="phone">${esc(phone)}</div>
-            <div class="who">${ag ? `${ag.logo ? `<img src="${esc(ag.logo)}" alt="">` : ""}${esc(ag.agency || ag.name)}` : `${VV_LOGO_SVG} Viviendia`}</div>
+            <div class="who">${ag ? `${ag.logo ? `<img src="${esc(ag.logo)}" alt="">` : ""}${esc(ag.agency || ag.name)}` : `${VV_LOGO_SVG} FincaData`}</div>
           </div>
         </div></body></html>`;
       printInWindow(win, html);
@@ -3006,7 +3006,7 @@
       if (!("price" in pre)) o.price = null;
       const ag = getAgent();
       const free = currentPlan() === "free";
-      const brandNote = free ? "La ficha lleva el nombre y el logo de Viviendia."
+      const brandNote = free ? "La ficha lleva el nombre y el logo de FincaData."
         : (ag.name || ag.agency) && ag.show !== false ? `La ficha lleva tu nombre (${esc(ag.name || ag.agency)}) y botones para contactarte${ag.phone ? " por WhatsApp o teléfono" : ""}.`
           : `Rellena «Mi marca» en la Oficina para que la ficha lleve tu nombre y tu teléfono.`;
       const box = openModal(`${head("📤 Compartir ficha", "Un enlace que se abre en cualquier móvil, sin registrarse")}

@@ -1,4 +1,4 @@
-// Viviendia Data · funciones extra del mapa
+// FincaData · funciones extra del mapa
 // 1) Isócronas: hasta dónde se llega desde la parcela en X minutos a pie, en bici o en coche
 //    (servicio abierto Valhalla de la comunidad OpenStreetMap / FOSSGIS)
 // 2) Comparables en el mapa: anuncios cercanos con su €/m² frente al valor de la zona

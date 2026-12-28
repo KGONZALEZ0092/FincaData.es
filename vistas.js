@@ -1,4 +1,4 @@
-/* Viviendia Data · Placas solares y vistas desde cada planta
+/* FincaData · Placas solares y vistas desde cada planta
    - Placas solares: superficie útil de cubierta (huella del edificio del Catastro) y producción por kWp
      de PVGIS (Comisión Europea, JRC). Si PVGIS no responde, se usa una estimación por latitud.
    - Vistas: relieve (AWS Terrain Tiles, con batimetría: el mar tiene cota negativa) analizado en 72

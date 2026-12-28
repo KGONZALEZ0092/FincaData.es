@@ -1,4 +1,4 @@
-// Viviendia · Calidad y confianza
+// FincaData · Calidad y confianza
 // - Revisión antes de publicar (precio por m² absurdo, mismo inmueble ya publicado, precio muy alejado de la zona)
 // - Verificación de anunciantes: solicitud, insignia «verificado» en los anuncios y panel del revisor
 // - Moderación: anuncios marcados por la base de datos (posible duplicado, fotos repetidas)
@@ -66,7 +66,7 @@
       if (!anchor) return;
       const el = document.createElement("div");
       el.className = "vf-badge";
-      el.innerHTML = `✓ ${kind === "agente" ? "Agente inmobiliario verificado" : "Propietario verificado"} <small>por Viviendia</small>`;
+      el.innerHTML = `✓ ${kind === "agente" ? "Agente inmobiliario verificado" : "Propietario verificado"} <small>por FincaData</small>`;
       anchor.parentElement.insertBefore(el, anchor);
     });
 
@@ -85,7 +85,7 @@
       const box = U.openModal(`${U.head("✓ Verificar mi cuenta", "Insignia de confianza en tus anuncios")}
         <div class="pro-body"><div class="pro-card">
           ${st === "verificado" ? `<div class="vf-state ok">✓ Tu cuenta está verificada como ${cur.kind === "agente" ? "agente inmobiliario" : "propietario"}.</div>`
-            : st === "pendiente" ? `<div class="vf-state">⏳ Solicitud enviada. El equipo de Viviendia la revisará en unos días.</div>`
+            : st === "pendiente" ? `<div class="vf-state">⏳ Solicitud enviada. El equipo de FincaData la revisará en unos días.</div>`
             : st === "rechazado" ? `<div class="vf-state bad">No hemos podido verificar tu solicitud. Revisa los datos y vuelve a enviarla.</div>` : ""}
           <div class="pro-muted" style="margin:6px 0 10px;">Los compradores ven «✓ verificado» en tus anuncios. Comprobamos tu número de colegiado o de registro de agentes (API, COAPI o registro autonómico) o, si eres propietario, que el inmueble es tuyo (te pediremos la nota simple por email).</div>
           <div class="pro-grid2">
@@ -196,7 +196,7 @@
       rows.innerHTML = `
         <div class="set-row"><b>Verificar mi cuenta</b><small>Insignia «✓ verificado» en tus anuncios para agentes y propietarios.</small><button type="button" class="set-link" id="setVerify">Solicitar verificación</button></div>
         <div class="set-row"><b>Usar sin conexión</b><small id="setOfflineTxt"></small><button type="button" class="set-link" id="setOffline">Guardar para usar sin conexión</button></div>
-        <div class="set-row" id="setModRow" hidden><b>Moderación</b><small>Solo para el equipo de Viviendia.</small><button type="button" class="set-link" id="setModerate">Abrir panel</button></div>`;
+        <div class="set-row" id="setModRow" hidden><b>Moderación</b><small>Solo para el equipo de FincaData.</small><button type="button" class="set-link" id="setModerate">Abrir panel</button></div>`;
       [...rows.children].forEach((r) => last.parentElement.insertBefore(r, last));
       $("#setVerify", modal).addEventListener("click", openVerify);
       $("#setOffline", modal).addEventListener("click", (e) => prepareOffline(e.currentTarget));

@@ -1,4 +1,4 @@
-/* Viviendia · Vista rápida de un anuncio al tocar su precio en el mapa (móvil):
+/* FincaData · Vista rápida de un anuncio al tocar su precio en el mapa (móvil):
    media pantalla abajo con las fotos (deslizables), precio, título y datos clave.
    Tocar otro precio cambia el anuncio sin cerrar; «Ver anuncio» abre la ficha completa. */
 (function () {

@@ -1,4 +1,4 @@
-/* Viviendia · «Lo que busco»: preferencias del comprador, nota de encaje de cada anuncio
+/* FincaData · «Lo que busco»: preferencias del comprador, nota de encaje de cada anuncio
    y mapa de los municipios donde le llega el presupuesto. Todo se guarda en este navegador. */
 (function () {
   "use strict";

@@ -1,4 +1,4 @@
-/* Viviendia · «Enviar comentario»: errores, sugerencias y datos que faltan.
+/* FincaData · «Enviar comentario»: errores, sugerencias y datos que faltan.
    Se guarda en la tabla feedback de Supabase (ver supabase/feedback.sql). Si no está disponible,
    abre el correo con el texto preparado (feedbackEmail o el email del aviso legal en config.js). */
 (function () {
@@ -21,7 +21,7 @@
     const to = CFG().feedbackEmail || CFG().legal?.email || "";
     if (!to) return false;
     const body = `${row.message}\n\n— Tipo: ${row.kind}${row.rc ? `\n— Referencia catastral: ${row.rc}` : ""}\n— Página: ${row.page || ""}\n— Dispositivo: ${row.device || ""}`;
-    location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent("Comentario sobre Viviendia")}&body=${encodeURIComponent(body)}`;
+    location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent("Comentario sobre FincaData")}&body=${encodeURIComponent(body)}`;
     return true;
   }
 
@@ -42,14 +42,14 @@
     if (!ui?.openModal) { toast("No se puede abrir la ventana ahora mismo"); return; }
     const ctx = context();
     const email = V().user?.email || "";
-    const box = ui.openModal(`${ui.head("💬 Enviar comentario", "Cuéntanos qué falla, qué dato falta o qué te gustaría que hiciera Viviendia")}
+    const box = ui.openModal(`${ui.head("💬 Enviar comentario", "Cuéntanos qué falla, qué dato falta o qué te gustaría que hiciera FincaData")}
       <div class="pro-body"><div class="pro-card fb-card">
         <div class="fb-kinds">${KINDS.map(([k, l]) => `<label class="fb-kind"><input type="radio" name="fbKind" value="${k}" ${k === (preset.kind || "sugerencia") ? "checked" : ""}/> <span>${l}</span></label>`).join("")}</div>
         <label class="pro-field">Tu comentario<textarea id="fbMsg" maxlength="4000" rows="6" placeholder="Por ejemplo: en esta parcela la superficie no coincide con la de la nota simple… / Me gustaría poder…">${esc(preset.message || "")}</textarea></label>
         <label class="pro-field">Tu email (opcional, para contestarte)<input id="fbEmail" type="email" maxlength="200" value="${esc(email)}" placeholder="nombre@inmobiliaria.es" /></label>
         <label class="fb-ctx"><input type="checkbox" id="fbCtx" checked /> <span>Incluir ${ctx.rc ? `la referencia catastral <b>${esc(ctx.rc)}</b>, ` : ""}la pantalla y el tipo de dispositivo, para encontrar el problema más rápido</span></label>
         <div class="of-item-actions"><button type="button" class="pro-btn primary" id="fbSend">Enviar</button></div>
-        <div class="pro-muted">Solo lo lee el equipo de Viviendia. No incluyas datos personales de terceros. <a href="guia.html" target="_blank" rel="noopener">Guía rápida ↗</a></div>
+        <div class="pro-muted">Solo lo lee el equipo de FincaData. No incluyas datos personales de terceros. <a href="guia.html" target="_blank" rel="noopener">Guía rápida ↗</a></div>
       </div></div>`);
     if (!box) return;
     const q = (s) => box.querySelector(s);

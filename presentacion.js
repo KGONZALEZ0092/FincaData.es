@@ -1,4 +1,4 @@
-// Viviendia · Modo presentación de un anuncio
+// FincaData · Modo presentación de un anuncio
 // Pantalla completa con diapositivas para enseñar la vivienda en una tablet durante la visita:
 // portada, fotos, características, precio frente a la zona, coste al mes, entorno y contacto.
 (function () {
@@ -134,7 +134,7 @@
       const ceeCol = { A: "#00a651", B: "#4cb848", C: "#bfd730", D: "#fff200", E: "#fdb913", F: "#f37021", G: "#ed1c24" }[cee] || "#94a3b8";
       const head = brand
         ? `${a.logo ? `<img class="lg" src="${esc(a.logo)}" alt="">` : ""}<div><b>${esc(a.agency || a.name)}</b><span>${esc([a.agency && a.name ? a.name : "", a.phone].filter(Boolean).join(" · "))}</span></div>`
-        : `<span class="vv">${logo}</span><div><b>Viviendia</b><span>Portal inmobiliario y datos catastrales</span></div>`;
+        : `<span class="vv">${logo}</span><div><b>FincaData</b><span>Portal inmobiliario y datos catastrales</span></div>`;
       return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(it.title || "Anuncio")} · Cartel A4</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -210,7 +210,7 @@
           <div>
             ${brand ? `${a.logo ? `<img src="${esc(a.logo)}" alt="" style="max-height:60px;max-width:220px;display:block;margin-bottom:10px;background:#fff;border-radius:8px;padding:4px;">` : ""}<div class="pr-h1" style="font-size:1.8rem;">${esc(a.agency || a.name)}</div>
               <div class="pr-loc">${esc([a.agency && a.name ? a.name : "", a.phone, a.email].filter(Boolean).join(" · "))}</div>`
-              : `<div class="pr-h1" style="font-size:1.8rem;">Viviendia</div><div class="pr-loc">Portal inmobiliario y datos catastrales</div>`}
+              : `<div class="pr-h1" style="font-size:1.8rem;">FincaData</div><div class="pr-loc">Portal inmobiliario y datos catastrales</div>`}
             <div class="pr-muted" style="font-size:1rem;">Escanea el código para guardar este anuncio en tu móvil, con todas las fotos y el análisis de la zona.</div>
           </div>
         </div>`;
@@ -234,7 +234,7 @@
         <div class="pr-gauge"><i style="left:calc(${pos}% - 2px)"></i></div>
         <div class="pr-gauge-l"><span>Más barato</span><span>En la media</span><span>Más caro</span></div>
         <div class="pr-verdict">${esc(verdict)}</div>
-        <div class="pr-muted">Estimación orientativa con datos oficiales y anuncios de Viviendia; no es una tasación.</div>`;
+        <div class="pr-muted">Estimación orientativa con datos oficiales y anuncios de FincaData; no es una tasación.</div>`;
     }
 
     function fillCost(costs, priceRes) {

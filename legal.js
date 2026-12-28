@@ -15,5 +15,5 @@
       el.removeAttribute("href");
     }
   });
-  document.querySelectorAll("[data-site]").forEach((el) => { el.textContent = location.host || "Viviendia"; });
+  document.querySelectorAll("[data-site]").forEach((el) => { el.textContent = location.host || "FincaData"; });
 })();

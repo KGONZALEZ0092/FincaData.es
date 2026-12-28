@@ -1,6 +1,6 @@
-# Configurar Supabase para Viviendia
+# Configurar Supabase para FincaData
 
-Viviendia usa **GitHub Pages** para servir la web y **Supabase** para los usuarios, los anuncios y las fotos.
+FincaData usa **GitHub Pages** para servir la web y **Supabase** para los usuarios, los anuncios y las fotos.
 Sin configurar Supabase, la web funciona en **modo demo**: los anuncios se guardan solo en el navegador.
 
 ## 1. Crear el proyecto

@@ -14,13 +14,13 @@
   function syncInstallRow() {
     const row = document.getElementById("setInstallRow"), txt = document.getElementById("setInstallTxt"), btn = document.getElementById("setInstall");
     if (!row) return;
-    if (isStandalone()) { txt.textContent = "Ya estás usando Viviendia como app."; btn.hidden = true; return; }
+    if (isStandalone()) { txt.textContent = "Ya estás usando FincaData como app."; btn.hidden = true; return; }
     if (deferred) { btn.hidden = false; btn.textContent = "Instalar"; return; }
     btn.hidden = false;
     btn.textContent = "Cómo instalarla";
   }
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; syncInstallRow(); });
-  window.addEventListener("appinstalled", () => { deferred = null; track("app_instalada"); syncInstallRow(); window.VV?.showToast?.("Viviendia instalada en tu dispositivo"); });
+  window.addEventListener("appinstalled", () => { deferred = null; track("app_instalada"); syncInstallRow(); window.VV?.showToast?.("FincaData instalada en tu dispositivo"); });
   document.addEventListener("click", async (e) => {
     if (!e.target.closest("#setInstall")) return;
     if (deferred) { deferred.prompt(); const r = await deferred.userChoice.catch(() => null); deferred = null; if (r?.outcome === "accepted") track("app_instalada"); syncInstallRow(); return; }

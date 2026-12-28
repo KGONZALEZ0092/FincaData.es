@@ -1,4 +1,4 @@
-# Datos estáticos de Viviendia Data
+# Datos estáticos de FincaData
 
 Los archivos de `data/` se generan con estos scripts a partir de fuentes oficiales.
 Se ejecutan a mano (Python 3 con `shapely`, `pyproj`, `pyogrio`, `xlrd`) desde esta carpeta;

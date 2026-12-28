@@ -26,7 +26,7 @@ Con la [CLI de Supabase](https://supabase.com/docs/guides/cli):
 ```bash
 supabase login
 supabase link --project-ref fcgxrvohfaofrzvqtsbc
-supabase secrets set RESEND_API_KEY=re_xxx ALERT_FROM="Viviendia <avisos@tudominio.es>" \
+supabase secrets set RESEND_API_KEY=re_xxx ALERT_FROM="FincaData <avisos@tudominio.es>" \
   SITE_URL=https://kgonzalez0092.github.io/Viviendia/ CRON_SECRET=una-contraseña-larga-inventada
 supabase functions deploy buyer-alerts --no-verify-jwt
 ```

@@ -1,5 +1,5 @@
 // =====================================================================
-// Configuración pública de Viviendia
+// Configuración pública de FincaData
 // ---------------------------------------------------------------------
 // Rellena supabaseUrl y supabaseAnonKey con los datos de tu proyecto:
 //   Supabase → Project Settings → API (o "Connect")

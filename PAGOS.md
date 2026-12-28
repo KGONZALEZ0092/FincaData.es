@@ -1,4 +1,4 @@
-# Viviendia Pro: tablas, planes y pagos
+# FincaData Pro: tablas, planes y pagos
 
 Las herramientas para agentes (informe con tu marca, prospección, cartera, compradores y widget de captación) funcionan
 **sin hacer nada**: mientras no configures lo de abajo, se guardan en el navegador de cada agente y todo está desbloqueado.
@@ -29,7 +29,7 @@ Los contactos llegan a **Oficina → Contactos web**. El agente tiene que haber 
 
 ### 3.1 Productos y enlaces de pago
 
-1. En <https://dashboard.stripe.com> crea dos productos con precio **recurrente mensual**: «Viviendia Pro» y «Viviendia Agencia».
+1. En <https://dashboard.stripe.com> crea dos productos con precio **recurrente mensual**: «FincaData Pro» y «FincaData Agencia».
    Anota el identificador de cada precio (`price_...`).
 2. Para cada producto crea un **Payment Link** (Productos → Crear enlace de pago).
    En *Después del pago* puedes volver a `https://kgonzalez0092.github.io/Viviendia/`.

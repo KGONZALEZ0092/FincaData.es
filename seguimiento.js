@@ -1,4 +1,4 @@
-/* Viviendia Data · Seguimiento de parcelas
+/* FincaData · Seguimiento de parcelas
    El usuario guarda parcelas y la web compara periódicamente lo que dicen los registros públicos:
    - Catastro: número de inmuebles, superficie construida, usos y años (altas, segregaciones, ampliaciones)
    - Certificados energéticos de Cataluña (ICAEN): certificados nuevos y su letra
@@ -109,7 +109,7 @@
   function notify(msg) {
     const VV = V();
     VV.showToast?.(`👁 ${msg}. Abre Seguimiento para verlo.`);
-    try { if ("Notification" in window && Notification.permission === "granted") new Notification("Viviendia · Seguimiento", { body: msg, icon: "./icons/icon-192.png" }); } catch {}
+    try { if ("Notification" in window && Notification.permission === "granted") new Notification("FincaData · Seguimiento", { body: msg, icon: "./icons/icon-192.png" }); } catch {}
   }
 
   function syncButton() {

@@ -1,11 +1,11 @@
-// Viviendia · Avisos por email
+// FincaData · Avisos por email
 // 1) Compradores de los agentes que han aceptado recibir avisos (crm_buyers).
 // 2) Búsquedas guardadas en el portal con el aviso por email activado (saved_searches).
 // 3) Anuncios seguidos que han bajado de precio (price_watches).
 // Busca los anuncios publicados desde el último aviso y envía un email con los que encajan.
 // Se ejecuta programada (ver AVISOS.md). Secretos (Supabase → Edge Functions → Secrets):
 //   RESEND_API_KEY   clave de Resend (https://resend.com)
-//   ALERT_FROM       remitente verificado, p. ej. "Viviendia <avisos@tudominio.es>"
+//   ALERT_FROM       remitente verificado, p. ej. "FincaData <avisos@tudominio.es>"
 //   SITE_URL         dirección de la web, p. ej. https://kgonzalez0092.github.io/Viviendia/
 //   CRON_SECRET      contraseña larga inventada; la programación la envía en la cabecera x-cron-secret
 // SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY los pone Supabase automáticamente.
@@ -75,7 +75,7 @@ function matches(b: Buyer, l: Listing): boolean {
 
 function emailHtml(b: Pick<Buyer, "name">, list: Listing[], agent: Record<string, string> | null, site: string, unsub: string, searchName = "") {
   const color = agent?.color && /^#[0-9a-f]{6}$/i.test(agent.color) ? agent.color : "#15803d";
-  const who = agent?.agency || agent?.name || "Viviendia";
+  const who = agent?.agency || agent?.name || "FincaData";
   const items = list.map((l) => {
     const url = `${site}?anuncio=${encodeURIComponent(l.id)}`;
     const photo = l.photos?.[0] && /^https:\/\//.test(l.photos[0]) ? l.photos[0] : "";
@@ -98,7 +98,7 @@ function emailHtml(b: Pick<Buyer, "name">, list: Listing[], agent: Record<string
       ${agent ? `<p style="margin:0;">${esc(agent.name)}${agent.agency && agent.name ? `<br>${esc(agent.agency)}` : ""}</p>` : ""}
     </td></tr>
     <tr><td style="padding:12px 22px;color:#94a3b8;font-size:11px;">
-      ${searchName ? "Recibes este email porque guardaste esta búsqueda en Viviendia con el aviso por email activado." : `Recibes este email porque pediste a ${esc(who)} que te avisara de inmuebles que encajen con tu búsqueda.`}
+      ${searchName ? "Recibes este email porque guardaste esta búsqueda en FincaData con el aviso por email activado." : `Recibes este email porque pediste a ${esc(who)} que te avisara de inmuebles que encajen con tu búsqueda.`}
       <a href="${esc(unsub)}" style="color:#64748b;">Darme de baja</a> · <a href="${esc(site)}privacidad.html" style="color:#64748b;">Privacidad</a>
     </td></tr>
   </table></td></tr></table></body></html>`;
@@ -219,10 +219,10 @@ Deno.serve(async (req) => {
       }).join("");
       const html = `<!doctype html><html><body style="margin:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;"><table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:20px 10px;">
         <table width="100%" style="max-width:600px;background:#fff;border-radius:12px;" cellpadding="0" cellspacing="0">
-        <tr><td style="padding:18px 22px;border-bottom:3px solid #15803d;font-size:18px;font-weight:800;color:#15803d;">Viviendia</td></tr>
+        <tr><td style="padding:18px 22px;border-bottom:3px solid #15803d;font-size:18px;font-weight:800;color:#15803d;">FincaData</td></tr>
         <tr><td style="padding:18px 22px;color:#0f172a;font-size:15px;">📉 ${drops.length === 1 ? "Un anuncio que sigues ha bajado de precio" : `${drops.length} anuncios que sigues han bajado de precio`}:
         <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;">${rows}</table></td></tr>
-        <tr><td style="padding:12px 22px;color:#94a3b8;font-size:11px;">Recibes este email porque pulsaste «🔔 Avisarme si baja» en Viviendia. <a href="${esc(unsub)}" style="color:#64748b;">Dejar de seguir este anuncio</a> · <a href="${esc(site)}privacidad.html" style="color:#64748b;">Privacidad</a></td></tr>
+        <tr><td style="padding:12px 22px;color:#94a3b8;font-size:11px;">Recibes este email porque pulsaste «🔔 Avisarme si baja» en FincaData. <a href="${esc(unsub)}" style="color:#64748b;">Dejar de seguir este anuncio</a> · <a href="${esc(site)}privacidad.html" style="color:#64748b;">Privacidad</a></td></tr>
         </table></td></tr></table></body></html>`;
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",

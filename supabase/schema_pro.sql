@@ -1,5 +1,5 @@
 -- =====================================================================
--- Viviendia Pro · Tablas para agentes e inmobiliarias
+-- FincaData Pro · Tablas para agentes e inmobiliarias
 -- Ejecutar DESPUÉS de schema.sql, en: Supabase → SQL Editor → New query → Run
 -- Se puede volver a ejecutar sin romper nada (es idempotente).
 --
@@ -647,9 +647,9 @@ $$;
 revoke all on function public.listing_history(uuid) from public;
 grant execute on function public.listing_history(uuid) to anon, authenticated;
 
--- 15.4 Pasaporte del inmueble: documentos aportados y revisados por Viviendia
+-- 15.4 Pasaporte del inmueble: documentos aportados y revisados por FincaData
 -- Los archivos son PRIVADOS (la nota simple lleva datos personales): el público solo ve
--- qué documentos hay y si Viviendia los ha revisado, nunca el archivo.
+-- qué documentos hay y si FincaData los ha revisado, nunca el archivo.
 create table if not exists public.vv_admins (
   user_id uuid primary key references auth.users (id) on delete cascade
 );
@@ -692,7 +692,7 @@ begin
       raise exception 'Has subido demasiados documentos hoy';
     end if;
   else
-    if not is_vv_admin() then raise exception 'Solo el equipo de Viviendia puede revisar documentos'; end if;
+    if not is_vv_admin() then raise exception 'Solo el equipo de FincaData puede revisar documentos'; end if;
     new.id := old.id; new.rc := old.rc; new.file_path := old.file_path; new.file_name := old.file_name;
     new.uploaded_by := old.uploaded_by; new.created_at := old.created_at; new.kind := old.kind;
     new.reviewed_by := auth.uid(); new.reviewed_at := now();
@@ -783,7 +783,7 @@ end $$;
 revoke all on function public.demand_cells(double precision, double precision, double precision, double precision, double precision) from public;
 grant execute on function public.demand_cells(double precision, double precision, double precision, double precision, double precision) to authenticated;
 
--- 15.6 Visitas y contactos de varios anuncios a la vez (para el índice Viviendia y la Oficina)
+-- 15.6 Visitas y contactos de varios anuncios a la vez (para el índice FincaData y la Oficina)
 create or replace function public.listings_stats(p_ids uuid[])
 returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_object_agg(l.id, jsonb_build_object(
@@ -988,7 +988,7 @@ grant execute on function public.flagged_listings() to authenticated;
 create or replace function public.moderate_listing(p_listing uuid, p_action text)
 returns void language plpgsql security definer set search_path = public as $$
 begin
-  if not is_vv_admin() then raise exception 'Solo el equipo de Viviendia puede moderar anuncios'; end if;
+  if not is_vv_admin() then raise exception 'Solo el equipo de FincaData puede moderar anuncios'; end if;
   if p_action = 'ok' then update listings set flags = '{}' where id = p_listing;
   elsif p_action = 'hide' then update listings set status = 'hidden', flags = array_append(flags, 'oculto_por_moderacion') where id = p_listing;
   else raise exception 'Acción no válida'; end if;

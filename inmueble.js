@@ -1,8 +1,8 @@
-/* Viviendia · Inmueble
+/* FincaData · Inmueble
    1. Historial de cada anuncio: días publicado, visitas, contactos y cambios de precio
-   2. Pasaporte del inmueble (?pasaporte=RC&ll=lat,lng) con documentación revisada por Viviendia
+   2. Pasaporte del inmueble (?pasaporte=RC&ll=lat,lng) con documentación revisada por FincaData
    3. Coste real de vivir ahí al mes y tiempo al trabajo
-   4. Mapa de demanda e índice Viviendia (herramienta para agentes)
+   4. Mapa de demanda e índice FincaData (herramienta para agentes)
    Depende de window.VV (index.html), window.VVPro (pro.js) y window.VVMortgage (hipoteca.js). */
 (function () {
   "use strict";
@@ -142,15 +142,15 @@
           <section class="pp-sec"><h4>🚦 Riesgos y entorno</h4><div id="ppRisk" class="pp-muted">${lat ? "Consultando servicios oficiales…" : "Sin ubicación: abre el pasaporte desde el mapa o desde un anuncio para ver los riesgos."}</div></section>
           <section class="pp-sec"><h4>💸 IBI e inspección técnica</h4><div id="ppIbi" class="pp-muted">Calculando…</div></section>
           <section class="pp-sec"><h4>💶 Mercado de la zona</h4><div id="ppMkt" class="pp-muted">${lat ? "Cargando…" : "—"}</div></section>
-          <section class="pp-sec"><h4>📈 Historial en Viviendia</h4><div id="ppHist"></div></section>
-          <div class="pp-note">El pasaporte reúne datos públicos (Catastro, Ministerios, CSN, Agencia Europea de Medio Ambiente, Generalitat) y lo que el anunciante ha aportado. Es informativo: no sustituye la nota simple ni la tasación. Los documentos aportados no se publican; solo se indica si Viviendia los ha revisado.</div>
+          <section class="pp-sec"><h4>📈 Historial en FincaData</h4><div id="ppHist"></div></section>
+          <div class="pp-note">El pasaporte reúne datos públicos (Catastro, Ministerios, CSN, Agencia Europea de Medio Ambiente, Generalitat) y lo que el anunciante ha aportado. Es informativo: no sustituye la nota simple ni la tasación. Los documentos aportados no se publican; solo se indica si FincaData los ha revisado.</div>
         </div>`, { wide: true, onClose: () => { try { if (/[?&]pasaporte=/.test(location.search)) history.replaceState(null, "", location.pathname); } catch (_) {} } });
       try { history.replaceState(null, "", url); } catch (_) {}
       $("#ppShare", box).addEventListener("click", async () => { try { await navigator.clipboard.writeText(url); showToast("Enlace del pasaporte copiado"); } catch (_) { prompt("Copia el enlace:", url); } });
 
-      // Historial en Viviendia (anuncios de este inmueble)
+      // Historial en FincaData (anuncios de este inmueble)
       const hb = $("#ppHist", box);
-      if (!listings.length) hb.innerHTML = `<div class="pp-muted">Este inmueble no tiene anuncios publicados en Viviendia ahora mismo.</div>`;
+      if (!listings.length) hb.innerHTML = `<div class="pp-muted">Este inmueble no tiene anuncios publicados en FincaData ahora mismo.</div>`;
       else {
         hb.innerHTML = listings.map((it) => `<div class="pp-row"><div><b>${esc(it.title || it.type)}</b><small>${esc(VV.formatPrice ? VV.formatPrice(it) : fmtEur(it.price))}${it.area ? ` · ${fmtInt(it.area)} m²` : ""}${it.demo ? " · ejemplo" : ""}</small><div class="pp-hist" data-pp-h="${esc(it.id)}"></div></div><button type="button" class="pro-btn sm ghost" data-pp-open="${esc(it.id)}">Ver anuncio</button></div>`).join("");
         $$("[data-pp-open]", hb).forEach((b) => b.addEventListener("click", () => { U.closeModal(); VV.openListing(b.dataset.ppOpen); }));
@@ -170,13 +170,13 @@
         docs.forEach((d) => { const cur = byKind[d.kind]; if (!cur || (d.status === "revisado" && cur.status !== "revisado")) byKind[d.kind] = d; });
         const ok = Object.values(byKind).filter((d) => d.status === "revisado");
         $("#ppSeal", box).innerHTML = byKind.nota_simple?.status === "revisado"
-          ? `<div class="pp-seal">✔ Documentación revisada por Viviendia<small>${ok.length} ${ok.length === 1 ? "documento revisado" : "documentos revisados"}: ${esc(ok.map((d) => DOC_KINDS[d.kind]).join(", "))}</small></div>` : "";
+          ? `<div class="pp-seal">✔ Documentación revisada por FincaData<small>${ok.length} ${ok.length === 1 ? "documento revisado" : "documentos revisados"}: ${esc(ok.map((d) => DOC_KINDS[d.kind]).join(", "))}</small></div>` : "";
         $("#ppDocs", box).classList.remove("pp-muted");
         $("#ppDocs", box).innerHTML = Object.entries(DOC_KINDS).filter(([k]) => k !== "otro").map(([k, label]) => {
           const d = byKind[k];
-          const st = !d ? ["—", "No aportado"] : d.status === "revisado" ? ["✔", `Revisado por Viviendia${d.reviewed_at ? ` el ${fmtDate(d.reviewed_at)}` : ""}${d.doc_date ? ` · documento del ${fmtDate(d.doc_date)}` : ""}`] : ["⏳", "Aportado, pendiente de revisión"];
+          const st = !d ? ["—", "No aportado"] : d.status === "revisado" ? ["✔", `Revisado por FincaData${d.reviewed_at ? ` el ${fmtDate(d.reviewed_at)}` : ""}${d.doc_date ? ` · documento del ${fmtDate(d.doc_date)}` : ""}`] : ["⏳", "Aportado, pendiente de revisión"];
           return `<div class="pp-doc ${d ? d.status : "none"}"><span>${st[0]}</span><div><b>${esc(label)}</b><small>${esc(st[1])}</small></div></div>`;
-        }).join("") + `<div class="pp-upload"><button type="button" class="pro-btn sm" id="ppUp">📤 Aportar un documento</button><small>¿Eres el propietario o el agente? Sube la nota simple, el certificado energético, la ITE o la cédula. Solo los ve el equipo de Viviendia para revisarlos.</small></div>`;
+        }).join("") + `<div class="pp-upload"><button type="button" class="pro-btn sm" id="ppUp">📤 Aportar un documento</button><small>¿Eres el propietario o el agente? Sube la nota simple, el certificado energético, la ITE o la cédula. Solo los ve el equipo de FincaData para revisarlos.</small></div>`;
         $("#ppUp", box).addEventListener("click", () => openUpload(rc, renderDocs));
       };
       renderDocs();
@@ -243,7 +243,7 @@
           <label class="pro-field">Documento<select name="kind">${Object.entries(DOC_KINDS).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</select></label>
           <label class="pro-field">Fecha del documento<input type="date" name="doc_date" /></label>
           <label class="pro-field">Archivo (PDF, JPG o PNG, máx. 10 MB)<input type="file" name="file" accept="application/pdf,image/jpeg,image/png" required /></label>
-          <div class="pro-muted">El archivo no se publica. Lo revisa el equipo de Viviendia y en el pasaporte solo aparece «Revisado por Viviendia» con la fecha. Sube solo documentos de inmuebles que vendes o gestionas.</div>
+          <div class="pro-muted">El archivo no se publica. Lo revisa el equipo de FincaData y en el pasaporte solo aparece «Revisado por FincaData» con la fecha. Sube solo documentos de inmuebles que vendes o gestionas.</div>
           <button type="submit" class="pro-btn primary">Subir para revisión</button>
         </form></div>`);
       $("#ppUpForm", box).addEventListener("submit", async (e) => {
@@ -274,10 +274,10 @@
 
     async function openReview() {
       const U = ui();
-      if (!VV.sb || !VV.user) { showToast("Inicia sesión con una cuenta del equipo de Viviendia"); return; }
+      if (!VV.sb || !VV.user) { showToast("Inicia sesión con una cuenta del equipo de FincaData"); return; }
       const { data: isAdmin } = await Promise.resolve(VV.sb.rpc("is_vv_admin")).catch(() => ({ data: false }));
       if (!isAdmin) {
-        U.openModal(`${U.head("🪪 Revisar documentos", "Solo para el equipo de Viviendia")}<div class="pro-body"><div class="pro-card"><p style="margin:0">Tu cuenta no es revisora. Para nombrar revisora una cuenta, ejecuta en el SQL Editor de Supabase:</p><pre class="pp-pre">insert into public.vv_admins (user_id)
+        U.openModal(`${U.head("🪪 Revisar documentos", "Solo para el equipo de FincaData")}<div class="pro-body"><div class="pro-card"><p style="margin:0">Tu cuenta no es revisora. Para nombrar revisora una cuenta, ejecuta en el SQL Editor de Supabase:</p><pre class="pp-pre">insert into public.vv_admins (user_id)
 select id from auth.users where email = 'TU_EMAIL';</pre></div></div>`);
         return;
       }
@@ -318,7 +318,7 @@ select id from auth.users where email = 'TU_EMAIL';</pre></div></div>`);
       const items = cards.map((c) => { c.dataset.seal = "1"; return [c, all.find((x) => x.id === c.dataset.prId)]; }).filter(([, it]) => it?.rc);
       if (!items.length) return;
       const ok = await verifiedRcs(items.map(([, it]) => it.rc)).catch(() => new Set());
-      items.forEach(([c, it]) => { if (ok.has(rc14(it.rc)) && c.isConnected) c.querySelector("div")?.insertAdjacentHTML("beforeend", `<span class="pr-lbl seal" title="Nota simple revisada por Viviendia">✔ Documentación revisada</span>`); });
+      items.forEach(([c, it]) => { if (ok.has(rc14(it.rc)) && c.isConnected) c.querySelector("div")?.insertAdjacentHTML("beforeend", `<span class="pr-lbl seal" title="Nota simple revisada por FincaData">✔ Documentación revisada</span>`); });
     }
     const prList = $("#prList");
     if (prList) new MutationObserver(() => sealCards()).observe(prList, { childList: true });
@@ -527,13 +527,13 @@ select id from auth.users where email = 'TU_EMAIL';</pre></div></div>`);
     async function openDemand() {
       const U = ui();
       if (!U) return;
-      if (U.requirePro && !U.requirePro("Demanda e índice Viviendia")) return;
-      const box = U.openModal(`${U.head("📊 Demanda e índice Viviendia", "Datos propios de Viviendia: lo que ningún portal publica")}
+      if (U.requirePro && !U.requirePro("Demanda e índice FincaData")) return;
+      const box = U.openModal(`${U.head("📊 Demanda e índice FincaData", "Datos propios de FincaData: lo que ningún portal publica")}
         <div class="pro-body">
           <div class="pro-card"><b>🗺️ Mapa de demanda</b>
             <p class="pro-muted" style="margin:4px 0 8px">Dónde buscan los compradores (búsquedas guardadas, anónimas y agrupadas por zonas de al menos 3), con qué presupuesto, y si hay oferta que encaje. En rojo, donde más falta producto: ahí conviene captar.</p>
             <div class="of-item-actions"><button type="button" class="pro-btn primary sm" data-dm="comprar">Ver demanda de compra en el mapa</button><button type="button" class="pro-btn sm ghost" data-dm="alquilar">Ver demanda de alquiler</button></div></div>
-          <div class="pro-card"><b>📈 Índice Viviendia por municipio</b><div id="ixBody" class="pro-muted" style="margin-top:6px">Calculando…</div></div>
+          <div class="pro-card"><b>📈 Índice FincaData por municipio</b><div id="ixBody" class="pro-muted" style="margin-top:6px">Calculando…</div></div>
         </div>`, { wide: true });
       $$("[data-dm]", box).forEach((b) => b.addEventListener("click", () => showDemand(b.dataset.dm)));
       try {
@@ -543,7 +543,7 @@ select id from auth.users where email = 'TU_EMAIL';</pre></div></div>`);
         $("#ixBody", box).innerHTML = ix.rows.length ? `<div class="ix-wrap"><table class="pro-table ix"><thead><tr><th>Municipio</th><th>Anuncios</th><th>€/m² oferta</th><th>€/m² tasado</th><th>Brecha</th><th>Con rebaja</th><th>Rebaja media</th><th>Días publicado</th><th>Visitas 30 d</th></tr></thead><tbody>
           ${ix.rows.map((r) => `<tr><td>${esc(r.name)}</td><td class="n">${r.n}</td><td class="n">${f1(r.m2, " €")}</td><td class="n">${r.ref ? `${r.kind === "o" ? "" : "≈ "}${f1(r.ref, " €")}` : "—"}</td><td class="n ${r.gap > 15 ? "hi" : r.gap < -5 ? "lo" : ""}">${r.gap == null ? "—" : esc(pct(r.gap))}</td><td class="n">${r.cutPct == null ? "—" : `${Math.round(r.cutPct)} %`}</td><td class="n">${r.cut == null ? "—" : esc(pct(r.cut))}</td><td class="n">${f1(r.days)}</td><td class="n">${f1(r.views)}</td></tr>`).join("")}
           </tbody></table></div>
-          <div class="pro-muted" style="margin-top:6px">${ix.demo ? "Con los anuncios de ejemplo: el índice se llena con datos reales a medida que se publican anuncios en Viviendia. " : `${ix.n} anuncios en venta. `}<b>Brecha</b>: cuánto piden los anunciantes por encima (o por debajo) del valor tasado oficial. <b>Con rebaja</b>: anuncios que han bajado de precio desde que se publicaron. Medianas; con pocos anuncios, orientativo.</div>`
+          <div class="pro-muted" style="margin-top:6px">${ix.demo ? "Con los anuncios de ejemplo: el índice se llena con datos reales a medida que se publican anuncios en FincaData. " : `${ix.n} anuncios en venta. `}<b>Brecha</b>: cuánto piden los anunciantes por encima (o por debajo) del valor tasado oficial. <b>Con rebaja</b>: anuncios que han bajado de precio desde que se publicaron. Medianas; con pocos anuncios, orientativo.</div>`
           : `<div class="of-empty">Todavía no hay anuncios suficientes.</div>`;
       } catch (e) { $("#ixBody", box).textContent = `No se pudo calcular: ${e.message || e}`; }
     }

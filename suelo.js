@@ -1,4 +1,4 @@
-/* Viviendia · Valor aproximado de un solar urbano (método residual, Orden ECO/805/2003, simplificado)
+/* FincaData · Valor aproximado de un solar urbano (método residual, Orden ECO/805/2003, simplificado)
    Valor del suelo ≈ m² edificables × (valor de venta del m² × (1 − beneficio y gastos) − coste de construcción)
    - Edificabilidad: la que tienen las parcelas edificadas de alrededor según el Catastro (ajustable)
    - Referencia: precio medio del suelo urbano vendido (Ministerio de Vivienda, notarios) */
