@@ -1218,6 +1218,24 @@
       border-radius: 16px 16px 0 0;
     }
     #btnTogglePopupBody { flex-shrink: 0; }
+    .popup-head-btns { display: inline-flex; gap: 8px; align-items: center; flex: none; }
+    /* Ficha a pantalla completa */
+    body.ficha-full #leftPublicBox {
+      left: 12px; right: 12px; width: auto; max-width: none; top: 64px; bottom: 12px;
+      max-height: none; height: auto; z-index: 1600; font-size: 1.05em;
+    }
+    body.ficha-full #leftPublicBox > #popupBodyContent { width: 100%; max-width: 1180px; margin: 0 auto; }
+    body.ficha-full #leftPublicBox > .popup-header-bar { margin-left: -14px; margin-right: -14px; }
+    body.ficha-full #leftPublicBox .rc-row { justify-content: flex-start; gap: 10px; }
+    body.ficha-full #btnPopupFull { background: var(--accent-soft, rgba(34,197,94,.18)) !important; border-color: var(--accent) !important; }
+    @media (max-width: 768px) {
+      body.ficha-full #leftPublicBox { left: 0; right: 0; top: 0; bottom: 0; height: auto; max-height: none; border-radius: 0; z-index: 3000; }
+    }
+    /* Iconos de la ficha: mismo tamaño y color que su texto */
+    #leftPublicBox .data-extra-heading .vi, #leftPublicBox summary .vi, #leftPublicBox .tramite-section-title .vi { color: currentColor; width: 1.2em; height: 1.2em; vertical-align: -0.22em; margin-right: 2px; }
+    #leftPublicBox .btn-copy-rc { height: 34px; padding-top: 0; padding-bottom: 0; }
+    #leftPublicBox .btn-copy-rc.btn-icon-only { width: 34px; height: 34px; }
+    #leftPublicBox .btn-copy-rc.btn-icon-only .vi { width: 1.2em; height: 1.2em; }
     @media (max-width: 768px) {
       #leftPublicBox > .popup-header-bar {
         top: -10px;
@@ -2940,7 +2958,10 @@
     <section id="leftPublicBox" aria-label="Datos públicos del inmueble">
       <div class="popup-header-bar">
         <span class="popup-title">Datos públicos del inmueble</span>
-        <button type="button" class="btn-mini-pill" id="btnTogglePopupBody" aria-label="Ocultar la ficha">✕ Ocultar</button>
+        <span class="popup-head-btns">
+          <button type="button" id="btnPopupFull" aria-label="Ver la ficha en pantalla completa" title="Pantalla completa" aria-pressed="false"><svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><use href="#vi-fullscreen"/></svg></button>
+          <button type="button" class="btn-mini-pill" id="btnTogglePopupBody" aria-label="Ocultar la ficha">✕ Ocultar</button>
+        </span>
       </div>
 
       <div id="popupBodyContent" style="display:flex; flex-direction:column; gap:7px;">
@@ -3313,7 +3334,7 @@
       const START_KEY = "fincadata_start";
       function startPref() { try { return localStorage.getItem(START_KEY) === "portal" ? "portal" : "data"; } catch (_) { return "data"; } }
       const DEFAULT_ADDR_TEXT = "Avinguda Gaietana, 50, Alella";
-      const FALLBACK_PHOTO = "img/anuncios/salon-1.jpg";
+      const FALLBACK_PHOTO = "data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 300%22%3E%3Crect width=%22400%22 height=%22300%22 fill=%22%230b1220%22/%3E%3Cg fill=%22none%22 stroke=%22%234ade80%22 stroke-width=%225%22 stroke-linejoin=%22round%22 transform=%22translate(140 90)%22%3E%3Cpolygon points=%2226,34 86,24 96,86 34,96%22/%3E%3Cpath d=%22M48 76 V44 H70 M48 60 H64%22/%3E%3C/g%3E%3C/svg%3E";
 
       // En pantallas táctiles no hay "pasar el ratón": se toca el mapa y sale una tarjeta
       const CAN_HOVER = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -3354,7 +3375,7 @@
       // Solo URLs de imagen seguras (https o imágenes en data:)
       const safeImgUrl = (url) => {
         const u = String(url || "");
-        return /^https:\/\//i.test(u) || /^img\/anuncios\/[a-z0-9-]+\.(jpe?g|webp|png)$/i.test(u) || /^data:image\/(jpeg|png|webp|gif);base64,/i.test(u) ? u : FALLBACK_PHOTO;
+        return /^https:\/\//i.test(u) || /^data:image\/(jpeg|png|webp|gif);base64,/i.test(u) ? u : FALLBACK_PHOTO;
       };
 
       // =====================================================================
@@ -3808,272 +3829,6 @@
       // =====================================================================
       // 2. INMUEBLES EN LA ZONA, FORMULARIO UNIFICADO CON FOTOS Y PRIVACIDAD
       // =====================================================================
-      const SEED_LISTINGS = [
-        {
-          id: "viv-alella-1",
-          op: "comprar",
-          type: "Casa o chalet",
-          title: "Chalet independiente con jardín y vistas al mar en Alella",
-          city: "Alella",
-          province: "Barcelona",
-          zone: "Zona Avinguda Gaietana · Alella",
-          exactAddress: "Avinguda Gaietana, 50, Alella",
-          hideExactAddress: true,
-          price: 790000,
-          area: 245,
-          rooms: 4,
-          baths: 3,
-          rc: "1522106DF4912S",
-          lat: 41.4945,
-          lng: 2.2954,
-          extras: ["Terraza", "Jardín", "Piscina", "Garaje", "Trastero", "Aire acondicionado", "Calefacción", "Armarios empotrados", "Chimenea", "Vistas al mar", "Exterior"],
-          features: {"planta": "Casa (2 plantas)", "ascensor": false, "estado": "Buen estado", "orientacion": "Sur", "anio": 2006, "cee": "C", "calefaccion": "Gas natural, suelo radiante", "parcela": 820, "comunidad": 0, "amueblado": false, "mascotas": true},
-          photos: ["img/anuncios/chalet-piscina-3.jpg", "img/anuncios/salon-10.jpg", "img/anuncios/cocina-1.jpg", "img/anuncios/comedor-2.jpg", "img/anuncios/dormitorio-5.jpg", "img/anuncios/bano-3.jpg", "img/anuncios/chalet-piscina-1.jpg"],
-          desc: "Chalet independiente de 245 m² construidos sobre una parcela de 820 m² en una de las zonas residenciales más tranquilas de Alella, a cinco minutos en coche del centro del pueblo y a veinte de Barcelona por la C-32.\n\nLa planta baja se organiza alrededor de un gran salón-comedor de 48 m² con chimenea y ventanales de suelo a techo que se abren a un porche cubierto y al jardín. La cocina, independiente y totalmente equipada con electrodomésticos de gama alta, tiene isla central y salida directa a la zona de barbacoa. En esta planta hay también un dormitorio de invitados con baño completo, un aseo de cortesía y lavadero.\n\nEn la planta superior se encuentran la suite principal con vestidor y baño con bañera exenta, dos dormitorios dobles con armarios empotrados y un segundo baño completo. Desde la terraza de la suite hay vistas abiertas al mar y a los viñedos de la DO Alella.\n\nEl jardín, de mantenimiento sencillo, tiene césped, árboles frutales, riego automático y una piscina de 10 × 4 m orientada al sur. Garaje cerrado para dos coches, trastero y espacio para bicicletas. Calefacción por suelo radiante de gas natural, aire acondicionado por conductos y placas solares para el agua caliente.\n\nColegios, supermercados y el centro de Alella a menos de 2 km; playa de El Masnou a 10 minutos."
-        },
-        {
-          id: "viv-alella-2",
-          op: "comprar",
-          type: "Piso",
-          title: "Piso reformado con balcón soleado en el centro de Alella",
-          city: "Alella",
-          province: "Barcelona",
-          zone: "Zona Rambla Àngel Guimerà · Alella",
-          exactAddress: "Rambla Àngel Guimerà, 18, Alella",
-          hideExactAddress: false,
-          price: 325000,
-          area: 94,
-          rooms: 3,
-          baths: 2,
-          rc: "9811203DF3991B",
-          lat: 41.4926,
-          lng: 2.2932,
-          extras: ["Balcón", "Ascensor", "Aire acondicionado", "Calefacción", "Armarios empotrados", "Exterior"],
-          features: {"planta": "3.ª planta", "ascensor": true, "estado": "Reformado", "orientacion": "Sur-este", "anio": 1978, "cee": "D", "calefaccion": "Gas natural, radiadores", "comunidad": 65, "amueblado": false, "mascotas": true},
-          photos: ["img/anuncios/edificio-2.jpg", "img/anuncios/salon-4.jpg", "img/anuncios/cocina-3.jpg", "img/anuncios/comedor-1.jpg", "img/anuncios/dormitorio-1.jpg", "img/anuncios/bano-1.jpg"],
-          desc: "Piso de 94 m² totalmente reformado en 2022, en un tercer piso con ascensor en pleno centro de Alella, junto a la Rambla Àngel Guimerà.\n\nAl entrar, un recibidor da paso a un salón-comedor muy luminoso con salida a un balcón soleado de 6 m², ideal para desayunar al aire libre. La cocina, reformada con muebles lacados, encimera de cuarzo y electrodomésticos integrados, tiene espacio para una mesa de office.\n\nLa zona de noche tiene tres dormitorios: el principal con baño en suite y armario empotrado de tres cuerpos, uno doble y uno individual que hoy se usa como despacho. Segundo baño completo con plato de ducha.\n\nLa reforma incluyó instalación eléctrica y de fontanería nuevas, ventanas de PVC con doble acristalamiento, suelo de madera natural y aire acondicionado con bomba de calor en todas las estancias. Calefacción de gas natural con radiadores.\n\nComunidad de solo 65 € al mes. A pie de casa: mercado, panaderías, farmacia, colegios y parada del autobús a Badalona y Barcelona. La estación de tren de El Masnou está a 7 minutos en coche."
-        },
-        {
-          id: "viv-alella-3",
-          op: "alquilar",
-          type: "Casa o chalet",
-          title: "Casa adosada con patio y garaje privado en Alella",
-          city: "Alella",
-          province: "Barcelona",
-          zone: "Zona Can Comulada · Alella",
-          exactAddress: "Carrer de Can Comulada, 12, Alella",
-          hideExactAddress: true,
-          price: 1850,
-          area: 165,
-          rooms: 4,
-          baths: 2,
-          rc: "1524010DF4912S",
-          lat: 41.4958,
-          lng: 2.2971,
-          extras: ["Terraza", "Jardín", "Garaje", "Trastero", "Calefacción", "Armarios empotrados", "Admite mascotas"],
-          features: {"planta": "Casa (3 plantas)", "ascensor": false, "estado": "Buen estado", "orientacion": "Sur-oeste", "anio": 2001, "cee": "D", "calefaccion": "Gasoil, radiadores", "parcela": 210, "comunidad": 0, "amueblado": false, "mascotas": true},
-          photos: ["img/anuncios/casa-4.jpg", "img/anuncios/salon-9.jpg", "img/anuncios/cocina-2.jpg", "img/anuncios/dormitorio-2.jpg", "img/anuncios/bano-2.jpg", "img/anuncios/jardin-1.jpg"],
-          desc: "Casa adosada de 165 m² en alquiler de larga duración en una urbanización tranquila rodeada de viñedos, a 2 km del centro de Alella.\n\nPlanta baja con recibidor, salón-comedor con salida a un patio privado de 40 m² con barbacoa de obra, cocina office equipada con horno, placa de inducción, lavavajillas y nevera, y un aseo. Primera planta con tres dormitorios dobles, el principal con terraza y baño en suite, y un segundo baño completo. La buhardilla, abuhardillada y con mucha luz, es perfecta como cuarto de juegos o despacho.\n\nEn el sótano hay un garaje privado para dos coches con acceso directo a la vivienda y un trastero de 12 m². La casa está en buen estado, recién pintada y con armarios empotrados en todos los dormitorios.\n\nSe admiten mascotas. Disponible de inmediato. Se pide un contrato de 5 años, un mes de fianza y garantía adicional de dos meses. Colegio público y guardería a 5 minutos a pie."
-        },
-        {
-          id: "viv-alella-4",
-          op: "comprar",
-          type: "Ático",
-          title: "Ático dúplex con terraza panorámica en Alella",
-          city: "Alella",
-          province: "Barcelona",
-          zone: "Zona Centre · Alella",
-          exactAddress: "Carrer del Mig, 24, Alella",
-          hideExactAddress: false,
-          price: 465000,
-          area: 128,
-          rooms: 3,
-          baths: 2,
-          rc: "1498702DF4919N",
-          lat: 41.4914,
-          lng: 2.2951,
-          extras: ["Terraza", "Ascensor", "Garaje", "Trastero", "Aire acondicionado", "Calefacción", "Armarios empotrados", "Vistas al mar", "Exterior"],
-          features: {"planta": "Ático (4.ª y 5.ª)", "ascensor": true, "estado": "Buen estado", "orientacion": "Sur", "anio": 2008, "cee": "B", "calefaccion": "Aerotermia, suelo radiante", "comunidad": 110, "amueblado": false, "mascotas": true},
-          photos: ["img/anuncios/atico-terraza-1.jpg", "img/anuncios/salon-8.jpg", "img/anuncios/cocina-3.jpg", "img/anuncios/dormitorio-6.jpg", "img/anuncios/bano-1.jpg", "img/anuncios/terraza-vistas-1.jpg"],
-          desc: "Ático dúplex esquinero de 128 m² con dos terrazas que suman 60 m², en un edificio de 2008 con ascensor, garaje y trastero incluidos en el precio.\n\nEn la planta inferior hay un salón-comedor de 32 m² con ventanales a la terraza principal, cocina abierta con isla, dos dormitorios dobles y un baño completo. Una escalera de diseño sube a la planta superior, donde está la suite principal con vestidor y baño con ducha de obra, y una segunda terraza solárium con vistas panorámicas al mar y a la sierra de Marina.\n\nVivienda de alta eficiencia energética (certificado B): aerotermia con suelo radiante, aire acondicionado por conductos, ventanas con rotura de puente térmico y toldos motorizados.\n\nLa plaza de aparcamiento es grande y cabe un SUV; el trastero está en la misma planta del garaje. Comunidad de 110 € al mes con piscina comunitaria. A 5 minutos a pie del centro y de la parada de autobús."
-        },
-        {
-          id: "viv-masnou-5",
-          op: "comprar",
-          type: "Piso",
-          title: "Piso frente al puerto deportivo en El Masnou",
-          city: "El Masnou",
-          province: "Barcelona",
-          zone: "Zona Port · El Masnou",
-          exactAddress: "Passeig Marítim, 42, El Masnou",
-          hideExactAddress: false,
-          price: 410000,
-          area: 105,
-          rooms: 3,
-          baths: 2,
-          rc: "6337003DF4963N",
-          lat: 41.4797,
-          lng: 2.3135,
-          extras: ["Terraza", "Ascensor", "Aire acondicionado", "Calefacción", "Armarios empotrados", "Vistas al mar", "Exterior"],
-          features: {"planta": "2.ª planta", "ascensor": true, "estado": "Buen estado", "orientacion": "Sur", "anio": 1995, "cee": "D", "calefaccion": "Eléctrica (bomba de calor)", "comunidad": 90, "amueblado": false, "mascotas": false},
-          photos: ["img/anuncios/edificio-1.jpg", "img/anuncios/salon-5.jpg", "img/anuncios/comedor-2.jpg", "img/anuncios/cocina-1.jpg", "img/anuncios/dormitorio-3.jpg", "img/anuncios/bano-2.jpg"],
-          desc: "Piso de 105 m² en primera línea frente al puerto deportivo de El Masnou, con terraza de 12 m² y vistas frontales al mar desde el salón y el dormitorio principal.\n\nLa distribución es muy práctica: recibidor, salón-comedor de 30 m² con salida a la terraza, cocina independiente equipada con galería, tres dormitorios (dos dobles y uno individual) y dos baños completos, uno de ellos en suite.\n\nLa vivienda está en buen estado, con suelos de gres porcelánico, carpintería de aluminio con doble cristal, armarios empotrados y aire acondicionado con bomba de calor en el salón y los dormitorios.\n\nEdificio con portería, ascensor y comunidad de 90 € al mes. La estación de tren R1 está a 2 minutos a pie, con trenes a Barcelona cada 10 minutos. Playa, paseo marítimo, restaurantes y supermercados en la misma calle."
-        },
-        {
-          id: "viv-teia-6",
-          op: "comprar",
-          type: "Casa o chalet",
-          title: "Torre a cuatro vientos con piscina en Teià",
-          city: "Teià",
-          province: "Barcelona",
-          zone: "Zona Sant Berger · Teià",
-          exactAddress: "Passeig de la Riera, 64, Teià",
-          hideExactAddress: true,
-          price: 920000,
-          area: 310,
-          rooms: 5,
-          baths: 4,
-          rc: "1820405DF4918S",
-          lat: 41.4982,
-          lng: 2.3214,
-          extras: ["Terraza", "Jardín", "Piscina", "Garaje", "Trastero", "Aire acondicionado", "Calefacción", "Armarios empotrados", "Chimenea", "Vistas al mar", "Exterior", "Accesible"],
-          features: {"planta": "Casa (3 plantas)", "ascensor": true, "estado": "Obra nueva", "orientacion": "Sur", "anio": 2019, "cee": "A", "calefaccion": "Aerotermia, suelo radiante", "parcela": 1150, "comunidad": 0, "amueblado": false, "mascotas": true},
-          photos: ["img/anuncios/chalet-piscina-2.jpg", "img/anuncios/casa-piscina-1.jpg", "img/anuncios/salon-11.jpg", "img/anuncios/terraza-vistas-1.jpg", "img/anuncios/cocina-2.jpg", "img/anuncios/dormitorio-4.jpg", "img/anuncios/bano-3.jpg"],
-          desc: "Torre a cuatro vientos de 310 m² construida en 2019 sobre una parcela de 1.150 m² en la parte alta de Teià, con vistas despejadas al mar y a la montaña y máxima privacidad.\n\nArquitectura contemporánea con grandes ventanales y certificado energético A: aerotermia con suelo radiante y refrescante, placas fotovoltaicas, ventilación con recuperación de calor y domótica. Ascensor interior que comunica las tres plantas.\n\nEn la planta principal, un salón-comedor de 70 m² a doble altura con chimenea se abre a un porche y a la piscina desbordante de 12 m. La cocina, de diseño, tiene isla, despensa y salida al jardín. Hay también un dormitorio de invitados con baño.\n\nLa planta superior tiene la suite principal con vestidor, baño con bañera exenta y terraza privada, y tres dormitorios más con dos baños. En la planta inferior: sala polivalente (cine o gimnasio), bodega, lavadero, garaje para tres coches y trastero.\n\nEl jardín mediterráneo tiene olivos, riego automático y zona chill-out. Colegios internacionales a 10 minutos y Barcelona a 20 por la C-32."
-        },
-        {
-          id: "viv-alella-7",
-          op: "alquilar",
-          type: "Piso",
-          title: "Piso luminoso con terraza en Alella",
-          city: "Alella",
-          province: "Barcelona",
-          zone: "Zona Mas Coll · Alella",
-          exactAddress: "Avinguda Mas Coll, 15, Alella",
-          hideExactAddress: false,
-          price: 1350,
-          area: 86,
-          rooms: 2,
-          baths: 1,
-          rc: "1519201DF4912S",
-          lat: 41.4902,
-          lng: 2.2918,
-          extras: ["Terraza", "Aire acondicionado", "Calefacción", "Amueblado", "Exterior"],
-          features: {"planta": "1.ª planta", "ascensor": false, "estado": "Buen estado", "orientacion": "Este", "anio": 1990, "cee": "E", "calefaccion": "Eléctrica (bomba de calor)", "comunidad": 0, "amueblado": true, "mascotas": false},
-          photos: ["img/anuncios/salon-1.jpg", "img/anuncios/salon-comedor-1.jpg", "img/anuncios/cocina-1.jpg", "img/anuncios/dormitorio-2.jpg", "img/anuncios/bano-1.jpg"],
-          desc: "Piso de 86 m² en alquiler, amueblado y muy luminoso, en un pequeño edificio de solo cuatro vecinos rodeado de zonas verdes, a 10 minutos a pie del centro de Alella.\n\nSalón-comedor exterior con salida a una terraza de 15 m² con toldo, perfecta para comer al aire libre. Cocina independiente equipada con lavadora, lavavajillas, horno y nevera combi. Dos dormitorios dobles con armario y un baño completo con plato de ducha reformado.\n\nSe alquila amueblado con muebles en buen estado, colchones nuevos y ropa de cocina. Aire acondicionado y bomba de calor en el salón y el dormitorio principal. Fácil aparcamiento en la calle.\n\nComunidad incluida en el precio. No se admiten mascotas. Se pide contrato de larga duración, un mes de fianza y nóminas o garantía equivalente. Disponible a partir del 1 del próximo mes."
-        },
-        {
-          id: "viv-tiana-8",
-          op: "comprar",
-          type: "Casa o chalet",
-          title: "Casa pareada con jardín y buhardilla en Tiana",
-          city: "Tiana",
-          province: "Barcelona",
-          zone: "Zona Centre · Tiana",
-          exactAddress: "Carrer Isaac Albéniz, 9, Tiana",
-          hideExactAddress: true,
-          price: 645000,
-          area: 215,
-          rooms: 4,
-          baths: 3,
-          rc: "1288304DF4812N",
-          lat: 41.4834,
-          lng: 2.2695,
-          extras: ["Terraza", "Jardín", "Garaje", "Trastero", "Calefacción", "Armarios empotrados", "Chimenea", "Exterior"],
-          features: {"planta": "Casa (3 plantas)", "ascensor": false, "estado": "Buen estado", "orientacion": "Sur", "anio": 1998, "cee": "E", "calefaccion": "Gas natural, radiadores", "parcela": 380, "comunidad": 0, "amueblado": false, "mascotas": true},
-          photos: ["img/anuncios/casa-5.jpg", "img/anuncios/jardin-1.jpg", "img/anuncios/salon-7.jpg", "img/anuncios/cocina-2.jpg", "img/anuncios/dormitorio-1.jpg", "img/anuncios/bano-2.jpg"],
-          desc: "Casa pareada de 215 m² con jardín privado de 180 m² y buhardilla, en una calle residencial muy tranquila de Tiana, a 5 minutos a pie de dos colegios y del centro del pueblo.\n\nPlanta baja con amplio recibidor, salón con chimenea y salida al jardín, comedor independiente, cocina office equipada con salida a un patio lateral y un aseo. En la primera planta hay cuatro dormitorios: la suite principal con baño y terraza, dos dormitorios dobles y uno individual, además de un segundo baño completo. La buhardilla de 30 m² es diáfana y luminosa, ideal como estudio.\n\nEn la planta sótano hay garaje para dos coches, trastero y lavadero. Calefacción de gas natural con radiadores en toda la casa.\n\nEl jardín tiene césped, árboles maduros y una zona de barbacoa. Badalona y la estación de Montgat están a 10 minutos en coche, y la Serralada de Marina, con sus rutas de senderismo, empieza al final de la calle."
-        },
-        {
-          id: "viv-montgat-9",
-          op: "alquilar",
-          type: "Ático",
-          title: "Ático con vistas al Mediterráneo en Montgat",
-          city: "Montgat",
-          province: "Barcelona",
-          zone: "Zona Turó del Mar · Montgat",
-          exactAddress: "Avinguda del Turó, 3, Montgat",
-          hideExactAddress: false,
-          price: 1620,
-          area: 98,
-          rooms: 3,
-          baths: 2,
-          rc: "9811203DF3991B",
-          lat: 41.4697,
-          lng: 2.2804,
-          extras: ["Terraza", "Ascensor", "Garaje", "Aire acondicionado", "Calefacción", "Vistas al mar", "Exterior", "Admite mascotas"],
-          features: {"planta": "Ático (6.ª)", "ascensor": true, "estado": "Reformado", "orientacion": "Sur-este", "anio": 2004, "cee": "C", "calefaccion": "Gas natural, radiadores", "comunidad": 0, "amueblado": false, "mascotas": true},
-          photos: ["img/anuncios/terraza-vistas-1.jpg", "img/anuncios/salon-3.jpg", "img/anuncios/cocina-3.jpg", "img/anuncios/dormitorio-5.jpg", "img/anuncios/bano-1.jpg"],
-          desc: "Ático de 98 m² en alquiler con una terraza solárium de 45 m² y vistas frontales al Mediterráneo, en un edificio con ascensor y plaza de garaje incluida en el precio.\n\nLa vivienda tiene un salón-comedor de 28 m² con acceso directo a la terraza, cocina abierta reformada con electrodomésticos nuevos, tres dormitorios (dos dobles y uno individual) y dos baños completos, el principal en suite con ducha de obra.\n\nReformado en 2021: suelos de madera, carpintería nueva, aire acondicionado por conductos y calefacción de gas. La terraza tiene toldo, punto de agua y luz, ideal para cenas de verano.\n\nSe admiten mascotas. A 5 minutos a pie de la playa de Montgat y de la estación de tren R1. Se pide contrato de larga duración y dos meses de garantía adicional."
-        },
-        {
-          id: "viv-premia-10",
-          op: "comprar",
-          type: "Piso",
-          title: "Piso familiar junto a Gran Via en Premià de Mar",
-          city: "Premià de Mar",
-          province: "Barcelona",
-          zone: "Zona Centre · Premià de Mar",
-          exactAddress: "Gran Via de Lluís Companys, 110, Premià de Mar",
-          hideExactAddress: false,
-          price: 279000,
-          area: 92,
-          rooms: 3,
-          baths: 1,
-          rc: "6337003DF4963N",
-          lat: 41.4915,
-          lng: 2.3558,
-          extras: ["Balcón", "Ascensor", "Calefacción", "Armarios empotrados", "Exterior"],
-          features: {"planta": "4.ª planta", "ascensor": true, "estado": "Buen estado", "orientacion": "Oeste", "anio": 1972, "cee": "F", "calefaccion": "Gas natural, radiadores", "comunidad": 55, "amueblado": false, "mascotas": true},
-          photos: ["img/anuncios/edificio-2.jpg", "img/anuncios/salon-2.jpg", "img/anuncios/comedor-1.jpg", "img/anuncios/cocina-1.jpg", "img/anuncios/dormitorio-6.jpg", "img/anuncios/bano-2.jpg"],
-          desc: "Piso familiar de 92 m² en una cuarta planta con ascensor, junto a la Gran Via de Premià de Mar y a 5 minutos a pie de la playa y de la estación de Cercanías R1.\n\nDistribución clásica y bien aprovechada: recibidor, salón-comedor exterior con balcón a la calle, cocina independiente con galería, tres dormitorios (dos dobles y uno individual) con armarios empotrados y un baño completo.\n\nEl piso está en buen estado para entrar a vivir, con calefacción de gas natural y ventanas de aluminio. Admite una actualización a gusto del comprador: los suelos de terrazo original están muy bien conservados.\n\nFinca de 1972 con ascensor renovado en 2019 y comunidad de 55 € al mes. Mercado municipal, colegios, centro de salud y comercios en un radio de 300 m. Muy buena opción como primera vivienda o como inversión para alquilar."
-        },
-        {
-          id: "viv-alella-11",
-          op: "comprar",
-          type: "Terreno",
-          title: "Parcela edificable con vistas despejadas en Alella",
-          city: "Alella",
-          province: "Barcelona",
-          zone: "Zona Alella Park · Alella",
-          exactAddress: "Carrer dels Tarongers, 22, Alella",
-          hideExactAddress: true,
-          price: 340000,
-          area: 620,
-          rooms: 0,
-          baths: 0,
-          rc: "1529901DF4915N",
-          lat: 41.5012,
-          lng: 2.2904,
-          extras: ["Vistas al mar"],
-          features: {"estado": "Solar urbano", "orientacion": "Sur", "parcela": 620},
-          photos: ["img/anuncios/terreno-1.jpg"],
-          desc: "Parcela urbana de 620 m² en la zona alta de Alella, con orientación sur y vistas despejadas al mar, lista para construir una vivienda unifamiliar aislada.\n\nSegún el planeamiento vigente, el solar permite una vivienda unifamiliar con una edificabilidad aproximada de 0,5 m² de techo por m² de suelo (unos 310 m² construidos), planta baja y una planta piso más sótano. La parcela tiene una ligera pendiente que facilita aprovechar las vistas y construir un garaje semienterrado.\n\nCalle asfaltada con todos los servicios a pie de parcela: agua, luz, gas natural, alcantarillado y fibra óptica. Entorno de casas unifamiliares de alto nivel, a 2,5 km del centro de Alella y a 20 minutos de Barcelona.\n\nRecomendamos confirmar los parámetros urbanísticos con el ayuntamiento antes de comprar."
-        },
-        {
-          id: "viv-alella-12",
-          op: "alquilar",
-          type: "Local o nave",
-          title: "Local comercial a pie de calle en centro de Alella",
-          city: "Alella",
-          province: "Barcelona",
-          zone: "Zona Plaça de l'Ajuntament · Alella",
-          exactAddress: "Carrer Empordà, 6, Alella",
-          hideExactAddress: false,
-          price: 1150,
-          area: 78,
-          rooms: 1,
-          baths: 1,
-          rc: "1521104DF4912S",
-          lat: 41.4931,
-          lng: 2.2949,
-          extras: ["Aire acondicionado", "Calefacción", "Accesible"],
-          features: {"planta": "Planta baja", "ascensor": false, "estado": "Buen estado", "anio": 1985, "cee": "E", "calefaccion": "Bomba de calor", "comunidad": 0, "amueblado": false},
-          photos: ["img/anuncios/local-tienda.jpg", "img/anuncios/oficina-1.jpg"],
-          desc: "Local comercial de 78 m² a pie de calle en la zona comercial más transitada del centro de Alella, con escaparate de 6 metros de fachada y gran visibilidad.\n\nEspacio diáfano de 60 m², con altura de 3,4 m, más un almacén de 12 m² y un aseo adaptado. Suelo de gres, falso techo con iluminación LED, aire acondicionado con bomba de calor y persiana metálica motorizada.\n\nEl local tiene licencia de actividad para comercio minorista y es accesible para personas con movilidad reducida. Ideal para tienda, oficina, consulta o estudio.\n\nSe alquila sin traspaso. Se piden dos meses de fianza y un aval bancario de tres meses. Aparcamiento público a 50 metros."
-        }
-      ];
 
       let customListings = safeGet("fincadata_custom_listings_v1", []);
       let seenIds = new Set(safeGet("fincadata_seen_ids_v1", []));
@@ -4087,13 +3842,11 @@
         poly: null
       };
 
-      SEED_LISTINGS.forEach((item) => { item.demo = true; });
       let remoteListings = [];
 
       function getAllListings() {
         const own = sb ? remoteListings : customListings;
-        const demo = APP_CONFIG.showDemoListings === false ? [] : SEED_LISTINGS;
-        return [...own, ...demo];
+        return [...own];
       }
 
       const LISTING_COLUMNS = "id, owner_id, created_at, op, type, title, description, city, province, display_address, hide_exact_address, lat, lng, rc, price, area, rooms, baths, extras, photos, tour_url";
@@ -5447,6 +5200,7 @@
           box.classList.toggle("hidden-popup", !visible);
         }
         document.body.classList.toggle("ficha-open", Boolean(visible));
+        if (!visible) window.setFichaFull?.(false);
         if (btnDesktop) {
           btnDesktop.style.display = visible ? "none" : "inline-flex";
         }
@@ -5624,7 +5378,21 @@
           lng: state.lng,
           total: totalServices,
           cards: cardsData.map((c) => [`${c.icon} ${c.title}`, `${c.count} · ${c.nearest}`]),
-          distances: distanceRows.map((r) => [r.label, r.val])
+          distances: distanceRows.map((r) => [r.label, r.val]),
+          // Para el informe: todas las filas con el mismo formato (icono, servicio, el más cercano, distancia)
+          rows: [
+            ...cardsData.map((c) => {
+              const b = buckets[c.k]?.[0] || far[c.k];
+              return { icon: c.icon, cat: c.title, name: failed.has(c.k) ? "No disponible" : b ? b.name : c.nearest, dist: b && !failed.has(c.k) ? formatWalkDist(b.dist) : "—", note: failed.has(c.k) ? "" : `${c.count} a menos de 600 m` };
+            }),
+            ...distanceRows.map((r) => {
+              const m = String(r.label).match(/^(\S+)\s+(.*)$/) || [null, "", r.label];
+              const t = m[2]; const i = t.indexOf(": ");
+              const CAT = { "🏛": "Ayuntamiento", "🚆": "Tren / Cercanías", "🏖": "Playa", "🛣": "Vía principal" };
+              const cat = i > 0 ? t.slice(0, i) : (CAT[m[1].replace(/\uFE0F/g, "")] || t);
+              return { icon: m[1], cat, name: i > 0 ? t.slice(i + 2) : (CAT[m[1].replace(/\uFE0F/g, "")] && !/^(Centro de |Estación de tren|Acceso a vía principal|Playa más cercana)/.test(t) ? t : ""), dist: r.val, note: "" };
+            })
+          ]
         };
 
         if (distList) {
@@ -5736,14 +5504,17 @@
             q("City Hall", 3, 5000),
             q("Highway Exit", 3, 5000),
             q("Hospital", 3, 20000),
-            q("Pharmacy", 2, 5000),
+            q("Pharmacy", 6, 5000),
             q("Airport", 5, 90000),
             q("Gas Station", 2, 10000),
             q("Bank,ATM", 2, 5000),
             q("Police Station", 2, 15000)
           ]);
           const first = (l, def) => (l === null ? { failed: true } : l?.[0] ? { dist: l[0].dist, name: l[0].name || def } : { none: true });
-          const realAirports = (airportList || []).filter((x) => !/heli|aeroclub|ultraligero|aer[oò]drom/i.test(x.name || ""));
+          const realAirports = (airportList || []).filter((x) => /aeropuert|aeroport|airport/i.test(x.name || "") && !/hotel|parking|aparcamiento|rent|alquiler|heli|aeroclub|ultraligero/i.test(x.name || ""));
+          // Farmacias: primero las que se llaman así; nunca comercios de otro tipo mal clasificados
+          const NOT_PHARM = /nails|uñas|ungles|est[eè]tica|beauty|belleza|peluquer|perruquer|spa\b|tattoo|óptica|optica|veterinar/i;
+          if (pharmacyList) pharmacyList = [...pharmacyList.filter((x) => /farm[aà]c|pharm/i.test(x.name || "")), ...pharmacyList.filter((x) => !/farm[aà]c|pharm/i.test(x.name || "") && !NOT_PHARM.test(x.name || ""))];
           buckets.extra = {
             hospital: first(hospitalList, "Hospital"), pharmacy: first(pharmacyList, "Farmacia"),
             airport: airportList === null ? { failed: true } : first(realAirports, "Aeropuerto"),
@@ -6652,6 +6423,19 @@
         const isExpanded = dataTopBar?.classList.contains("expanded");
         setDataBarExpanded(!isExpanded);
       });
+
+      function setFichaFull(on) {
+        document.body.classList.toggle("ficha-full", Boolean(on));
+        const b = document.getElementById("btnPopupFull");
+        if (b) { b.setAttribute("aria-pressed", on ? "true" : "false"); b.title = on ? "Salir de pantalla completa" : "Pantalla completa"; b.setAttribute("aria-label", on ? "Salir de pantalla completa" : "Ver la ficha en pantalla completa"); }
+        setTimeout(() => mainMap?.invalidateSize?.(), 60);
+      }
+      window.setFichaFull = setFichaFull;
+      document.getElementById("btnPopupFull")?.addEventListener("click", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        setFichaFull(!document.body.classList.contains("ficha-full"));
+      });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("ficha-full")) setFichaFull(false); });
 
       document.getElementById("btnTogglePopupBody")?.addEventListener("click", (e) => {
         e.preventDefault();

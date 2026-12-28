@@ -107,11 +107,20 @@
     bike: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7.5h5.5L18 16M10 8.5 8.5 5.5H7M12 16l3.5-7.5"/>',
     walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="m10 21 2-6-2.5-3 1.2-4.5L14.5 10 17 11.5M12 15l3 6M9.7 7.5 6.5 9.5 6 12.5"/>',
     chart2: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="m7.5 15 3-3.5 2.5 2 4-5"/>',
-    dot: '<circle class="vi-fill" cx="12" cy="12" r="6.5"/>'
+    dot: '<circle class="vi-fill" cx="12" cy="12" r="6.5"/>',
+    hammer: '<path d="m13.5 6.5 4 4M4 20l9.5-9.5"/><path d="M11 4.5 14.5 3l6 6-1.5 3.5-3-3-1.5 1.5-4-4 1.5-1.5z"/>',
+    users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><path d="M15.5 4.9a3.2 3.2 0 0 1 0 6.2M17.5 14.2c2 .7 3.5 2.8 3.5 5.8"/>',
+    ban: '<circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/>',
+    bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2V16h5v-.1c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>',
+    bug: '<rect x="7" y="8" width="10" height="12" rx="5"/><path d="M9.5 8a2.5 2.5 0 0 1 5 0M12 12v8M7 13H3.5M20.5 13H17M7.5 17.5l-3 2M16.5 17.5l3 2M7.5 9.5l-3-2M16.5 9.5l3-2"/>',
+    book: '<path d="M4.5 5.5A2 2 0 0 1 6.5 3.5H19.5v15H6.5a2 2 0 0 0-2 2z"/><path d="M4.5 20.5a2 2 0 0 1 2-2H19.5v2H6.5M9 8h6"/>',
+    trendDown: '<path d="m3.5 7 6 6 4-4 7 7"/><path d="M15 16h5.5v-5.5"/>',
+    arrowUp: '<path d="M12 20V5M6 11l6-6 6 6"/>'
   };
 
   // Emoji → icono
   const E = {
+    "⛔": "ban", "🚫": "ban", "🔨": "hammer", "🛠": "hammer", "🛡": "shield", "👥": "users", "🐞": "bug", "💡": "bulb", "📘": "book", "📖": "book", "⬆": "arrowUp", "🏷": "tag",
     "🏠": "home", "🏡": "home", "🏚": "home", "🏢": "building", "🏛": "bank", "🏦": "bank", "🏪": "shop",
     "📍": "pin", "🔍": "search", "🔎": "search", "♡": "heart", "♥": "heartFill", "❤": "heartFill",
     "🔔": "bell", "🧮": "calc", "📄": "doc", "📑": "doc", "🧾": "doc", "📰": "doc", "📃": "doc",
@@ -124,7 +133,7 @@
     "🪪": "idcard", "🔗": "link", "💶": "euro", "💸": "euro", "💰": "euro", "🎁": "gift",
     "👁": "eye", "👀": "eye", "📞": "phone", "📱": "phone", "📲": "phone", "📅": "calendar", "🗓": "calendar",
     "📏": "ruler", "📐": "ruler", "⚡": "bolt", "🧭": "compass", "🏥": "hospital", "⚠": "warn",
-    "🖨": "printer", "🚗": "car", "★": "star", "⭐": "star", "📦": "box", "🛡": "shieldCheck",
+    "🖨": "printer", "🚗": "car", "★": "star", "⭐": "star", "📦": "box",
     "🚌": "bus", "🎓": "school", "🏫": "school", "🛒": "cart", "🌳": "tree", "🌲": "tree", "🚆": "train", "🚉": "train",
     "🌊": "beach", "⛰": "tree", "⏳": "hourglass", "🗺": "map", "☰": "list", "👤": "user", "🧑": "user", "🌓": "contrast", "☀": "sun", "🌙": "moon",
     "🎥": "video", "✨": "sparkle", "🍽": "food", "💊": "pill", "🚦": "traffic", "🔒": "lock", "🔑": "key",
@@ -144,6 +153,16 @@
     if (DOTS[ch]) return `<svg class="vi vi-dot" viewBox="0 0 24 24" aria-hidden="true" style="color:${DOTS[ch]}"><use href="#vi-dot"/></svg>`;
     return `<svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><use href="#vi-${E[ch]}"/></svg>`;
   }
+  // Para documentos aparte (informe PDF, cartas…): el icono completo, sin depender de esta página
+  const inlineSvg = (name, color) => `<svg viewBox="0 0 24 24" aria-hidden="true" style="width:1.15em;height:1.15em;vertical-align:-0.2em;fill:none;stroke:${color || "currentColor"};stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:inline-block">${P[name] || ""}</svg>`;
+  window.VVIconsInline = (html) => String(html).split(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>)/i).map((part) => {
+    if (!part || part[0] === "<") return part;
+    return part.replace(RE, (m) => {
+      const ch = base(m);
+      if (DOTS[ch]) return `<span style="display:inline-block;width:.75em;height:.75em;border-radius:50%;background:${DOTS[ch]};vertical-align:-0.05em"></span>`;
+      return E[ch] && P[E[ch]] ? inlineSvg(E[ch]) : m;
+    });
+  }).join("");
   // Para usar desde el código: VVIcon("home")
   window.VVIcon = (name) => (P[name] ? `<svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><use href="#vi-${name}"/></svg>` : "");
 

@@ -3,7 +3,7 @@
   // Todos los botones de cerrar de las ventanas (index.html y pro.js)
   const CLOSE_SEL = [
     "#btnCloseLayersPanel", "#btnCloseTech", "#btnCloseListingModal", "#btnCloseFavModal", "#btnCloseLogin",
-    "#btnCloseCreateAd", "#btnCloseReport", "#btnSettingsClose", "#btnTogglePopupBody", "[data-close-modal]", "[data-pro-close]"
+    "#btnCloseCreateAd", "#btnCloseReport", "#btnSettingsClose", "#btnTogglePopupBody", "#btnPopupFull", "[data-close-modal]", "[data-pro-close]"
   ];
   // Ventanas que se pueden mover y la zona por la que se agarran
   const BOXES = [
@@ -41,7 +41,7 @@
   // Todos los botones de cerrar con el mismo símbolo y una etiqueta accesible
   function normalizeClose(root) {
     root.querySelectorAll(CLOSE_SEL.join(",")).forEach((b) => {
-      if (b.dataset.vvX) return;
+      if (b.dataset.vvX || b.id === "btnPopupFull") return;
       b.dataset.vvX = "1";
       if (!b.getAttribute("aria-label")) b.setAttribute("aria-label", "Cerrar");
       if (!b.title) b.title = b.getAttribute("aria-label");

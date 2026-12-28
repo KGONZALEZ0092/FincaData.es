@@ -41,7 +41,7 @@
     cur = item;
     const photos = (item.photos || []).map(photoUrl).filter(Boolean);
     const ph = el.querySelector("#asPhotos");
-    ph.innerHTML = (photos.length ? photos : ["img/anuncios/salon-1.jpg"]).map((u, i) => `<img src="${esc(u)}" alt="${esc(item.title || "")}" loading="${i ? "lazy" : "eager"}" />`).join("");
+    ph.innerHTML = photos.map((u, i) => `<img src="${esc(u)}" alt="${esc(item.title || "")}" loading="${i ? "lazy" : "eager"}" />`).join("");
     ph.scrollLeft = 0;
     const n = Math.max(1, photos.length);
     el.querySelector("#asCount").textContent = n > 1 ? `1 / ${n}` : "";
