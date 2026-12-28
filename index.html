@@ -7606,7 +7606,7 @@
         { key: "alquiler", group: "Mercado", label: "Precio del alquiler (€/m²/mes)", note: "Índice del Ministerio por sección censal · visible al acercarte", color: "#0ea5e9", make: () => new RentLayer() },
         { key: "comps", group: "Mercado", label: "Precio real de los anuncios (€/m²)", note: "Mediana de los anuncios de venta por cuadrícula · verde, más barato que la media de la vista; rojo, más caro · visible al acercarte", color: "#e11d48", make: () => new CompsHeatLayer() },
         { key: "rentab", group: "Mercado", label: "Rentabilidad del alquiler (%)", note: "Rentabilidad bruta: alquiler oficial frente a valor tasado · municipios > 25.000 hab.", color: "#16a34a", make: () => new YieldLayer() },
-        { key: "cacheadas", group: "Datos guardados", label: "Parcelas guardadas (abren al instante)", note: "Verde: fichas guardadas en este dispositivo · morado: zonas con los datos del Catastro descargados", color: "#16a34a", make: () => new CachedParcelsLayer() },
+        { key: "cacheadas", group: "Datos guardados", label: "Parcelas guardadas (abren al instante)", note: "Morado: parcelas de las zonas descargadas del Catastro (se ven al acercarte) · verde: fichas completas guardadas en este dispositivo", color: "#7c3aed", make: () => new CachedParcelsLayer() },
         { key: "inund_t10", group: "Riesgos", label: "Inundable fluvial · 10 años", note: "Alta probabilidad", color: "#1d4ed8", make: () => wmsOverlay(IDEE_INUNDACIONES, "NZ.Flood.FluvialT10", { attribution: "© MITECO SNCZI" }) },
         { key: "inund_t100", group: "Riesgos", label: "Inundable fluvial · 100 años", note: "Probabilidad media", color: "#3b82f6", make: () => wmsOverlay(IDEE_INUNDACIONES, "NZ.Flood.FluvialT100", { attribution: "© MITECO SNCZI" }) },
         { key: "inund_t500", group: "Riesgos", label: "Inundable fluvial · 500 años", note: "Baja probabilidad", color: "#93c5fd", make: () => wmsOverlay(IDEE_INUNDACIONES, "NZ.Flood.FluvialT500", { attribution: "© MITECO SNCZI" }) },
@@ -8288,14 +8288,23 @@
           if (meta?.teselas?.length) {
             const keys = new Set(meta.teselas);
             const a0 = Math.floor(s * 100), a1 = Math.floor(n * 100), b0 = Math.floor(w * 100), b1 = Math.floor(e * 100);
+            const inView = [];
             if ((a1 - a0 + 1) * (b1 - b0 + 1) <= 2500) {
               for (let a = a0; a <= a1; a++) for (let c = b0; c <= b1; c++) if (keys.has(`${a}_${c}`)) {
+                inView.push([a, c]);
                 layers.push(L.rectangle([[a / 100, c / 100], [(a + 1) / 100, (c + 1) / 100]], { color: "#7c3aed", weight: 1.5, dashArray: "6 5", fillColor: "#7c3aed", fillOpacity: 0.06, interactive: false }));
               }
             }
-            if (m.getZoom() >= 17) {
-              const ps = await C.parcelsInBbox(s, w, n, e).catch(() => null);
-              (ps || []).forEach((p) => layers.push(L.polygon(p.pts, { color: "#7c3aed", weight: 1, opacity: 0.7, fillOpacity: 0.08, interactive: false })));
+            // Las parcelas se pintan zona por zona (aunque parte de la vista no esté descargada)
+            if (m.getZoom() >= 15 && inView.length <= 40) {
+              this._rdr = this._rdr || L.canvas({ padding: 0.2 });
+              const eps = 1e-7;
+              const lists = await Promise.all(inView.map(([a, c]) => C.parcelsInBbox(a / 100 + eps, c / 100 + eps, (a + 1) / 100 - eps, (c + 1) / 100 - eps).catch(() => null)));
+              let cnt = 0;
+              lists.forEach((ps) => (ps || []).forEach((p) => {
+                if (cnt++ > 8000) return;
+                layers.push(L.polygon(p.pts, { renderer: this._rdr, color: "#7c3aed", weight: 1, opacity: 0.75, fillColor: "#a78bfa", fillOpacity: 0.28, interactive: false }));
+              }));
             }
           }
           const now = Date.now();
