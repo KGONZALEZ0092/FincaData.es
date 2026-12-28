@@ -361,9 +361,13 @@
       const P = (la, lo) => `${(ox + (lo - w) * kx * sc).toFixed(1)},${(oy + (n - la) * sc).toFixed(1)}`;
       const yearCol = (y) => (!y ? "#cbd5e1" : y < 1960 ? "#7c2d12" : y < 1980 ? "#c2410c" : y < 2000 ? "#f59e0b" : y < 2010 ? "#84cc16" : "#16a34a");
       const blds = (d.bRes.list || []).slice(0, 2500).filter((b) => b.pts?.length >= 3)
-        .map((b) => `<polygon points="${b.pts.map((p) => P(p[0], p[1])).join(" ")}" fill="${b.use === "1_residential" ? yearCol(b.year) : "#94a3b8"}" stroke="#ffffff" stroke-width=".4"/>`).join("");
+        .map((b) => `<polygon points="${b.pts.map((p) => P(p[0], p[1])).join(" ")}" fill="${b.use === "1_residential" ? yearCol(b.year) : "#94a3b8"}" fill-opacity=".75" stroke="#ffffff" stroke-width=".6"/>`).join("");
       const dots = [...d.listings.sale.list, ...d.listings.rent.list].map((it) => { const [x, y] = P(it.lat, it.lng).split(","); return `<circle cx="${x}" cy="${y}" r="5" fill="${it.op === "alquilar" ? "#2563eb" : color}" stroke="#fff" stroke-width="1.5"/>`; }).join("");
-      return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><rect width="${W}" height="${H}" fill="#f8fafc"/>${blds}<polygon points="${pts.map((p) => P(p[0], p[1])).join(" ")}" fill="none" stroke="#7c3aed" stroke-width="2.5" stroke-dasharray="7 5"/>${dots}</svg>`;
+      // Foto de satélite (IGN, PNOA) que cubre todo el recuadro, con la misma proyección que el dibujo
+      const bw = w - ox / (kx * sc), be = w + (W - ox) / (kx * sc), bn = n + oy / sc, bs = n - (H - oy) / sc;
+      const sat = `https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&SRS=EPSG:4326&BBOX=${[bw, bs, be, bn].map((x) => x.toFixed(6)).join(",")}&WIDTH=${W * 2}&HEIGHT=${H * 2}&FORMAT=image/jpeg`;
+      const ring = pts.map((p) => P(p[0], p[1])).join(" ");
+      return `<div class="zmap"><img src="${sat}" alt="Foto de satélite de la zona" /><svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${blds}<polygon points="${ring}" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/><polygon points="${ring}" fill="none" stroke="#7c3aed" stroke-width="3" stroke-dasharray="8 5" stroke-linejoin="round"/>${dots}</svg></div>`;
     }
 
     function printReport(d) {
@@ -394,7 +398,8 @@
         .kp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .kp div { border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; } .kp small { display: block; color: #64748b; font-size: 10.5px; } .kp b { font-size: 16px; } .kp em { display: block; font-style: normal; color: #64748b; font-size: 10px; }
         table { width: 100%; border-collapse: collapse; } td { padding: 4px 2px; border-bottom: 1px solid #f1f5f9; } td:last-child { text-align: right; font-weight: 700; }
         .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-        svg.map, .mapbox svg { width: 100%; height: auto; max-height: 105mm; display: block; border: 1px solid #e2e8f0; border-radius: 8px; }
+        .zmap { position: relative; width: 100%; aspect-ratio: 700 / 380; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; background: #e2e8f0; }
+        .zmap img, .zmap svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
         .lg { display: flex; flex-wrap: wrap; gap: 10px; font-size: 10.5px; color: #475569; margin-top: 4px; } .lg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }
         .note { color: #64748b; font-size: 10px; margin-top: 14px; }
         .print-bar { position: sticky; top: 0; background: #0f172a; color: #fff; padding: 10px; text-align: center; z-index: 2; }
@@ -427,7 +432,7 @@
             ${row("Casas unifamiliares", fmtInt(builds.houses))}
             ${row("Año mediano", builds.medianYear ? String(Math.round(builds.medianYear)) : "—")}
             ${builds.byAge.map(([l, v]) => row(`Construidos ${l.toLowerCase()}`, fmtInt(v))).join("")}
-          </table>` : `<p class="sub">Sin datos de edificios del Catastro para esta zona.</p>`}</div>
+          </table>` : `<p class="sub">${d.bRes.tooBig ? "La zona es demasiado grande para consultar los edificios del Catastro (máx. ≈ 6 km²)." : d.bRes.error ? `El Catastro no respondió al preparar el informe (${esc(d.bRes.error)}). Vuelve a generarlo más tarde.` : "Sin datos de edificios del Catastro para esta zona."}</p>`}</div>
         </div>
         ${builds ? `<h2>Oportunidades</h2><table>
           ${row("Edificios con inspección técnica (ITE) este año o el próximo", fmtInt(builds.ite.length))}
