@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Oferta real de viviendas (Landerist, CC BY 4.0) para los comparables de la ficha.
+
+Descarga cada día los anuncios publicados y retirados (últimos 90 días) de las webs de inmobiliarias
+que recoge Landerist (https://landerist.com/downloads/es/), se queda solo con viviendas en venta o
+alquiler con ubicación y datos razonables, y los guarda en teselas de 0,5° x 0,5°:
+
+  data/oferta/meta.json            fuentes, fecha, campos y recuento
+  data/oferta/c_<lat2>_<lng2>.json anuncios de la tesela (lat2 = floor(lat*2), lng2 = floor(lng*2))
+
+No se guardan fotos, descripciones ni teléfonos: solo los datos para comparar y el enlace al anuncio
+original de la inmobiliaria.
+
+Uso: python3 tools/datos/oferta.py [--out data/oferta]
+"""
+import argparse, collections, datetime as dt, json, math, os, re, sys, unicodedata, urllib.request
+
+INDEX = "https://landerist.com/downloads/es/"
+UA = {"User-Agent": "Viviendia-datos/1.0 (+https://github.com/KGONZALEZ0092/Viviendia)"}
+FIELDS = ["lat", "lng", "op", "price", "m2", "beds", "baths", "year", "host", "path", "since", "until", "approx", "sub"]
+SUBTYPES = ["", "apartment", "penthouse", "duplex", "studio", "house", "detached", "semidetached", "terraced", "rustic", "loft", "chalet", "villa"]
+
+
+def get(url, timeout=180):
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def norm(s):
+    s = unicodedata.normalize("NFD", str(s or "").lower())
+    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+def num(v):
+    try:
+        v = float(v)
+        return v if math.isfinite(v) else None
+    except (TypeError, ValueError):
+        return None
+
+
+HOME_URL = re.compile(r"(^|[/_-])(piso|pisos|casa|casas|chalet|chalets|atico|duplex|apartamento|apartamentos|vivienda|viviendas|estudio|adosado|pareado|unifamiliar|villa|flat|apartment|house|penthouse|townhouse|habitatge|pis|loft)([/_-]|$)")
+NOT_HOME_URL = re.compile(r"(^|[/_-])(terreno|terrenos|solar|solares|parcela|finca-rustica|garaje|parking|plaza-de-garaje|trastero|local|locales|nave|naves|oficina|oficinas|edificio)([/_-]|$)")
+
+
+def is_home(x):
+    """Landerist clasifica mal muchos pisos (p. ej. como «land»): se recuperan por el enlace o los dormitorios."""
+    if x.get("propertyType") not in ("land", "room", "building", None, ""):
+        return False
+    url = ((x.get("sources") or [{}])[0].get("sourceUrl") or "").lower()
+    path = re.sub(r"^https?://[^/]+", "", url)
+    if NOT_HOME_URL.search(path):
+        return False
+    beds = num(x.get("bedrooms"))
+    return bool(HOME_URL.search(path)) or bool(beds and beds >= 1 and x.get("propertyType") != "room")
+
+
+def valid(x):
+    """Devuelve el registro limpio o None si el anuncio no sirve como comparable."""
+    if x.get("operation") not in ("sell", "rent"):
+        return None
+    if x.get("propertyType") != "home" and not is_home(x):
+        return None
+    lat, lng = num(x.get("latitude")), num(x.get("longitude"))
+    if lat is None or lng is None or not (27 <= lat <= 44.5 and -18.5 <= lng <= 4.6):
+        return None
+    rent = x["operation"] == "rent"
+    price = num((x.get("price") or {}).get("amount"))
+    m2 = num(x.get("propertySize"))
+    if not price or not m2 or not (15 <= m2 <= 1500):
+        return None
+    pm2 = price / m2
+    if rent and not (150 <= price <= 25000 and 2 <= pm2 <= 80):
+        return None
+    if not rent and not (15000 <= price <= 30_000_000 and 250 <= pm2 <= 25000):
+        return None
+    src = (x.get("sources") or [{}])[0]
+    url = src.get("sourceUrl") or ""
+    if not url.startswith("http"):
+        return None
+    # Ubicación incoherente: el municipio del anuncio no aparece en su enlace ni en su texto,
+    # pero el enlace nombra otra capital (p. ej. un piso de «malaga» situado en Madrid).
+    lau = norm(x.get("lauName"))
+    hay = norm(url) + " " + norm(x.get("description"))[:3000] + " " + norm(x.get("address"))
+    if lau and lau not in hay and any(c in norm(url) for c in CAPITALES if c != lau):
+        return None
+    beds, baths, year = num(x.get("bedrooms")), num(x.get("bathrooms")), num(x.get("constructionYear"))
+    since = (x.get("listingDate") or "")[:10]
+    until = (x.get("unlistingDate") or "")[:10] if x.get("listingStatus") == "unpublished" else ""
+    sub = x.get("propertySubtype") or ""
+    return {
+        "lat": round(lat, 5), "lng": round(lng, 5), "op": 1 if rent else 0, "price": round(price), "m2": round(m2),
+        "beds": int(beds) if beds and 0 < beds < 30 else None, "baths": int(baths) if baths and 0 < baths < 20 else None,
+        "year": int(year) if year and 1700 <= year <= dt.date.today().year + 3 else None,
+        "url": url, "since": since or None, "until": until or None,
+        "approx": 0 if x.get("locationIsAccurate") else 1, "sub": SUBTYPES.index(sub) if sub in SUBTYPES else 0,
+    }
+
+
+CAPITALES = [norm(c) for c in (
+    "madrid barcelona valencia sevilla malaga zaragoza murcia palma bilbao alicante cordoba valladolid vigo gijon "
+    "granada vitoria coruna elche oviedo badajoz cartagena terrassa jerez sabadell mostoles alcala pamplona almeria "
+    "fuenlabrada leganes donostia santander castellon burgos albacete getafe alcorcon logrono salamanca huelva marbella "
+    "lleida tarragona leon cadiz jaen ourense girona lugo caceres melilla ceuta guadalajara toledo pontevedra palencia "
+    "ciudad real zamora avila cuenca huesca segovia soria teruel"
+).split()]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default="data/oferta")
+    a = ap.parse_args()
+    page = get(INDEX).decode("utf-8", "ignore")
+    files = sorted(set(re.findall(r'https://landerist-downloads\.s3\.amazonaws\.com/ES/Hosts/es-listings-(?:published|unpublished)-[^"]+\.json', page)))
+    if len(files) < 10:
+        sys.exit(f"Índice de Landerist inesperado: {len(files)} archivos")
+    hosts, recs, seen, stats = [], [], set(), collections.Counter()
+    for f in files:
+        host = re.search(r"-(?:published|unpublished)-(.+)\.json$", f).group(1)
+        try:
+            data = json.loads(get(f))
+        except Exception as e:  # una inmobiliaria caída no detiene el resto
+            print(f"  ! {host}: {e}", file=sys.stderr)
+            stats["error"] += 1
+            continue
+        n0 = len(recs)
+        for x in data.get("listings", []):
+            r = valid(x)
+            stats["total"] += 1
+            if not r:
+                continue
+            key = (round(r["lat"], 4), round(r["lng"], 4), r["op"], r["price"], r["m2"])
+            if key in seen:
+                stats["duplicado"] += 1
+                continue
+            seen.add(key)
+            if host not in hosts:
+                hosts.append(host)
+            r["host"] = hosts.index(host)
+            base = re.match(r"https?://[^/]+", r["url"]).group(0)
+            r["path"] = r.pop("url")[len(base):] if base.replace("www.", "").endswith(host.replace("www.", "")) else r.pop("url")
+            recs.append(r)
+        print(f"  {host}: {len(recs) - n0} anuncios válidos", file=sys.stderr)
+    # Muchas viviendas con las mismas coordenadas exactas: ubicación de centro de calle o municipio
+    clus = collections.Counter((r["lat"], r["lng"]) for r in recs)
+    for r in recs:
+        if clus[(r["lat"], r["lng"])] >= 6:
+            r["approx"] = 1
+    cells = collections.defaultdict(list)
+    for r in recs:
+        cells[(math.floor(r["lat"] * 2), math.floor(r["lng"] * 2))].append([r[k] for k in FIELDS])
+    os.makedirs(a.out, exist_ok=True)
+    for old in os.listdir(a.out):
+        if old.startswith("c_") and old.endswith(".json"):
+            os.remove(os.path.join(a.out, old))
+    for (la, lo), rows in cells.items():
+        rows.sort(key=lambda r: (r[0], r[1]))
+        with open(os.path.join(a.out, f"c_{la}_{lo}.json"), "w", encoding="utf-8") as fh:
+            json.dump({"c": FIELDS, "r": rows}, fh, ensure_ascii=False, separators=(",", ":"))
+    meta = {
+        "fuente": "Landerist (landerist.com), anuncios de webs de inmobiliarias. Licencia CC BY 4.0.",
+        "fecha": dt.date.today().isoformat(), "campos": FIELDS, "subtipos": SUBTYPES,
+        "hosts": hosts, "teselas": sorted(f"{la}_{lo}" for la, lo in cells),
+        "anuncios": len(recs), "venta": sum(1 for r in recs if r["op"] == 0), "alquiler": sum(1 for r in recs if r["op"] == 1),
+        "retirados": sum(1 for r in recs if r["until"]), "revisados": stats["total"], "duplicados": stats["duplicado"],
+    }
+    with open(os.path.join(a.out, "meta.json"), "w", encoding="utf-8") as fh:
+        json.dump(meta, fh, ensure_ascii=False, indent=1)
+    print(json.dumps({k: v for k, v in meta.items() if k not in ("teselas", "campos", "subtipos")}, ensure_ascii=False), file=sys.stderr)
+    if len(recs) < 1000:
+        sys.exit("Demasiados pocos anuncios válidos: no se publican")
+
+
+if __name__ == "__main__":
+    main()

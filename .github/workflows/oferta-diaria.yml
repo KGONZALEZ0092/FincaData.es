@@ -1,0 +1,50 @@
+# Descarga cada noche la oferta real de viviendas (anuncios de webs de inmobiliarias recopilados por
+# Landerist, licencia CC BY 4.0) y actualiza data/oferta/ para los comparables de la ficha y del informe.
+# Se publica directamente en la rama en la que se ejecuta (la que sirve GitHub Pages).
+name: Oferta diaria
+
+on:
+  schedule:
+    # 03:23 UTC: Landerist publica sus archivos hacia las 23:45 UTC
+    - cron: "23 3 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: oferta-diaria
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Descargar y preparar la oferta
+        run: python3 tools/datos/oferta.py --out data/oferta
+      - name: Comprobar el resultado
+        run: |
+          python3 - <<'PY'
+          import json
+          m = json.load(open("data/oferta/meta.json"))
+          assert m["anuncios"] >= 5000, f"pocos anuncios: {m['anuncios']}"
+          assert len(m["teselas"]) >= 50, "pocas teselas"
+          print(m["fecha"], m["anuncios"], "anuncios en", len(m["teselas"]), "teselas")
+          PY
+      - name: Publicar si hay cambios
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/oferta
+          if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
+          git commit -m "Oferta diaria de viviendas ($(date -u +%F))"
+          for i in 1 2 3; do
+            git push && exit 0
+            sleep $((i * 10)); git pull --rebase
+          done
+          exit 1

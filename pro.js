@@ -273,17 +273,24 @@
     }
 
     // ---------------------------------------------------------------- comparables
-    function comparables(lat, lng, { op = "comprar", maxKm = 3, limit = 8, excludeRc } = {}) {
+    // Comparables: anuncios del portal + oferta real de webs de inmobiliarias (Landerist, oferta.js).
+    // Con superficie conocida, solo viviendas de tamaño parecido (50 %–180 %). Los anuncios de ejemplo
+    // solo se usan si no hay al menos 3 reales.
+    function comparables(lat, lng, { op = "comprar", maxKm = 3, limit = 8, excludeRc, area = null } = {}) {
       let items = [];
       try { items = VV.getAllListings() || []; } catch (_) { items = []; }
-      const list = items
+      const own = items
         .filter((i) => i && i.op === op && Number.isFinite(i.lat) && Number.isFinite(i.lng) && i.price > 0 && i.area > 0)
+        .filter((i) => !/terreno|solar|parcela|garaje|parking|trastero|local|nave|oficina/i.test(`${i.type || ""}`))
         .filter((i) => !excludeRc || !i.rc || String(i.rc).slice(0, 14) !== String(excludeRc).slice(0, 14))
+        .filter((i) => !area || (i.area >= area * 0.5 && i.area <= area * 1.8))
         .map((i) => ({ ...i, km: distKm(lat, lng, i.lat, i.lng), pm2: i.price / i.area }))
-        .filter((i) => i.km <= maxKm)
-        .sort((a, b) => a.km - b.km)
-        .slice(0, limit);
-      return { list, medianPm2: median(list.map((i) => i.pm2)) };
+        .filter((i) => i.km <= maxKm);
+      const real = window.VVOferta ? window.VVOferta.near(lat, lng, { op, maxKm, limit: 80, area }) : [];
+      let pool = own.filter((i) => !(i.isDemo || i.demo)).concat(real);
+      if (pool.length < 3) pool = pool.concat(own.filter((i) => i.isDemo || i.demo));
+      const list = pool.sort((a, b) => a.km - b.km).slice(0, limit);
+      return { list, medianPm2: median(list.map((i) => i.pm2)), real: list.filter((i) => i.source === "landerist").length };
     }
 
     // ---------------------------------------------------------------- ajustes de valoración
@@ -410,7 +417,7 @@
     }
     function valuation(rc) {
       const zonePm2 = state.market?.price && sameSpot(state.market) ? state.market.price : null;
-      const comp = comparables(state.lat, state.lng, { excludeRc: state.rc });
+      const comp = comparables(state.lat, state.lng, { excludeRc: state.rc, area: num(rc.sup) ?? (state.valSup > 0 ? state.valSup : null) });
       const basePm2 = rc.base === "manual" ? num(rc.pm2) : rc.base === "comparables" ? comp.medianPm2 : zonePm2;
       const sup = num(rc.sup) ?? (state.valSup > 0 ? state.valSup : null);
       const adjs = ADJ.filter(([k]) => rc.adj[k]).map(([k, label]) => [label, Number(rcfg.adjPct[k]) || 0]);
@@ -556,10 +563,13 @@
       }
       if (S.comparables) {
         const c = v.comp;
-        parts.push(rSec("Comparables cercanos", c.list.length ? `<table><thead><tr><th>Inmueble</th><th class="n">Dist.</th><th class="n">m²</th><th class="n">Precio</th><th class="n">€/m²</th></tr></thead><tbody>
-            ${c.list.map((i) => `<tr><td>${esc(i.title || i.type || "Inmueble")}${i.isDemo || i.demo ? " (ejemplo)" : ""}</td><td class="n">${esc(i.km < 1 ? `${fmtInt(Math.round(i.km * 1000))} m` : `${i.km.toFixed(1).replace(".", ",")} km`)}</td><td class="n">${esc(fmtInt(i.area))}</td><td class="n">${esc(eur(i.price))}</td><td class="n">${esc(fmtInt(Math.round(i.pm2)))}</td></tr>`).join("")}
-          </tbody></table><div style="margin-top:5px;">${rRow("Mediana €/m²", eurM2(c.medianPm2))}</div>`
-          : `<div class="muted">No hay inmuebles en venta publicados a menos de 3 km.</div>`, "Fuente: anuncios publicados en Viviendia."));
+        const O = window.VVOferta;
+        const st = (i) => i.source === "landerist" ? O.statusText(i) : "En Viviendia";
+        parts.push(rSec("Comparables cercanos", c.list.length ? `<table><thead><tr><th>Inmueble</th><th class="n">Dist.</th><th class="n">m²</th><th class="n">Precio</th><th class="n">€/m²</th><th>Estado</th></tr></thead><tbody>
+            ${c.list.map((i) => `<tr><td>${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title || i.type || "Inmueble")}</a>` : esc(i.title || i.type || "Inmueble")}${i.isDemo || i.demo ? " (ejemplo)" : ""}${i.host ? `<br><span class="muted" style="font-size:7.5pt">${esc(i.host)}</span>` : ""}</td><td class="n">${esc(i.km < 1 ? `${fmtInt(Math.round(i.km * 1000))} m` : `${i.km.toFixed(1).replace(".", ",")} km`)}${i.approx ? "*" : ""}</td><td class="n">${esc(fmtInt(i.area))}</td><td class="n">${esc(eur(i.price))}</td><td class="n">${esc(fmtInt(Math.round(i.pm2)))}</td><td style="font-size:8pt">${esc(st(i))}</td></tr>`).join("")}
+          </tbody></table><div style="margin-top:5px;">${rRow("Mediana €/m²", eurM2(c.medianPm2))}</div>${c.list.some((i) => i.approx) ? `<div class="muted" style="font-size:7.5pt">* Ubicación aproximada del anuncio (calle o zona).</div>` : ""}`
+          : `<div class="muted">No hay viviendas en venta de tamaño parecido anunciadas a menos de 3 km.</div>`,
+          `Precios de oferta, no de venta. Fuentes: ${c.real ? `${O.SOURCE}${c.list.length > c.real ? " y anuncios publicados en Viviendia" : ""}` : "anuncios publicados en Viviendia"}.`));
       }
       if (S.mercado) {
         const rows = sameSpot(state.marketReport) ? state.marketReport.rows : [];
@@ -684,6 +694,8 @@
 
     async function openReport() {
       if (!state.catastro) { showToast("Primero abre la ficha de una parcela"); return; }
+      // Oferta real de la zona para los comparables (como mucho 3 s de espera)
+      if (window.VVOferta) await Promise.race([window.VVOferta.ensure(state.lat, state.lng), new Promise((r) => setTimeout(r, 3000))]).catch(() => {});
       const rc = getRc();
       const extra = { cee: "", ccaa: "Cataluña", alquiler: null };
       const v0 = valuation(rc);
