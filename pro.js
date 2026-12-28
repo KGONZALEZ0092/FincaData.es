@@ -276,9 +276,12 @@
     // Comparables: anuncios del portal + oferta real de webs de inmobiliarias (Landerist, oferta.js).
     // Con superficie conocida, solo viviendas de tamaño parecido (50 %–180 %). Los anuncios de ejemplo
     // solo se usan si no hay al menos 3 reales.
-    function comparables(lat, lng, { op = "comprar", maxKm = 3, limit = 8, excludeRc, area = null } = {}) {
+    function comparables(lat, lng, { op = "comprar", maxKm = 3, limit = 8, excludeRc, area = null, kind } = {}) {
+      // Mismo tipo de inmueble que la parcela: en una deportiva o agraria no se comparan viviendas
+      const ck = kind !== undefined ? kind : (VV.compKindFor ? VV.compKindFor(VV.state?.catastro) : "home");
+      if (!ck) return { list: [], medianPm2: null, real: 0, kind: null };
       let items = [];
-      try { items = VV.getAllListings() || []; } catch (_) { items = []; }
+      try { items = ck === "home" ? (VV.getAllListings() || []) : []; } catch (_) { items = []; }
       const own = items
         .filter((i) => i && i.op === op && Number.isFinite(i.lat) && Number.isFinite(i.lng) && i.price > 0 && i.area > 0)
         .filter((i) => !/terreno|solar|parcela|garaje|parking|trastero|local|nave|oficina/i.test(`${i.type || ""}`))
@@ -286,11 +289,11 @@
         .filter((i) => !area || (i.area >= area * 0.5 && i.area <= area * 1.8))
         .map((i) => ({ ...i, km: distKm(lat, lng, i.lat, i.lng), pm2: i.price / i.area }))
         .filter((i) => i.km <= maxKm);
-      const real = window.VVOferta ? window.VVOferta.near(lat, lng, { op, maxKm, limit: 80, area, strict: true }) : [];
+      const real = window.VVOferta ? window.VVOferta.near(lat, lng, { op, maxKm, limit: 80, area: ck === "home" ? area : null, strict: true, kind: ck }) : [];
       let pool = own.filter((i) => !(i.isDemo || i.demo)).concat(real);
       if (pool.length < 3) pool = pool.concat(own.filter((i) => i.isDemo || i.demo));
       const list = pool.sort((a, b) => (a.retired ? 1 : 0) - (b.retired ? 1 : 0) || (a.km + (a.approx ? 0.3 : 0)) - (b.km + (b.approx ? 0.3 : 0))).slice(0, limit);
-      return { list, medianPm2: median(list.map((i) => i.pm2)), real: list.filter((i) => i.source === "landerist").length };
+      return { list, medianPm2: median(list.map((i) => i.pm2)), real: list.filter((i) => i.source === "landerist").length, kind: ck };
     }
 
     // ---------------------------------------------------------------- ajustes de valoración
@@ -434,7 +437,7 @@
         confText: `Precisión ${num(rcfg.range) == null ? conf.level : "fijada por el agente"} (±${r} %)${num(rcfg.range) == null ? `: ${conf.why.join(", ")}` : ""}`,
         confTip: num(rcfg.range) == null ? conf.tip : "",
         max: total ? Math.round((total * (1 + r / 100)) / 1000) * 1000 : null,
-        baseLabel: rc.base === "manual" ? "Precio por m² introducido por el agente" : rc.base === "comparables" ? `Mediana de ${comp.list.length} comparables cercanos` : (state.market?.label ? `Precio de la zona · ${state.market.label}` : "Precio de la zona")
+        baseLabel: rc.base === "manual" ? "Precio por m² introducido por el agente" : rc.base === "comparables" ? `Mediana de ${comp.list.length} comparables cercanos${comp.kind && comp.kind !== "home" ? ` (${(VV.COMP_KIND_LABEL || {})[comp.kind] || ""})` : ""}` : (state.market?.label ? `Precio de la zona · ${state.market.label}` : "Precio de la zona")
       };
     }
 

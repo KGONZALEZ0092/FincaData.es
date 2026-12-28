@@ -5975,6 +5975,27 @@
         return t;
       }
 
+      // Tipo de anuncio comparable según el uso principal de la parcela (por superficie):
+      // "home" viviendas, "land" terrenos (agrario o rústico sin vivienda), "premise", "office", "industrial", "storage";
+      // null cuando no hay anuncios que sirvan de comparación (deportivo, ocio, cultural, religioso, sanitario…)
+      function compKindFor(cat) {
+        if (!cat) return "home";
+        const by = {};
+        (cat.units || []).forEach((u) => { const k = String(u.uso || "").toLowerCase(); by[k] = (by[k] || 0) + (u.sfc || 1); });
+        const main = Object.entries(by).sort((a, b) => b[1] - a[1])[0]?.[0] || "";
+        if (/residencial|vivienda/.test(main)) return "home";
+        if (/agrari|agr[ií]col|ganad|forest|cultivo/.test(main)) return "land";
+        if (/suelo sin edif|solar/.test(main)) return "land";
+        if (/deport|ocio|hosteler|cultural|religios|sanidad|benefic|espect|singular|especiales/.test(main)) return null;
+        if (/industri/.test(main)) return "industrial";
+        if (/comercial/.test(main)) return "premise";
+        if (/oficina/.test(main)) return "office";
+        if (/almac|estacion|aparcamiento|garaje/.test(main)) return "storage";
+        if (!main && cat.clase === "RU") return "land";
+        return "home";
+      }
+      const COMP_KIND_LABEL = { home: "viviendas", land: "terrenos y fincas rústicas", premise: "locales", office: "oficinas", industrial: "naves industriales", storage: "garajes y almacenes" };
+
       // Precarga los datos del Catastro de una parcela (informe de zona): quedan guardados y su ficha abre sin consultar
       async function prefetchParcel(rc14) {
         rc14 = String(rc14 || "").slice(0, 14).toUpperCase();
@@ -7310,7 +7331,8 @@
           }
         } catch (_) {}
         try {
-          const comps = window.VVOferta?.near?.(state.lat, state.lng, { maxKm: 1.5, area: sup || null, limit: 40, strict: true }) || [];
+          const ck = compKindFor(state.catastro);
+          const comps = ck ? (window.VVOferta?.near?.(state.lat, state.lng, { maxKm: 1.5, area: ck === "home" ? (sup || null) : null, limit: 40, strict: true, kind: ck }) || []) : [];
           const v = comps.map((c) => c.pm2).filter((x) => x > 200 && x < 30000).sort((a, b) => a - b);
           if (v.length >= 3) { out.compPm2 = Math.round(v[Math.floor(v.length / 2)]); out.compN = v.length; }
         } catch (_) {}
@@ -9958,7 +9980,7 @@
         esc, fmtInt, fmtEur, fmtDec, fmtPct, showToast, fetchJsonCached, DATA_BASE, CAT_FACHADA_URL, CAT_INSPIRE_BASE, CAT_JSON_BASE,
         catFetch, parseXml, xmlAll, xmlFirst, ceeReportHtml, fetchCeeCatalonia, ceeLatestList, inCatalonia, zoneCodes, pointInGeometry, rentSectionAt: (a, b) => rentSectionAt(a, b), rentaSeccionAt: (a, b) => rentaSeccionAt(a, b), checkNatura: (a, b) => checkNatura(a, b), setThematicLayer: (k, on) => setThematicLayer(k, on),
         inspectPointData, getAllListings, setDataPopupVisible, setAppMode: (m) => setAppMode(m), openLogin: (m) => openLoginModal(m),
-        portalState, listingMatchesSearch, pointInPoly, analyzeListing, listingPriceCheck, ibiEstimate, iteStatus, checkSiu, listingRiskCheck, listingCatastroCheck, listingCostsCheck, catDnprc, catSummarize, prefetchParcel, runDataSearch, renderPins: () => renderMapPropertyPins(), openListing: (id) => openListingDetail(id), formatPrice,
+        portalState, listingMatchesSearch, pointInPoly, analyzeListing, listingPriceCheck, ibiEstimate, iteStatus, checkSiu, listingRiskCheck, listingCatastroCheck, listingCostsCheck, catDnprc, catSummarize, prefetchParcel, compKindFor, COMP_KIND_LABEL, runDataSearch, renderPins: () => renderMapPropertyPins(), openListing: (id) => openListingDetail(id), formatPrice,
         showSearch: () => { if (!state.searchExpanded) { setSearchMapMode(true); mainMap.invalidateSize({ animate: false, pan: false }); } },
         txt: (id) => document.getElementById(id)?.textContent?.trim() || "—"
       };

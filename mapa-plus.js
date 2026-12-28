@@ -202,14 +202,16 @@
     const ref = rent ? (st.rentEst && st.rentEst.rate) || null : st.market?.price || null;
     const unit = rent ? "€/m²/mes" : "€/m²";
     const fmtM2 = (v) => (rent ? v.toFixed(1).replace(".", ",") : fmtInt(Math.round(v)));
-    const own = (VV().getAllListings?.() || [])
+    // Comparables del mismo tipo que la parcela: en una deportiva o agraria no se comparan viviendas
+    const ck = VV().compKindFor ? VV().compKindFor(st.catastro) : "home";
+    const own = (ck === "home" ? (VV().getAllListings?.() || []) : [])
       .filter((it) => !/terreno|solar|parcela|garaje|parking|trastero|local|nave|oficina/i.test(`${it.type || ""}`))
       .filter((it) => it.op === compOp && Number.isFinite(it.lat) && Number.isFinite(it.lng) && it.price > 0 && it.area > 0)
       .map((it) => ({ it, d: distKm(p, [it.lat, it.lng]), m2: it.price / it.area }))
       .filter((x) => x.d <= COMP_RADIUS_KM);
     // Oferta real de webs de inmobiliarias (Landerist); los anuncios de ejemplo solo si hay menos de 3 reales
     const sup0 = st.catastro && st.valSup > 0 ? st.valSup : null;
-    const real = (window.VVOferta?.near(p[0], p[1], { op: compOp, maxKm: COMP_RADIUS_KM, limit: 60, area: sup0, strict: true }) || [])
+    const real = (ck ? (window.VVOferta?.near(p[0], p[1], { op: compOp, maxKm: COMP_RADIUS_KM, limit: 60, area: ck === "home" ? sup0 : null, strict: true, kind: ck }) || []) : [])
       .map((it) => ({ it, d: it.km, m2: it.pm2 }));
     let pool = own.filter((x) => !(x.it.isDemo || x.it.demo)).concat(real);
     if (pool.length < 3) pool = pool.concat(own.filter((x) => x.it.isDemo || x.it.demo));
@@ -217,22 +219,26 @@
     const list = pool.sort((a, b) => (a.it.retired ? 1 : 0) - (b.it.retired ? 1 : 0) || (a.d + (a.it.approx ? 0.3 : 0)) - (b.d + (b.it.approx ? 0.3 : 0))).slice(0, 40);
     const nReal = list.filter((x) => x.it.source === "landerist").length;
     const med = median(list.map((x) => x.m2));
-    const base = ref || med;
+    const base = ck === "home" ? (ref || med) : med;
     const cls = (v) => { const r = base ? v / base - 1 : 0; return r < -0.05 ? "lo" : r > 0.05 ? "hi" : "eq"; };
     const pct = (v) => { if (!base) return ""; const r = Math.round((v / base - 1) * 100); return `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r)} %`; };
     const body = document.getElementById("compBody");
-    if (!list.length) {
-      body.innerHTML = `<div class="mp-note">No hay anuncios ${rent ? "de alquiler" : "en venta"} a menos de ${COMP_RADIUS_KM} km.</div>`;
+    const kindTxt = (VV().COMP_KIND_LABEL || {})[ck] || "inmuebles";
+    if (!ck) {
+      body.innerHTML = `<div class="mp-note">Por el uso de esta parcela (deportivo, ocio, cultural, sanitario o similar) no hay anuncios de viviendas ni de otros inmuebles que sirvan de comparación.</div>`;
+    } else if (!list.length) {
+      body.innerHTML = `<div class="mp-note">No hay anuncios de ${kindTxt} ${rent ? "en alquiler" : "en venta"} a menos de ${COMP_RADIUS_KM} km.</div>`;
     } else {
       const sup = st.catastro && st.valSup > 0 ? st.valSup : null;
-      const est = sup && med ? med * sup : null;
+      const est = ck === "home" && sup && med ? med * sup : null;
       body.innerHTML = `
+        ${ck !== "home" ? `<div class="mp-note" style="margin-bottom:6px">Por el uso de la parcela se comparan anuncios de <b>${esc(kindTxt)}</b>, no viviendas.</div>` : ""}
         <div class="mp-row"><span>${list.length} anuncio${list.length === 1 ? "" : "s"} · mediana</span><span class="mp-big">${fmtM2(med)} ${unit}</span></div>
-        ${ref ? `<div class="mp-row"><span>Frente al valor de la zona (${fmtM2(ref)} ${unit})</span><span class="mp-diff ${cls(med)}">${pct(med)}</span></div>` : ""}
+        ${ref && ck === "home" ? `<div class="mp-row"><span>Frente al valor de la zona (${fmtM2(ref)} ${unit})</span><span class="mp-diff ${cls(med)}">${pct(med)}</span></div>` : ""}
         ${est ? `<div class="mp-row"><span>Valor con comparables (${fmtInt(Math.round(sup))} m²)</span><span class="mp-big">≈ ${fmtInt(Math.round(est / (rent ? 10 : 1000)) * (rent ? 10 : 1000))} ${rent ? "€/mes" : "€"}</span></div>` : ""}
         ${list.slice(0, compAll ? 40 : 5).map((x) => `<div class="mp-row mp-comp" ${x.it.url ? `data-url="${esc(x.it.url)}"` : `data-open="${esc(x.it.id)}"`}><span><b>${esc(x.it.title || x.it.type || "Anuncio")}</b>${x.it.url ? " ↗" : ""}<br/><span class="mp-note">${x.d < 1 ? `${Math.round(x.d * 1000)} m` : `${x.d.toFixed(1).replace(".", ",")} km`}${x.it.approx ? (x.it.town ? ` aprox. (${esc(x.it.town)})` : " aprox.") : ""} · ${fmtInt(x.it.area)} m² · ${fmtInt(x.it.price)} ${rent ? "€/mes" : "€"}${x.it.source === "landerist" ? ` · ${esc(window.VVOferta.statusText(x.it))} · ${esc(x.it.host)}` : (x.it.isDemo || x.it.demo) ? " · ejemplo" : ""}</span></span><span>${fmtM2(x.m2)} ${unit} <span class="mp-diff ${cls(x.m2)}">${pct(x.m2)}</span></span></div>`).join("")}
         ${list.length > 5 ? `<button type="button" class="cat-link-pill" id="compMore">${compAll ? "Ver menos" : `Ver los ${list.length}`}</button>` : ""}
-        <div class="mp-note">${ref ? "Verde: más barato que el valor de la zona; rojo: más caro." : "Sin valor oficial de la zona: se compara con la mediana de los anuncios."} Precios de oferta, no de venta${sup0 ? `; viviendas de ${fmtInt(Math.round(sup0 * 0.5))} a ${fmtInt(Math.round(sup0 * 1.8))} m²` : ""}. Estimación orientativa, no es una tasación.${nReal ? ` Fuente: ${esc(window.VVOferta.SOURCE)}.` : ""}</div>`;
+        <div class="mp-note">${ref && ck === "home" ? "Verde: más barato que el valor de la zona; rojo: más caro." : "Verde: más barato que la mediana de los anuncios; rojo: más caro."} Precios de oferta, no de venta${sup0 && ck === "home" ? `; viviendas de ${fmtInt(Math.round(sup0 * 0.5))} a ${fmtInt(Math.round(sup0 * 1.8))} m²` : ""}. Estimación orientativa, no es una tasación.${nReal ? ` Fuente: ${esc(window.VVOferta.SOURCE)}.` : ""}</div>`;
     }
     // Marcadores
     if (compLayer) { VV().map.removeLayer(compLayer); compLayer = null; }
