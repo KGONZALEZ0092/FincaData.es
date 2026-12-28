@@ -27,6 +27,16 @@ jobs:
           python-version: "3.12"
       - name: Descargar
         run: python3 tools/datos/cierre_descarga.py /tmp/cierre_raw
+      - name: Procesar y publicar data/cierre.json
+        run: |
+          python3 tools/datos/cierre_procesa.py /tmp/cierre_raw data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/cierre.json data/bcn_barris.json
+          if ! git diff --cached --quiet; then
+            git commit -q -m "Precios de cierre actualizados"
+            git pull -q --rebase origin main && git push -q origin HEAD:main
+          fi
       - name: Guardar en la rama datos/cierre-bruto
         run: |
           cd /tmp/cierre_raw

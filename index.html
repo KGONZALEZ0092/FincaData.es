@@ -8569,6 +8569,50 @@
             html += afRow("Renta media por hogar (INE)", `${esc(fmtEur(r[0]))}/año${vsEs != null ? ` · ${esc(fmtPct(vsEs))} vs. España` : ""} · ${esc(String(renta.year))}${rs?.v?.[0] ? " · municipio" : ""}`);
             if (r[1]) html += afRow("Renta media por persona (INE)", `${esc(fmtEur(r[1]))}/año`);
           }
+          // Precio de cierre: lo que se escritura (Registro) frente al valor tasado y a lo que piden los anuncios cercanos
+          const cierreRep = [];
+          try {
+            const ci = await fetchJsonCached(`${DATA_BASE}cierre.json`).catch(() => null);
+            if (seq !== marketSeq) return;
+            const cp = ci?.prov?.[codes.prov];
+            if (cp) {
+              html += afRow("Precio escriturado (Registro)", `<strong>${esc(fmtEur(cp.pm2))}/m²</strong> en la provincia de ${esc(cp.n)}${cp.pm2_yoy != null ? ` · ${esc(fmtPct(cp.pm2_yoy))} anual` : ""} · ${esc(ci.periodo)}`);
+              cierreRep.push(["Precio escriturado (Registro)", `${fmtEur(cp.pm2)}/m² · provincia de ${cp.n} · ${ci.periodo}`]);
+              html += afRow("Compraventas de vivienda", `${esc(fmtInt(cp.num))} en los últimos 12 meses en la provincia${cp.num_yoy != null ? ` · ${esc(fmtPct(cp.num_yoy))} frente al año anterior` : ""}`);
+              cierreRep.push(["Compraventas de vivienda (provincia, 12 meses)", `${fmtInt(cp.num)}${cp.num_yoy != null ? ` · ${fmtPct(cp.num_yoy)} anual` : ""}`]);
+              let closeEst = null;
+              if (zone && prov?.[0]) {
+                closeEst = Math.round(zone.price * cp.pm2 / prov[0] / 10) * 10;
+                html += afRow("Precio de cierre estimado aquí", `<strong>≈ ${esc(fmtEur(closeEst))}/m²</strong> · valor de la zona ajustado a lo que se escritura en la provincia (${esc(fmtPct(Math.round((cp.pm2 / prov[0] - 1) * 1000) / 10))} frente al valor tasado)`);
+                cierreRep.push(["Precio de cierre estimado", `≈ ${fmtEur(closeEst)}/m²`]);
+              }
+              const O = window.VVOferta;
+              if (closeEst && O?.near) {
+                try { await O.ensure?.(lat, lng, 1.5); } catch (_) {}
+                const ask = (O.near(lat, lng, { op: "comprar", maxKm: 1.5, limit: 400 }) || []).filter((x) => !x.retired && x.pm2 > 300 && x.pm2 < 25000).map((x) => x.pm2).sort((a2, b2) => a2 - b2);
+                if (ask.length >= 5) {
+                  const med = ask.length % 2 ? ask[ask.length >> 1] : (ask[ask.length / 2 - 1] + ask[ask.length / 2]) / 2;
+                  const gap = Math.round((med / closeEst - 1) * 100);
+                  html += afRow("Pedido frente a cierre", `Los anuncios cercanos piden <strong>${esc(fmtEur(Math.round(med)))}/m²</strong> (${esc(fmtInt(ask.length))} en venta a menos de 1,5 km): <strong>${gap >= 0 ? "+" : "−"}${Math.abs(gap)} %</strong> sobre el cierre estimado`, gap > 15 ? "no" : "");
+                  cierreRep.push(["Pedido frente a cierre", `${fmtEur(Math.round(med))}/m² en anuncios cercanos · ${gap >= 0 ? "+" : "−"}${Math.abs(gap)} % sobre el cierre estimado`]);
+                }
+              }
+            }
+            // Barcelona: compraventas del barrio (notarías, Ayuntamiento)
+            if (codes.muni === "08019" && ci?.bcn) {
+              const geo = await fetchJsonCached(`${DATA_BASE}bcn_barris.json`).catch(() => null);
+              if (seq !== marketSeq) return;
+              const inLines = (ls) => { let c = false; for (const l of ls) for (let i = 1; i < l.length; i++) { const [x1, y1] = l[i - 1], [x2, y2] = l[i]; if ((y1 > lat) !== (y2 > lat) && lng < (x2 - x1) * (lat - y1) / (y2 - y1) + x1) c = !c; } return c; };
+              const f = (geo || []).find((g) => inLines(g.l));
+              const b = f && ci.bcn.barris[f.c];
+              if (b) {
+                const ch = b.prev12 ? Math.round((b.num12 / b.prev12 - 1) * 100) : null;
+                html += afRow(`Compraventas en ${b.n}`, `<strong>${esc(fmtInt(b.num12))}</strong> viviendas en los últimos 12 meses (hasta ${esc(ci.bcn.periodo)})${ch != null ? ` · ${esc(fmtPct(ch))} frente al año anterior` : ""}`);
+                cierreRep.push([`Compraventas en ${b.n} (12 meses)`, `${fmtInt(b.num12)}${ch != null ? ` · ${fmtPct(ch)} anual` : ""}`]);
+              }
+            }
+            if (cierreRep.length) html += `<div class="afeccion-row muted">Precio escriturado: Colegio de Registradores (Estadística Registral Inmobiliaria, datos abiertos ODbL)${codes.muni === "08019" ? "; compraventas por barrio: Ayuntamiento de Barcelona, a partir de escrituras notariales (CC BY 4.0)" : ""}. El cierre estimado es orientativo.</div>`;
+          } catch (_) {}
           if (ipv) {
             html += afRow("Precio vivienda (IPV, INE)", `${esc(fmtPct(ipv.general))} anual en ${esc(ipv.ccaa)}${ipv.used != null ? ` · segunda mano ${esc(fmtPct(ipv.used))}` : ""} · ${esc(ipv.period)}`);
           }
@@ -8586,7 +8630,7 @@
           list.innerHTML = html;
           if (chartData && window.VVChart) window.VVChart.mount(document.getElementById("priceChart"), chartData);
           setText("marketBadge", zone ? `${fmtEur(zone.price)}/m²` : "—");
-          state.marketReport = { lat, lng, hist: chartData, rows: [...(zone ? [[zone.est ? "Valor estimado" : "Valor tasado medio", `${zone.est ? "≈ " : ""}${fmtEur(zone.price)}/m² · ${zone.label}`]] : []), ...(rent?.report || [])] };
+          state.marketReport = { lat, lng, hist: chartData, rows: [...(zone ? [[zone.est ? "Valor estimado" : "Valor tasado medio", `${zone.est ? "≈ " : ""}${fmtEur(zone.price)}/m² · ${zone.label}`]] : []), ...cierreRep, ...(rent?.report || [])] };
           loadIbiIte({ codes, zone }).catch(() => {});
         } catch (err) {
           if (seq !== marketSeq) return;

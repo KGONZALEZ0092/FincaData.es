@@ -23,6 +23,12 @@ def num(v):
         return None
 
 
+# Si una fuente falla en esta ejecución se conserva lo que ya había
+prev = {}
+try:
+    prev = json.load(open(os.path.join(DATA, "cierre.json")))
+except Exception:  # noqa: BLE001
+    pass
 out = {"fuente": "Colegio de Registradores (Estadística Registral Inmobiliaria, datos abiertos, ODbL) y Ayuntamiento de Barcelona (compraventas ante notario, CC BY 4.0)"}
 
 # ---- Registradores: compraventas de vivienda por provincia, trimestral (cifras anuales móviles) ----
@@ -77,23 +83,29 @@ if bcn:
     out["bcn"] = {"periodo": f"{last[1]:02d}/{last[0]}", "desde": f"{last24[0][1]:02d}/{last24[0][0]}", "barris": barris,
                   "nota": "Compraventas de vivienda ante notario geolocalizadas. -1 = menos de 5 en el mes (dato protegido)."}
 
+for k in ("nac", "prov", "periodo", "bcn"):
+    if k not in out and k in prev:
+        out[k] = prev[k]
 json.dump(out, open(os.path.join(DATA, "cierre.json"), "w"), ensure_ascii=False, separators=(",", ":"))
 print("cierre.json", out.get("periodo"), len(out.get("prov", {})), "provincias,", len(out.get("bcn", {}).get("barris", {})), "barrios BCN")
 
-# ---- Contornos de los barrios de Barcelona (WKT en WGS84) ----
-src = sorted(glob.glob(os.path.join(RAW, "barcelona_barris__*Barris*.csv")))
-if src:
+# ---- Contornos de los barrios de Barcelona (OpenStreetMap, ODbL): tramos del borde exterior ----
+osm = os.path.join(RAW, "osm_barris_bcn.json")
+if os.path.exists(osm):
     feats = []
-    for r in csv.DictReader(open(src[-1], encoding="utf-8-sig")):
-        wkt = r.get("geometria_wgs84") or r.get("geometria_etrs89") or ""
-        if "wgs84" not in [k.lower() for k in r if "geometria" in k.lower()] and not r.get("geometria_wgs84"):
+    for e in json.load(open(osm))["elements"]:
+        ref = (e.get("tags", {}).get("ref") or "").strip()
+        if not ref.isdigit() or not (1 <= int(ref) <= 73):
             continue
-        rings = []
-        for poly in re.findall(r"\(\(([^()]+)\)", wkt):
-            pts = [tuple(map(float, p.split())) for p in poly.split(",")]
-            step = max(1, len(pts) // 250)
-            rings.append([[round(x, 5), round(y, 5)] for x, y in pts[::step]] + [[round(pts[-1][0], 5), round(pts[-1][1], 5)]])
-        if rings:
-            feats.append({"c": str(int(r["codi_barri"])), "n": r.get("nom_barri", ""), "r": rings})
-    json.dump(feats, open(os.path.join(DATA, "bcn_barris.json"), "w"), ensure_ascii=False, separators=(",", ":"))
+        lines = []
+        for m in e.get("members", []):
+            if m.get("type") != "way" or m.get("role") not in ("outer", "") or not m.get("geometry"):
+                continue
+            pts = [[round(g["lon"], 5), round(g["lat"], 5)] for g in m["geometry"]]
+            step = max(1, len(pts) // 120)
+            lines.append(pts[::step] + ([pts[-1]] if (len(pts) - 1) % step else []))
+        if lines:
+            feats.append({"c": ref, "n": e["tags"].get("name", ""), "l": lines})
+    if len(feats) >= 70:
+        json.dump(feats, open(os.path.join(DATA, "bcn_barris.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     print("bcn_barris.json", len(feats), "barrios")
