@@ -120,9 +120,9 @@ manifest[:] = [m for m in manifest if not (m.get("source") == "barcelona_barris"
 
 # Contornos de los barrios de Barcelona desde OpenStreetMap (ODbL): el portal municipal rechaza la descarga automática
 q = '[out:json][timeout:120];area["name"="Barcelona"]["admin_level"="8"]->.a;rel(area.a)["boundary"="administrative"]["admin_level"="10"];out geom;'
-for srv in ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"):
+for srv in ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"):
     try:
-        req = urllib.request.Request(srv, data=urllib.parse.urlencode({"data": q}).encode(), headers={"User-Agent": UA})
+        req = urllib.request.Request(srv, data=urllib.parse.urlencode({"data": q}).encode(), headers={"User-Agent": "FincaData/1.0 (+https://fincadata.es)", "Accept": "application/json"})
         body = urllib.request.urlopen(req, timeout=180).read()
         json.loads(body)
         open(os.path.join(OUT, "osm_barris_bcn.json"), "wb").write(body)
