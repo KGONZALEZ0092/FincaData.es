@@ -3439,7 +3439,10 @@
         center: [DEFAULT_GPS.lat, DEFAULT_GPS.lng],
         zoom: 15,
         zoomControl: false,
-        attributionControl: true
+        attributionControl: true,
+        // Rueda del ratón algo menos sensible que la de serie: cada giro acerca o aleja menos
+        wheelPxPerZoomLevel: 100,
+        wheelDebounceTime: 60
       });
       L.control.zoom({ position: "bottomright", zoomInTitle: "Acercar", zoomOutTitle: "Alejar" }).addTo(mainMap);
       // Botón «Mi ubicación» junto a acercar/alejar (se añade después: Leaflet lo coloca encima del zoom)
@@ -5387,10 +5390,10 @@
         const dLng = searchExtentMeters / (111320 * Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
         const extent = `${(lng - dLng).toFixed(5)},${(lat - dLat).toFixed(5)},${(lng + dLng).toFixed(5)},${(lat + dLat).toFixed(5)}`;
         const url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&category=${encodeURIComponent(categoryName)}&location=${lng.toFixed(5)},${lat.toFixed(5)}&searchExtent=${extent}&maxLocations=${maxLocations}`;
-        const res = await fetch(url, { signal });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (data.error) throw new Error(data.error.message || "ArcGIS");
+        // Guardado 30 días en el dispositivo: la misma parcela no vuelve a consultar los servicios cercanos
+        if (signal?.aborted) throw new Error("Cancelado");
+        const data = await catFetch(url, { timeout: 12000, retries: 0 });
+        if (data?.error) throw new Error(data.error.message || "ArcGIS");
         const cands = Array.isArray(data.candidates) ? data.candidates : [];
         return cands
           .map((c) => {
@@ -5758,7 +5761,7 @@
       // (los datos del Catastro y del urbanismo cambian muy poco; los certificados energéticos, algo más)
       const svcFreshMs = (url) => (/transparenciacatalunya/.test(url) ? 7 : /miteco|eea\.europa/.test(url) ? 90 : 30) * 86400000;
       const svcStatus = {};             // estado por servicio: { ok, cache, down, at, cachedAt }
-      const svcName = (url) => (/catastro\.(meh|hacienda)/.test(url) ? "Catastro" : /transparenciacatalunya/.test(url) ? "Certificados energéticos (ICAEN)" : /fomento\.gob|mivau/.test(url) ? "Urbanismo (SIU)" : /diba\.cat/.test(url) ? "Urbanismo (MUC)" : /miteco|eea\.europa/.test(url) ? "Riesgos y ruido (MITECO/EEA)" : null);
+      const svcName = (url) => (/catastro\.(meh|hacienda)/.test(url) ? "Catastro" : /transparenciacatalunya/.test(url) ? "Certificados energéticos (ICAEN)" : /fomento\.gob|mivau/.test(url) ? "Urbanismo (SIU)" : /diba\.cat/.test(url) ? "Urbanismo (MUC)" : /miteco|eea\.europa/.test(url) ? "Riesgos y ruido (MITECO/EEA)" : /geocode\.arcgis\.com/.test(url) ? "Servicios cercanos (ArcGIS)" : /overpass/.test(url) ? "Servicios cercanos (OpenStreetMap)" : null);
       const cacheable = (url) => !!svcName(url) && !/GetMap|ServidorWMS|OVCFotoFachada/i.test(url);
       async function svcCachePut(url, text, at = Date.now()) {
         if (!("caches" in window) || text.length > 3e6) return;
@@ -5798,7 +5801,8 @@
       // Caché compartida entre los agentes (tabla cat_cache de Supabase): lo que consulta uno sirve a todos.
       // No se comparten las consultas por coordenadas exactas (cada clic es distinto).
       let sharedOff = false;
-      const shareable = (url) => cacheable(url) && !/Consulta_RCCOOR/i.test(url) && url.length <= 600;
+      // Lo de ArcGIS se guarda solo en el dispositivo: sus condiciones no permiten almacenar resultados de forma compartida
+      const shareable = (url) => cacheable(url) && !/Consulta_RCCOOR|geocode\.arcgis\.com/i.test(url) && url.length <= 600;
       async function sharedGet(url) {
         if (sharedOff || !sb || !currentUser || !shareable(url)) return null;
         try {
@@ -5973,6 +5977,42 @@
         const m = t.match(/RDL\s*1\/2004\s*(8\.2\s*[a-d])/i);
         if (m) return USO_LEY[m[1].replace(/\s+/g, "").toLowerCase()] || "Inmueble de características especiales";
         return t;
+      }
+
+      // Foto de fachada: se guarda comprimida en el dispositivo (90 días) y así sale aunque el Catastro no responda
+      // y dentro de las fichas guardadas
+      const fachadaKey = (rc14) => `https://fincadata.local/fachada/${rc14}`;
+      async function fachadaData(rc14) {
+        try {
+          const hit = await svcCacheGet(fachadaKey(rc14));
+          if (hit && Date.now() - hit.at < 90 * 86400000 && hit.text.startsWith("data:image")) return hit.text;
+        } catch (_) {}
+        try {
+          const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 15000);
+          const r = await fetch(`${CAT_FACHADA_URL}${encodeURIComponent(rc14)}`, { signal: ctrl.signal, mode: "cors" });
+          clearTimeout(t);
+          if (!r.ok) return null;
+          const blob = await r.blob();
+          if (!/^image\//.test(blob.type) || blob.size < 1500) return null;
+          const bmp = await createImageBitmap(blob);
+          const k = Math.min(1, 560 / bmp.width);
+          const cv = document.createElement("canvas");
+          cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+          cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+          const url = cv.toDataURL("image/jpeg", 0.72);
+          svcCachePut(fachadaKey(rc14), url);
+          return url;
+        } catch (_) { return null; } // sin permiso del Catastro para leerla (CORS) o sin conexión
+      }
+      async function showFachada(rc14, img, block, isStale = () => false) {
+        const net = `${CAT_FACHADA_URL}${encodeURIComponent(rc14)}`;
+        const cached = await svcCacheGet(fachadaKey(rc14)).catch(() => null);
+        if (isStale()) return;
+        block.hidden = false;
+        if (cached?.text?.startsWith("data:image")) { img.onerror = () => { block.hidden = true; }; img.src = cached.text; return; }
+        img.onerror = () => { block.hidden = true; };
+        img.src = net;
+        fachadaData(rc14).then((d) => { if (d && !isStale() && img.src === net) img.src = d; });
       }
 
       // Tipo de anuncio comparable según el uso principal de la parcela (por superficie):
@@ -6505,9 +6545,7 @@
           const fachadaBlock = document.getElementById("catFachadaBlock");
           const fachadaImg = document.getElementById("catFachadaImg");
           if (building?.hasFachada && fachadaImg) {
-            fachadaImg.onerror = () => { fachadaBlock.hidden = true; };
-            fachadaImg.src = `${CAT_FACHADA_URL}${encodeURIComponent(rc14)}`;
-            fachadaBlock.hidden = false;
+            showFachada(rc14, fachadaImg, fachadaBlock, isStale);
           }
 
           renderCatLinks(cat);
@@ -6557,7 +6595,7 @@
             } else {
               loadAfecciones(afPoint[0], afPoint[1]);
               loadMarket(afPoint[0], afPoint[1]);
-              updateWalkEnvironmentAndDistances(lat, lng, state.municipio);
+              updateWalkEnvironmentAndDistances(afPoint[0], afPoint[1], state.municipio);
             }
           }
         }
@@ -8319,7 +8357,7 @@
       // Parcelas guardadas: verde, fichas guardadas en este dispositivo (abren sin consultar al Catastro);
       // morado discontinuo, zonas con los datos del Catastro descargados en la cuenta
       const CachedParcelsLayer = L.LayerGroup.extend({
-        onAdd(m) { L.LayerGroup.prototype.onAdd.call(this, m); this._fn = () => this._draw(); m.on("moveend", this._fn); document.addEventListener("vv:catlocal", this._fn); this._draw(); },
+        onAdd(m) { L.LayerGroup.prototype.onAdd.call(this, m); this._fn = () => { clearTimeout(this._tm); this._tm = setTimeout(() => this._draw(), 300); }; m.on("moveend", this._fn); document.addEventListener("vv:catlocal", this._fn); this._draw(); },
         onRemove(m) { m.off("moveend", this._fn); document.removeEventListener("vv:catlocal", this._fn); L.LayerGroup.prototype.onRemove.call(this, m); },
         setOpacity() { return this; },
         async _draw() {
@@ -8337,14 +8375,18 @@
               for (let a = a0; a <= a1; a++) for (let c = b0; c <= b1; c++) if (keys.has(`${a}_${c}`)) inView.push([a, c]);
             }
             // Contorno de los municipios descargados (entero: línea continua; en parte: discontinua)
-            const munis = window.VVMunis && m.getZoom() >= 8 ? await window.VVMunis.load() : [];
+            const munis = window.VVMunis && m.getZoom() >= 9 ? await window.VVMunis.load() : [];
+            // Solo se calculan los municipios que tienen alguna zona descargada (muy pocos): no bloquea el mapa
+            const keyPts = [...keys].map((k) => k.split("_").map(Number));
             munis.forEach((mu) => {
               if (!mu._bb) {
-                const pts = (mu.g.type === "Polygon" ? [mu.g.coordinates] : mu.g.coordinates).flatMap((pp) => pp[0]);
-                mu._bb = [Math.min(...pts.map((q) => q[1])), Math.min(...pts.map((q) => q[0])), Math.max(...pts.map((q) => q[1])), Math.max(...pts.map((q) => q[0]))];
+                let a = 90, b = 180, c = -90, d = -180;
+                for (const pp of (mu.g.type === "Polygon" ? [mu.g.coordinates] : mu.g.coordinates)) for (const [x, y] of pp[0]) { if (y < a) a = y; if (y > c) c = y; if (x < b) b = x; if (x > d) d = x; }
+                mu._bb = [a, b, c, d];
               }
               const [ms, mw, mn, me] = mu._bb;
               if (mn < s || ms > n || me < w || mw > e) return;
+              if (!keyPts.some(([ka, kb]) => ka >= Math.floor(ms * 100) && ka <= Math.floor(mn * 100) && kb >= Math.floor(mw * 100) && kb <= Math.floor(me * 100))) return;
               mu._t = mu._t || C.tilesForGeometry(mu.g);
               const have = mu._t.filter(([a, c]) => keys.has(`${a}_${c}`)).length;
               if (!have) return;
@@ -10002,7 +10044,7 @@
         esc, fmtInt, fmtEur, fmtDec, fmtPct, showToast, fetchJsonCached, DATA_BASE, CAT_FACHADA_URL, CAT_INSPIRE_BASE, CAT_JSON_BASE,
         catFetch, parseXml, xmlAll, xmlFirst, ceeReportHtml, fetchCeeCatalonia, ceeLatestList, inCatalonia, zoneCodes, pointInGeometry, rentSectionAt: (a, b) => rentSectionAt(a, b), rentaSeccionAt: (a, b) => rentaSeccionAt(a, b), checkNatura: (a, b) => checkNatura(a, b), setThematicLayer: (k, on) => setThematicLayer(k, on),
         inspectPointData, getAllListings, setDataPopupVisible, setAppMode: (m) => setAppMode(m), openLogin: (m) => openLoginModal(m),
-        portalState, listingMatchesSearch, pointInPoly, analyzeListing, listingPriceCheck, ibiEstimate, iteStatus, checkSiu, listingRiskCheck, listingCatastroCheck, listingCostsCheck, catDnprc, catSummarize, prefetchParcel, compKindFor, COMP_KIND_LABEL, runDataSearch, renderPins: () => renderMapPropertyPins(), openListing: (id) => openListingDetail(id), formatPrice,
+        portalState, listingMatchesSearch, pointInPoly, analyzeListing, listingPriceCheck, ibiEstimate, iteStatus, checkSiu, listingRiskCheck, listingCatastroCheck, listingCostsCheck, catDnprc, catSummarize, prefetchParcel, fachadaData, compKindFor, COMP_KIND_LABEL, runDataSearch, renderPins: () => renderMapPropertyPins(), openListing: (id) => openListingDetail(id), formatPrice,
         showSearch: () => { if (!state.searchExpanded) { setSearchMapMode(true); mainMap.invalidateSize({ animate: false, pan: false }); } },
         txt: (id) => document.getElementById(id)?.textContent?.trim() || "—"
       };
