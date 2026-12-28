@@ -17,7 +17,7 @@ import argparse, collections, datetime as dt, json, math, os, re, sys, unicodeda
 
 INDEX = "https://landerist.com/downloads/es/"
 UA = {"User-Agent": "FincaData-datos/1.0 (+https://github.com/KGONZALEZ0092/FincaData.es)"}
-FIELDS = ["lat", "lng", "op", "price", "m2", "beds", "baths", "year", "host", "path", "since", "until", "approx", "sub", "p0"]
+FIELDS = ["lat", "lng", "op", "price", "m2", "beds", "baths", "year", "host", "path", "since", "until", "approx", "sub", "p0", "t"]
 SUBTYPES = ["", "apartment", "penthouse", "duplex", "studio", "house", "detached", "semidetached", "terraced", "rustic", "loft", "chalet", "villa"]
 
 
@@ -90,13 +90,91 @@ def valid(x):
     since = (x.get("listingDate") or "")[:10]
     until = (x.get("unlistingDate") or "")[:10] if x.get("listingStatus") == "unpublished" else ""
     sub = x.get("propertySubtype") or ""
+    accurate = bool(x.get("locationIsAccurate"))
+    town = detect_town(lat, lng, url, f"{x.get('address') or ''} {x.get('description') or ''}")
+    if town is not None and not accurate:
+        tl, tg = TOWNS[town][0], TOWNS[town][1]
+        # Solo si el punto está claramente en otra población (su capital más cercana es otra): en las
+        # ciudades grandes la ubicación aproximada dentro del propio municipio es mejor que su centro
+        if km(lat, lng, tl, tg) > 1.5 and nearest_town(lat, lng) != town:
+            lat, lng = tl, tg
     return {
         "lat": round(lat, 5), "lng": round(lng, 5), "op": 1 if rent else 0, "price": round(price), "m2": round(m2),
         "beds": int(beds) if beds and 0 < beds < 30 else None, "baths": int(baths) if baths and 0 < baths < 20 else None,
         "year": int(year) if year and 1700 <= year <= dt.date.today().year + 3 else None,
         "url": url, "since": since or None, "until": until or None,
-        "approx": 0 if x.get("locationIsAccurate") else 1, "sub": SUBTYPES.index(sub) if sub in SUBTYPES else 0,
+        "approx": 0 if accurate else 1, "sub": SUBTYPES.index(sub) if sub in SUBTYPES else 0, "t": town,
     }
+
+
+# ---------------------------------------------------------------- municipio del anuncio
+# Muchos anuncios no traen la ubicación exacta (locationIsAccurate = false): Landerist les pone la de la
+# oficina de la inmobiliaria o la del centro del pueblo. Para no mezclar municipios (p. ej. pisos de Mataró
+# situados en El Masnou) se busca el municipio en el enlace y en el texto del anuncio, entre los municipios
+# a menos de 30 km, y los anuncios aproximados se colocan en el centro de ese municipio.
+ARTICLES = ("el ", "la ", "las ", "los ", "l ", "es ", "sa ", "ses ", "a ", "o ", "os ", "as ")
+TOWNS, TOWN_GRID = [], collections.defaultdict(list)
+
+
+def load_towns(path):
+    try:
+        data = json.load(open(path, encoding="utf-8"))
+    except Exception as e:  # noqa: BLE001
+        print(f"  (sin municipios: {e})", file=sys.stderr)
+        return
+    for lat, lng, name in data:
+        n = norm(name)
+        alts = {n}
+        for a in ARTICLES:
+            if n.startswith(a) and len(n) - len(a) >= 5:
+                alts.add(n[len(a):])
+        alts = {x for x in alts if len(x) >= 4}
+        if not alts:
+            continue
+        i = len(TOWNS)
+        TOWNS.append((lat, lng, name, [re.compile(r"(?<![a-z0-9])" + re.escape(x).replace(r"\ ", r"[ -]") + r"(?![a-z0-9])") for x in sorted(alts, key=len, reverse=True)], sorted(alts, key=len)[0]))
+        TOWN_GRID[(round(lat * 4), round(lng * 4))].append(i)
+
+
+def km(a, b, c, d):
+    return math.hypot((a - c) * 111.2, (b - d) * 111.2 * math.cos(math.radians(a)))
+
+
+def nearest_town(lat, lng):
+    best, bd = None, 1e9
+    for di in range(-1, 2):
+        for dj in range(-1, 2):
+            for i in TOWN_GRID.get((round(lat * 4) + di, round(lng * 4) + dj), []):
+                d = km(lat, lng, TOWNS[i][0], TOWNS[i][1])
+                if d < bd:
+                    best, bd = i, d
+    return best
+
+
+def detect_town(lat, lng, url, text):
+    """Índice del municipio que nombra el anuncio (o None)."""
+    if not TOWNS:
+        return None
+    cand = []
+    for di in range(-2, 3):
+        for dj in range(-2, 3):
+            for i in TOWN_GRID.get((round(lat * 4) + di, round(lng * 4) + dj), []):
+                if km(lat, lng, TOWNS[i][0], TOWNS[i][1]) <= 30:
+                    cand.append(i)
+    u = " " + norm(re.sub(r"^https?://[^/]+", "", url)) + " "
+    t = " " + norm(text)[:1500] + " "
+    best, bscore = None, 0
+    for i in cand:
+        if TOWNS[i][4] not in u and TOWNS[i][4] not in t:  # filtro rápido antes de las expresiones regulares
+            continue
+        pats = TOWNS[i][3]
+        n_url = sum(len(p.findall(u)) for p in pats)
+        n_txt = sum(len(p.findall(t)) for p in pats)
+        n_en = sum(len(re.findall(r"(?:\ben|\bde|\bdel)\s+" + p.pattern, t)) for p in pats)
+        score = n_url * 3 + n_txt + n_en * 2
+        if score > bscore or (score == bscore and score and best is not None and km(lat, lng, TOWNS[i][0], TOWNS[i][1]) < km(lat, lng, TOWNS[best][0], TOWNS[best][1])):
+            best, bscore = i, score
+    return best
 
 
 CAPITALES = [norm(c) for c in (
@@ -134,7 +212,9 @@ def previous_prices(out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="data/oferta")
+    ap.add_argument("--towns", default="data/centros_municipio.json")
     a = ap.parse_args()
+    load_towns(a.towns)
     page = get(INDEX).decode("utf-8", "ignore")
     files = sorted(set(re.findall(r'https://landerist-downloads\.s3\.amazonaws\.com/ES/Hosts/es-listings-(?:published|unpublished)-[^"]+\.json', page)))
     if len(files) < 10:
@@ -179,6 +259,12 @@ def main():
         r["p0"] = hi if hi and hi > r["price"] * 1.005 else None
         drops += 1 if r["p0"] else 0
     print(f"  bajadas de precio detectadas: {drops}", file=sys.stderr)
+    # Solo los municipios que aparecen, con índices compactos
+    used = sorted({r["t"] for r in recs if r.get("t") is not None})
+    remap = {t: i for i, t in enumerate(used)}
+    for r in recs:
+        r["t"] = remap.get(r.get("t"))
+    town_names = [TOWNS[t][2] for t in used]
     cells = collections.defaultdict(list)
     for r in recs:
         cells[(math.floor(r["lat"] * 2), math.floor(r["lng"] * 2))].append([r[k] for k in FIELDS])
@@ -193,13 +279,13 @@ def main():
     meta = {
         "fuente": "Landerist (landerist.com), anuncios de webs de inmobiliarias. Licencia CC BY 4.0.",
         "fecha": dt.date.today().isoformat(), "campos": FIELDS, "subtipos": SUBTYPES,
-        "hosts": hosts, "teselas": sorted(f"{la}_{lo}" for la, lo in cells),
+        "hosts": hosts, "municipios": town_names, "teselas": sorted(f"{la}_{lo}" for la, lo in cells),
         "anuncios": len(recs), "venta": sum(1 for r in recs if r["op"] == 0), "alquiler": sum(1 for r in recs if r["op"] == 1),
         "retirados": sum(1 for r in recs if r["until"]), "revisados": stats["total"], "duplicados": stats["duplicado"],
     }
     with open(os.path.join(a.out, "meta.json"), "w", encoding="utf-8") as fh:
         json.dump(meta, fh, ensure_ascii=False, indent=1)
-    print(json.dumps({k: v for k, v in meta.items() if k not in ("teselas", "campos", "subtipos")}, ensure_ascii=False), file=sys.stderr)
+    print(json.dumps({k: v for k, v in meta.items() if k not in ("teselas", "campos", "subtipos", "municipios", "hosts")}, ensure_ascii=False), file=sys.stderr)
     if len(recs) < 1000:
         sys.exit("Demasiados pocos anuncios válidos: no se publican")
 

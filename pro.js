@@ -286,10 +286,10 @@
         .filter((i) => !area || (i.area >= area * 0.5 && i.area <= area * 1.8))
         .map((i) => ({ ...i, km: distKm(lat, lng, i.lat, i.lng), pm2: i.price / i.area }))
         .filter((i) => i.km <= maxKm);
-      const real = window.VVOferta ? window.VVOferta.near(lat, lng, { op, maxKm, limit: 80, area }) : [];
+      const real = window.VVOferta ? window.VVOferta.near(lat, lng, { op, maxKm, limit: 80, area, strict: true }) : [];
       let pool = own.filter((i) => !(i.isDemo || i.demo)).concat(real);
       if (pool.length < 3) pool = pool.concat(own.filter((i) => i.isDemo || i.demo));
-      const list = pool.sort((a, b) => a.km - b.km).slice(0, limit);
+      const list = pool.sort((a, b) => (a.retired ? 1 : 0) - (b.retired ? 1 : 0) || (a.km + (a.approx ? 0.3 : 0)) - (b.km + (b.approx ? 0.3 : 0))).slice(0, limit);
       return { list, medianPm2: median(list.map((i) => i.pm2)), real: list.filter((i) => i.source === "landerist").length };
     }
 
@@ -528,7 +528,7 @@
       if (!O?.near) return null;
       const med = (a) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y); const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
       for (const km of [1, 2, 3]) {
-        const list = O.near(state.lat, state.lng, { op: "comprar", maxKm: km, limit: 2000, area: sup || null }).filter((x) => x.pm2 > 300 && x.pm2 < 25000);
+        const list = O.near(state.lat, state.lng, { op: "comprar", maxKm: km, limit: 2000, area: sup || null, strict: true }).filter((x) => x.pm2 > 300 && x.pm2 < 25000);
         const act = list.filter((x) => !x.retired), ret = list.filter((x) => x.retired);
         if (list.length < 6 && km < 3) continue;
         if (!list.length) return null;

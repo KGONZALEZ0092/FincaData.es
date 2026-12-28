@@ -37,7 +37,7 @@
     const O = window.VVOferta;
     if (!z || !O) return null;
     await O.ensure(z.lat, z.lng, z.km).catch(() => {});
-    const all = (O.near(z.lat, z.lng, { op: "comprar", maxKm: z.km, limit: 20000, retired: false }) || [])
+    const all = (O.near(z.lat, z.lng, { op: "comprar", maxKm: z.km, limit: 20000, retired: false, strict: true }) || [])
       .filter((x) => x.pm2 > 300 && x.pm2 < 25000 && x.area >= 25);
     if (!all.length) return { z, items: [], ref: null, total: 0 };
     // Referencia de precio: mediana €/m² de su cuadrícula de ~500 m (o de toda la zona si hay pocos)
@@ -117,7 +117,7 @@
         <div class="cp-item${x.fresh ? " fresh" : ""}">
           <div class="cp-h"><b>${esc(x.title)}${x.area ? ` · ${int(x.area)} m²` : ""}</b><span class="cp-price">${eur(x.price)} <small>${eur(Math.round(x.pm2))}/m²</small></span></div>
           <div class="cp-tags">${x.fresh ? `<span class="cp-tag new">Nueva</span>` : ""}${x.why.map((k) => WHY[k](x)).join("")}</div>
-          <div class="cp-meta">${esc(x.host)} · a ${String(x.km.toFixed(1)).replace(".", ",")} km${x.approx ? " · ubicación aproximada" : ""}</div>
+          <div class="cp-meta">${esc(x.host)} · a ${String(x.km.toFixed(1)).replace(".", ",")} km${x.approx ? ` · ${esc(window.VVOferta.locText(x))}` : ""}</div>
           <div class="cp-act"><a class="pro-btn sm ghost" href="${esc(x.url)}" target="_blank" rel="noopener">Ver anuncio</a>
             <button type="button" class="pro-btn sm" data-cp-map="${i}">Ver en la ficha</button></div>
         </div>`).join("") : `<div class="pro-muted">No hay anuncios que cumplan estos criterios en la zona${capData?.total ? "" : ": todavía no hay anuncios descargados aquí. Prueba con un radio mayor o con otra zona"}.</div>`}</div>

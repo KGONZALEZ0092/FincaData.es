@@ -7094,7 +7094,7 @@
           }
         } catch (_) {}
         try {
-          const comps = window.VVOferta?.near?.(state.lat, state.lng, { maxKm: 1.5, area: sup || null, limit: 40 }) || [];
+          const comps = window.VVOferta?.near?.(state.lat, state.lng, { maxKm: 1.5, area: sup || null, limit: 40, strict: true }) || [];
           const v = comps.map((c) => c.pm2).filter((x) => x > 200 && x < 30000).sort((a, b) => a - b);
           if (v.length >= 3) { out.compPm2 = Math.round(v[Math.floor(v.length / 2)]); out.compN = v.length; }
         } catch (_) {}
@@ -8330,7 +8330,7 @@
           if (!map || map.getZoom() < 13) return;
           const b = map.getBounds().pad(0.15), c = map.getCenter();
           const km = Math.min(6, Math.max(1, map.distance(b.getNorthWest(), b.getSouthEast()) / 2000));
-          const items = (window.VVOferta.near(c.lat, c.lng, { op: "comprar", maxKm: km, limit: 20000 }) || [])
+          const items = (window.VVOferta.near(c.lat, c.lng, { op: "comprar", maxKm: km, limit: 20000, strict: true }) || [])
             .filter((x) => x.pm2 > 300 && x.pm2 < 25000 && b.contains([x.lat, x.lng]));
           this._group.clearLayers(); this._labels.clearLayers();
           if (!items.length) return;
@@ -8589,7 +8589,7 @@
               const O = window.VVOferta;
               if (closeEst && O?.near) {
                 try { await O.ensure?.(lat, lng, 1.5); } catch (_) {}
-                const ask = (O.near(lat, lng, { op: "comprar", maxKm: 1.5, limit: 400 }) || []).filter((x) => !x.retired && x.pm2 > 300 && x.pm2 < 25000).map((x) => x.pm2).sort((a2, b2) => a2 - b2);
+                const ask = (O.near(lat, lng, { op: "comprar", maxKm: 1.5, limit: 400, strict: true }) || []).filter((x) => !x.retired && x.pm2 > 300 && x.pm2 < 25000).map((x) => x.pm2).sort((a2, b2) => a2 - b2);
                 if (ask.length >= 5) {
                   const med = ask.length % 2 ? ask[ask.length >> 1] : (ask[ask.length / 2 - 1] + ask[ask.length / 2]) / 2;
                   const gap = Math.round((med / closeEst - 1) * 100);

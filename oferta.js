@@ -66,12 +66,13 @@
       title: `${SUB[sub] || "Vivienda"}${r.beds ? ` · ${r.beds} hab.` : ""}`, type: SUB[sub] || "Vivienda",
       host: host.replace(/^www\./, ""), url, since: r.since, until: r.until, retired: !!r.until, days,
       km: distKm(lat, lng, r.lat, r.lng), pm2: r.price / r.m2,
+      town: r.t != null ? (meta?.municipios?.[r.t] || "") : "",
       p0: r.p0 || null, drop: r.p0 && r.p0 > r.price ? Math.round((1 - r.price / r.p0) * 1000) / 10 : 0
     };
   }
 
   /** Anuncios cargados cerca del punto (síncrono: usa lo que ya haya cargado ensure()). */
-  function near(lat, lng, { op = "comprar", maxKm = 3, limit = 40, area = null, retired = true } = {}) {
+  function near(lat, lng, { op = "comprar", maxKm = 3, limit = 40, area = null, retired = true, strict = false } = {}) {
     if (!meta) return [];
     const out = [];
     for (const k of cellKeys(lat, lng, maxKm)) {
@@ -80,6 +81,8 @@
       for (const r of rows) {
         if ((r.op ? "alquilar" : "comprar") !== op) continue;
         if (!retired && r.until) continue;
+        // Ubicación aproximada sin municipio reconocido: puede ser la oficina de la inmobiliaria en otro pueblo
+        if (strict && r.approx && r.t == null && meta.municipios) continue;
         if (area && (r.m2 < area * 0.5 || r.m2 > area * 1.8)) continue;
         if (Math.abs(r.lat - lat) > maxKm / 100 || Math.abs(r.lng - lng) > maxKm / 70) continue;
         const it = toItem(r, lat, lng);
@@ -87,12 +90,20 @@
       }
     }
     // Primero los publicados, luego por distancia; los retirados cuentan como referencia
-    return out.sort((a, b) => a.km - b.km).slice(0, limit);
+    return out.sort(byStatus).slice(0, limit);
   }
 
+  /** Orden de comparables: publicados antes que retirados; dentro de cada grupo, los ubicados con exactitud
+      y los más cercanos primero. */
+  function byStatus(a, b) {
+    const ra = a.retired ? 1 : 0, rb = b.retired ? 1 : 0;
+    if (ra !== rb) return ra - rb;
+    return (a.km + (a.approx ? 0.3 : 0)) - (b.km + (b.approx ? 0.3 : 0));
+  }
+  const locText = (it) => it.approx ? (it.town ? `ubicación aproximada (${it.town})` : "ubicación aproximada") : "";
   const statusText = (it) => it.days == null ? (it.retired ? "Retirado" : "En venta")
     : it.retired ? `Retirado tras ${it.days} días` : `Publicado hace ${it.days} días`;
   const SOURCE = "anuncios de webs de inmobiliarias recopilados por Landerist (CC BY 4.0)";
 
-  window.VVOferta = { ensure, near, statusText, SOURCE, get meta() { return meta; } };
+  window.VVOferta = { ensure, near, statusText, locText, byStatus, SOURCE, get meta() { return meta; } };
 })();
