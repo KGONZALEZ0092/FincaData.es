@@ -1,0 +1,11 @@
+# Municipios cuyos datos del Catastro se descargan cada mes (provincia;nombre)
+08;Alella
+08;Teià
+08;El Masnou
+08;Montgat
+08;Tiana
+08;Badalona
+08;Santa Coloma de Gramenet
+08;Premià de Mar
+08;Premià de Dalt
+08;Vilassar de Mar
