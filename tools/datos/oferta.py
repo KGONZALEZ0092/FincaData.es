@@ -16,7 +16,7 @@ Uso: python3 tools/datos/oferta.py [--out data/oferta]
 import argparse, collections, datetime as dt, json, math, os, re, sys, unicodedata, urllib.request
 
 INDEX = "https://landerist.com/downloads/es/"
-UA = {"User-Agent": "FincaData-datos/1.0 (+https://github.com/KGONZALEZ0092/Viviendia)"}
+UA = {"User-Agent": "FincaData-datos/1.0 (+https://github.com/KGONZALEZ0092/FincaData.es)"}
 FIELDS = ["lat", "lng", "op", "price", "m2", "beds", "baths", "year", "host", "path", "since", "until", "approx", "sub"]
 SUBTYPES = ["", "apartment", "penthouse", "duplex", "studio", "house", "detached", "semidetached", "terraced", "rustic", "loft", "chalet", "villa"]
 

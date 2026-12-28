@@ -6,7 +6,7 @@
 // Se ejecuta programada (ver AVISOS.md). Secretos (Supabase → Edge Functions → Secrets):
 //   RESEND_API_KEY   clave de Resend (https://resend.com)
 //   ALERT_FROM       remitente verificado, p. ej. "FincaData <avisos@tudominio.es>"
-//   SITE_URL         dirección de la web, p. ej. https://kgonzalez0092.github.io/Viviendia/
+//   SITE_URL         dirección de la web, p. ej. https://fincadata.es/
 //   CRON_SECRET      contraseña larga inventada; la programación la envía en la cabecera x-cron-secret
 // SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY los pone Supabase automáticamente.
 import { createClient } from "jsr:@supabase/supabase-js@2";
