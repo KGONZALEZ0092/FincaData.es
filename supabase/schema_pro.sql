@@ -1034,3 +1034,24 @@ drop policy if exists "feedback: admins borran" on public.feedback;
 create policy "feedback: admins borran" on public.feedback for delete to authenticated using (public.is_vv_admin());
 grant insert on public.feedback to anon, authenticated;
 grant select, update, delete on public.feedback to authenticated;
+
+-- ============================================================================
+-- Fichas guardadas: copia de la ficha de los inmuebles seguidos o en cartera, sincronizada entre
+-- los dispositivos del mismo usuario. Cada usuario solo ve las suyas.
+-- ============================================================================
+create table if not exists public.saved_fichas (
+  owner_id   uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  rc         text not null check (char_length(rc) between 1 and 20),
+  title      text not null default '' check (char_length(title) <= 300),
+  lat        double precision check (lat is null or lat between -90 and 90),
+  lng        double precision check (lng is null or lng between -180 and 180),
+  html       text not null default '' check (char_length(html) <= 400000),
+  watch      jsonb,
+  saved_at   timestamptz not null default now(),
+  primary key (owner_id, rc)
+);
+alter table public.saved_fichas enable row level security;
+drop policy if exists "saved_fichas: propias" on public.saved_fichas;
+create policy "saved_fichas: propias" on public.saved_fichas for all to authenticated
+  using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+grant select, insert, update, delete on public.saved_fichas to authenticated;

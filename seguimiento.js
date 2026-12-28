@@ -73,7 +73,7 @@
     if (i >= 0) { l2[i].snap = w.snap; save(l2); }
     if (panel?.isConnected) render();
   }
-  function unfollow(rc) { save(load().filter((w) => w.rc !== rc)); syncButton(); if (panel?.isConnected) render(); }
+  function unfollow(rc) { save(load().filter((w) => w.rc !== rc)); window.VVFichas?.unwatch?.(rc); syncButton(); if (panel?.isConnected) render(); }
 
   async function checkAll({ manual = false } = {}) {
     if (checking) return;
@@ -140,7 +140,7 @@
           <div class="wt-h"><b>${esc(w.name)}</b><span class="wt-rc">${esc(w.rc)}</span></div>
           <div class="wt-snap">${w.snap && !w.snap.catErr ? `${int(w.snap.units)} inmueble${w.snap.units === 1 ? "" : "s"} · ${int(w.snap.sfc)} m² construidos${w.snap.years ? ` · ${esc(w.snap.years)}` : ""}` : w.snap?.catErr === "notfound" ? "No encontrada en el Catastro" : "Pendiente de comprobar"}${w.snap?.cee != null ? ` · ${int(w.snap.cee)} certificado${w.snap.cee === 1 ? "" : "s"} energético${w.snap.cee === 1 ? "" : "s"}` : ""} · desde ${fmtD(w.added)}</div>
           ${(w.changes || []).slice(0, 3).map((c) => `<div class="wt-ch"><span>${fmtD(c.at)}</span> ${c.items.map((i) => esc(i)).join(" · ")}</div>`).join("")}
-          <div class="wt-act"><button type="button" class="pro-btn sm ghost" data-wt-open>Abrir ficha</button><button type="button" class="pro-btn sm ghost" data-wt-saved title="Copia guardada en este dispositivo, también sin conexión">💾 Ficha guardada</button><button type="button" class="pro-btn sm ghost" data-wt-del>Dejar de seguir</button></div>
+          <div class="wt-act"><button type="button" class="pro-btn sm ghost" data-wt-open>Abrir ficha</button><button type="button" class="pro-btn sm ghost" data-wt-saved title="Copia guardada de la ficha, también sin conexión y en tus otros dispositivos">💾 Ficha guardada</button><button type="button" class="pro-btn sm ghost" data-wt-del>Dejar de seguir</button></div>
         </div>`).join("") : `<div class="pro-muted">Todavía no sigues ninguna parcela. Abre la ficha de una y pulsa «👁 Seguir».</div>`}
       <div class="pro-muted">Se vigilan el Catastro (altas, bajas, superficie, usos y años) y, en Cataluña, el registro de certificados energéticos. La lista se guarda en este dispositivo.</div>`;
     panel.querySelector("#wtCheck").addEventListener("click", () => checkAll({ manual: true }));

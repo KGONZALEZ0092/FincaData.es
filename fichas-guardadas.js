@@ -1,7 +1,9 @@
 /* FincaData · Fichas guardadas
    Copia de la ficha de cada inmueble que el agente guarda (Seguimiento o Cartera), en este dispositivo.
    Se puede revisar en cualquier momento, aunque el Catastro no responda o no haya conexión, y se
-   actualiza sola cada vez que se vuelve a abrir la ficha de ese inmueble. */
+   actualiza sola cada vez que se vuelve a abrir la ficha de ese inmueble.
+   Con la sesión iniciada se sincroniza con la cuenta (tabla saved_fichas de Supabase), junto con la lista
+   de Seguimiento, para tenerla en todos los dispositivos del agente. */
 (function () {
   "use strict";
   const DB = "fincadata-fichas", STORE = "fichas";
@@ -33,6 +35,59 @@
   const get = (rc) => tx("readonly", (s) => s.get(rc14(rc))).catch(() => null);
   const all = () => tx("readonly", (s) => s.getAll()).catch(() => []);
   const del = (rc) => tx("readwrite", (s) => s.delete(rc14(rc))).catch(() => null);
+  const putLocal = (rec) => tx("readwrite", (s) => s.put(rec)).catch(() => null);
+
+  // ---------- sincronización con la cuenta (Supabase) ----------
+  const WATCH_KEY = "fincadata_watch_v1";
+  let remoteOff = false, pulling = null;
+  const remote = () => { const VV = V(); return !remoteOff && VV.sb && VV.user ? VV.sb : null; };
+  const missing = (e) => /42P01|PGRST205|saved_fichas/.test(`${e?.code} ${e?.message}`) && /does not exist|not find|schema cache/i.test(e?.message || "");
+  const watchItem = (rc) => { try { return JSON.parse(localStorage.getItem(WATCH_KEY) || "[]").find((w) => w.rc === rc) || null; } catch { return null; } };
+  async function pushRemote(rec) {
+    const sb = remote();
+    if (!sb) return;
+    const { error } = await sb.from("saved_fichas").upsert({
+      owner_id: V().user.id, rc: rec.rc, title: String(rec.title || "").slice(0, 300), lat: rec.lat || null, lng: rec.lng || null,
+      html: rec.html.length <= 400000 ? rec.html : "", watch: watchItem(rec.rc), saved_at: new Date(rec.at).toISOString()
+    });
+    if (error && missing(error)) remoteOff = true;
+  }
+  async function pushWatch(rc, item) {
+    const sb = remote();
+    if (!sb) return;
+    const { error } = await sb.from("saved_fichas").update({ watch: item }).eq("owner_id", V().user.id).eq("rc", rc);
+    if (error && missing(error)) remoteOff = true;
+  }
+  /** Trae las fichas guardadas en la cuenta y la lista de Seguimiento de los otros dispositivos. */
+  function pull() {
+    if (pulling) return pulling;
+    pulling = (async () => {
+      const sb = remote();
+      if (!sb) return 0;
+      const { data, error } = await sb.from("saved_fichas").select("rc,title,lat,lng,html,watch,saved_at").order("saved_at", { ascending: false }).limit(500);
+      if (error) { if (missing(error)) remoteOff = true; return 0; }
+      let n = 0;
+      const local = new Map((await all()).map((f) => [f.rc, f]));
+      for (const r of data || []) {
+        const at = Date.parse(r.saved_at) || 0, cur = local.get(r.rc);
+        if (r.html && (!cur || cur.at < at)) { await putLocal({ rc: r.rc, html: r.html, at, title: r.title, lat: r.lat, lng: r.lng, pinned: !!cur?.pinned }); n++; }
+        else if (cur && cur.at > at) pushRemote(cur);
+        savedRcs.add(r.rc);
+      }
+      // Seguimiento: añade las parcelas seguidas desde otros dispositivos
+      try {
+        const wl = JSON.parse(localStorage.getItem(WATCH_KEY) || "[]");
+        const have = new Set(wl.map((w) => w.rc));
+        const add = (data || []).filter((r) => r.watch?.rc && !have.has(r.watch.rc)).map((r) => ({ ...r.watch, seen: true }));
+        if (add.length) { localStorage.setItem(WATCH_KEY, JSON.stringify([...wl, ...add])); n += add.length; }
+      } catch (_) {}
+      // Y sube las fichas que solo están en este dispositivo
+      const remoteRcs = new Set((data || []).map((r) => r.rc));
+      for (const f of local.values()) if (!remoteRcs.has(f.rc)) await pushRemote(f);
+      return n;
+    })().finally(() => { pulling = null; });
+    return pulling;
+  }
 
   // Inmuebles guardados: los de Seguimiento y los de la Cartera
   async function refreshSaved() {
@@ -63,8 +118,10 @@
     if (html.length < 500) return false;
     const prev = await get(rc);
     const title = st.direccion || st.catastro?.direccion || document.getElementById("pubDireccion")?.textContent?.trim() || rc;
-    await tx("readwrite", (s) => s.put({ rc, html, at: Date.now(), title, lat: +st.lat, lng: +st.lng, pinned: pinned || !!prev?.pinned })).catch(() => null);
+    const rec = { rc, html, at: Date.now(), title, lat: +st.lat, lng: +st.lng, pinned: pinned || !!prev?.pinned };
+    await putLocal(rec);
     savedRcs.add(rc);
+    pushRemote(rec).catch(() => {});
     return true;
   }
 
@@ -91,7 +148,8 @@
   }
 
   async function open(rc) {
-    const f = await get(rc);
+    let f = await get(rc);
+    if (!f && remote()) { await pull().catch(() => 0); f = await get(rc); }
     const VV = V(), ui = window.VVPro?._ui;
     if (!f) { VV.showToast?.("Todavía no hay una copia guardada de esta ficha: ábrela una vez con conexión"); return false; }
     if (!ui) return false;
@@ -144,11 +202,14 @@
     css();
     watchFicha();
     refreshSaved();
+    // Sincronización con la cuenta al entrar y al iniciar sesión
+    setTimeout(() => pull().then(() => refreshSaved()).catch(() => {}), 4000);
+    document.addEventListener("vv:auth", (e) => { if (e.detail?.user) { pulling = null; pull().then(() => refreshSaved()).catch(() => {}); } });
     // La lista de guardados cambia al seguir parcelas o tocar la cartera
     document.addEventListener("click", () => setTimeout(refreshSaved, 1500), true);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 
-  window.VVFichas = { get, all, del, open, openSmart, saveCurrent, saveSoon, refreshSaved, has: (rc) => savedRcs.has(rc14(rc)) };
+  window.VVFichas = { unwatch: (rc) => pushWatch(rc14(rc), null).catch(() => {}), pull, get, all, del, open, openSmart, saveCurrent, saveSoon, refreshSaved, has: (rc) => savedRcs.has(rc14(rc)) };
 })();
