@@ -311,7 +311,7 @@
     if (!sb || !window.VV?.user) throw new Error("Inicia sesión primero");
     if (!window.VVUtm) throw new Error("Herramientas no cargadas todavía");
     let done = 0, saved = 0, parcels = 0, failed = 0, skipped = 0;
-    const queue = keys.slice();
+    const queue = keys.slice(); const failedKeys = [];
     const worker = async () => {
       while (queue.length) {
         if (opts.cancelled?.()) { queue.length = 0; break; }
@@ -336,15 +336,15 @@
             saved++; parcels += t.p.length; tiles.delete(k); remote.add(k); remoteAt.set(k, Date.now()); meta?.set?.add(k);
           }
         } catch (err) {
-          failed++;
+          failed++; failedKeys.push([a, b]);
           if (/Falta la tabla|Solo el administrador/.test(err.message)) { queue.length = 0; throw err; }
         }
         done++;
         onStep?.({ done, total: keys.length, saved, parcels, failed, skipped });
       }
     };
-    await Promise.all([worker(), worker()]);
-    return { total: keys.length, saved, parcels, failed, skipped };
+    await Promise.all(Array.from({ length: opts.workers || 2 }, worker));
+    return { total: keys.length, saved, parcels, failed, skipped, failedKeys };
   }
 
   window.VVCatLocal = { loadMeta, covers, findParcel, parcel, building, buildingsInBbox, parcelsInBbox, importArea, importTiles, tilesForGeometry, tileAge, info: () => meta };

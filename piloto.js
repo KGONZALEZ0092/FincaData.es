@@ -146,7 +146,9 @@
   // ---------------------------------------------------------------- descarga de datos del Catastro
   let importing = false, cancelReq = false;
   let munisP = null;
-  const loadMunis = () => (munisP = munisP || fetch("./data/precios_mapa.json").then((r) => r.json()).then((d) => d.features.map((f) => ({ c: f.properties.c, n: f.properties.n, g: f.geometry }))).catch(() => { munisP = null; return []; }));
+  // «Masnou, El» → «El Masnou», «Garriga, la» → «la Garriga», «Hospitalet de Llobregat, L'» → «L'Hospitalet de Llobregat»
+  const niceName = (n) => { const m = String(n || "").match(/^(.*),\s*(El|La|Els|Les|Los|Las|L'|el|la|els|les|l')$/); return m ? (/'$/.test(m[2]) ? m[2] + m[1] : `${m[2]} ${m[1]}`) : n; };
+  const loadMunis = () => (munisP = munisP || fetch("./data/precios_mapa.json").then((r) => r.json()).then((d) => d.features.map((f) => ({ c: f.properties.c, n: niceName(f.properties.n), g: f.geometry }))).catch(() => { munisP = null; return []; }));
   window.VVMunis = { load: loadMunis };
   const PROV = { "08": "Barcelona", "17": "Girona", "25": "Lleida", "43": "Tarragona", "28": "Madrid", "46": "Valencia", "03": "Alicante", "12": "Castellón", "07": "Baleares", "29": "Málaga", "41": "Sevilla", "48": "Bizkaia", "50": "Zaragoza" };
   const norm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -180,7 +182,7 @@
       <button type="button" class="pro-btn sm ghost" style="margin-top:8px" id="catJobCancel">Cancelar</button>`;
     card.querySelector("#catJobCancel").addEventListener("click", (e) => { cancelReq = true; e.target.disabled = true; e.target.textContent = "Cancelando…"; });
     let base = 0, parcels = 0, saved = 0, failed = 0, skipped = 0;
-    const doneNames = [];
+    const doneNames = []; const retry = [];
     try {
       for (const [idx, job] of jobs.entries()) {
         if (cancelReq) break;
@@ -195,7 +197,23 @@
           if (el) el.textContent = `${fmt(done)} de ${fmt(total)} zonas · ${fmt(parcels + p.parcels)} parcelas guardadas${failed + p.failed ? ` · ${failed + p.failed} sin respuesta` : ""}`;
         }, { cancelled: () => cancelReq, skipFreshMs: opts.skipFreshMs, onPause: (on) => { const el = document.getElementById("catJobName"); if (el) el.dataset.paused = on ? "1" : ""; const pz = document.getElementById("catJobPause"); if (pz) pz.hidden = !on; } });
         base += job.keys.length; parcels += r.parcels; saved += r.saved; failed += r.failed; skipped += r.skipped || 0;
+        retry.push(...(r.failedKeys || []));
         if (!cancelReq) doneNames.push(job.name);
+      }
+      // Segundo intento de las zonas que no respondieron: más despacio, de una en una y tras una pausa
+      if (retry.length && !cancelReq) {
+        const nm = document.getElementById("catJobName"), el = document.getElementById("catJobSt");
+        if (nm) nm.textContent = `Reintentando ${retry.length} zonas que no respondieron`;
+        if (el) el.textContent = "Esperando unos segundos para no saturar el Catastro…";
+        await new Promise((res) => setTimeout(res, 15000));
+        const r2 = await C.importTiles(retry, (p) => {
+          const pct = Math.round((p.done / retry.length) * 100);
+          const bar = document.getElementById("catJobBar"), pc = document.getElementById("catJobPct"), st = document.getElementById("catJobSt");
+          if (bar) bar.style.width = `${pct}%`;
+          if (pc) pc.textContent = `${pct} %`;
+          if (st) st.textContent = `${fmt(p.done)} de ${fmt(retry.length)} zonas reintentadas · ${fmt(p.saved)} recuperadas`;
+        }, { cancelled: () => cancelReq, workers: 1 });
+        parcels += r2.parcels; saved += r2.saved; failed = r2.failed;
       }
       card.innerHTML = `<b>${cancelReq ? "⏹️ Descarga cancelada" : "✅ Datos del Catastro guardados"}</b>
         <div style="margin-top:6px">${fmt(parcels)} parcelas en ${fmt(saved)} zonas${doneNames.length && jobs.length > 1 ? ` · ${doneNames.map(esc).join(", ")}` : ""}${skipped ? `. ${fmt(skipped)} zonas ya estaban al día` : ""}${failed ? `. ${failed} zonas no respondieron: vuelve a descargar más tarde para completarlas.` : "."}</div>${closeBtn}`;
