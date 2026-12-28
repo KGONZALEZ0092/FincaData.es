@@ -24,6 +24,10 @@ window.FINCADATA_CONFIG = {
   supabaseUrl: "https://fcgxrvohfaofrzvqtsbc.supabase.co",
   supabaseAnonKey: "sb_publishable_X2LO-71W24K62CPkrElY3g_snuC14IY",
 
+  // Acceso privado: la web solo se puede usar con una cuenta invitada desde Supabase
+  // (Authentication → Users → «Invite user»). Ponlo en false para abrirla al público.
+  privateAccess: true,
+
   // ---- Datos del titular de la web (aviso legal y privacidad) ----
   // Obligatorios por la LSSI y el RGPD antes de abrir la web al público o cobrar.
   // ---- Avisos por email a compradores (ver AVISOS.md) ----

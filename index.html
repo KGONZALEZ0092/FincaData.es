@@ -47,6 +47,7 @@
   <!-- Configuración (Supabase) y cliente de Supabase -->
   <script src="./config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+  <script src="./acceso.js"></script>
 
   <style>
     /* ===== TEMAS: oscuro (noche) por defecto, claro (día) con html[data-theme="light"] ===== */
@@ -3167,7 +3168,7 @@
           </div>
           <div class="key-distances-list" id="pubKeyDistances">
             <div class="key-distance-row">
-              <span class="key-distance-label">🏛️ Centro urbano / Ayuntamiento</span>
+              <span class="key-distance-label">🏛️ Centro del municipio</span>
               <span class="key-distance-val">—</span>
             </div>
           </div>
@@ -3382,9 +3383,9 @@
       // SUPABASE (anuncios, fotos y usuarios). Sin configuración → modo demo local
       // =====================================================================
       const APP_CONFIG = window.FINCADATA_CONFIG || {};
-      const sb = (APP_CONFIG.supabaseUrl && APP_CONFIG.supabaseAnonKey && window.supabase?.createClient)
+      const sb = window.FD_SB || ((APP_CONFIG.supabaseUrl && APP_CONFIG.supabaseAnonKey && window.supabase?.createClient)
         ? window.supabase.createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey)
-        : null;
+        : null);
       const PHOTO_BUCKET = "listing-photos";
       let currentUser = null;
 
@@ -5388,7 +5389,7 @@
             ...distanceRows.map((r) => {
               const m = String(r.label).match(/^(\S+)\s+(.*)$/) || [null, "", r.label];
               const t = m[2]; const i = t.indexOf(": ");
-              const CAT = { "🏛": "Ayuntamiento", "🚆": "Tren / Cercanías", "🏖": "Playa", "🛣": "Vía principal" };
+              const CAT = { "🏛": "Centro del municipio", "🚆": "Tren / Cercanías", "🏖": "Playa", "🛣": "Vía principal" };
               const cat = i > 0 ? t.slice(0, i) : (CAT[m[1].replace(/\uFE0F/g, "")] || t);
               return { icon: m[1], cat, name: i > 0 ? t.slice(i + 2) : (CAT[m[1].replace(/\uFE0F/g, "")] && !/^(Centro de |Estación de tren|Acceso a vía principal|Playa más cercana)/.test(t) ? t : ""), dist: r.val, note: "" };
             })
@@ -5441,6 +5442,24 @@
         ["afeccionesBadge", "marketBadge", "entornoBadge"].forEach((id) => setText(id, "—"));
         resetWalk(msg);
         updateQuickValuation(null);
+      }
+
+      // Centro oficial de cada municipio: su capital en el Nomenclátor Geográfico Básico del IGN
+      let centrosP = null;
+      const normName = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^(el|la|els|les|los|las|l'|o|a|os|as)\s+/, "").replace(/[^a-z0-9]+/g, " ").trim();
+      async function municipalCentre(lat, lng, cityName) {
+        centrosP = centrosP || fetch("./data/centros_municipio.json").then((r) => (r.ok ? r.json() : [])).catch(() => []);
+        const list = await centrosP;
+        if (!list.length) return null;
+        let best = null, named = null;
+        const want = normName(cityName);
+        for (const c of list) {
+          if (Math.abs(c[0] - lat) > 0.35 || Math.abs(c[1] - lng) > 0.45) continue;
+          const d = haversineMeters(lat, lng, c[0], c[1]);
+          if (!best || d < best.dist) best = { dist: d, name: c[2] };
+          if (want && normName(c[2]) === want && (!named || d < named.dist)) named = { dist: d, name: c[2] };
+        }
+        return named || best;
       }
 
       async function updateWalkEnvironmentAndDistances(lat, lng, cityName) {
@@ -5551,7 +5570,10 @@
           emptyKeys.forEach((k, i) => { const f = farLists[i]?.[0]; if (f) buckets.far[k] = { dist: f.dist, name: f.name || FAR[k][1] }; });
           if (buckets.eduFar) buckets.far.education = buckets.eduFar;
 
-          if (townhallList[0]) {
+          const centre = await municipalCentre(lat, lng, cityName).catch(() => null);
+          if (centre && centre.dist < 30000) {
+            nearestTownhall = { dist: centre.dist, name: `Centro del municipio: ${centre.name}` };
+          } else if (townhallList[0]) {
             nearestTownhall = { dist: townhallList[0].dist, name: townhallList[0].name || `Centro / Ayuntamiento (${cityName || "local"})` };
           }
           if (highwayList[0]) {
