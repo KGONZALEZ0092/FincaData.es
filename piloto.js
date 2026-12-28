@@ -167,6 +167,7 @@
       <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><div style="flex:1;height:8px;border-radius:99px;background:rgba(148,163,184,.25);overflow:hidden"><i id="catJobBar" style="display:block;height:100%;width:0;background:var(--accent,#7c3aed);border-radius:99px;transition:width .35s ease"></i></div><b id="catJobPct" style="min-width:38px;text-align:right;font-size:.8rem;font-variant-numeric:tabular-nums">0 %</b></div>
       <div id="catJobName" style="margin-top:6px;font-weight:700"></div>
       <div id="catJobSt" style="margin-top:2px;color:var(--tx-2,#64748b)">Empezando…</div>
+      <div id="catJobPause" hidden style="margin-top:2px;color:#d97706;font-size:.8rem">⏸️ En pausa mientras se carga la ficha que has abierto</div>
       <div style="margin-top:4px;font-size:.75rem;color:var(--tx-2,#64748b)">Puedes seguir usando la web mientras tanto.</div>
       <button type="button" class="pro-btn sm ghost" style="margin-top:8px" id="catJobCancel">Cancelar</button>`;
     card.querySelector("#catJobCancel").addEventListener("click", (e) => { cancelReq = true; e.target.disabled = true; e.target.textContent = "Cancelando…"; });
@@ -184,7 +185,7 @@
           if (bar) bar.style.width = `${pct}%`;
           if (pc) pc.textContent = `${pct} %`;
           if (el) el.textContent = `${fmt(done)} de ${fmt(total)} zonas · ${fmt(parcels + p.parcels)} parcelas guardadas${failed + p.failed ? ` · ${failed + p.failed} sin respuesta` : ""}`;
-        }, { cancelled: () => cancelReq, skipFreshMs: opts.skipFreshMs });
+        }, { cancelled: () => cancelReq, skipFreshMs: opts.skipFreshMs, onPause: (on) => { const el = document.getElementById("catJobName"); if (el) el.dataset.paused = on ? "1" : ""; const pz = document.getElementById("catJobPause"); if (pz) pz.hidden = !on; } });
         base += job.keys.length; parcels += r.parcels; saved += r.saved; failed += r.failed; skipped += r.skipped || 0;
         if (!cancelReq) doneNames.push(job.name);
       }
@@ -205,7 +206,7 @@
     const keys = [];
     for (let a = Math.floor(s * 100); a <= Math.floor(n * 100); a++) for (let c = Math.floor(w * 100); c <= Math.floor(e * 100); c++) keys.push([a, c]);
     if (keys.length > 160) { V().showToast?.(`La zona visible es muy grande (${keys.length} km² aprox.). Acerca el mapa o usa «Descargar municipios».`); return; }
-    if (!confirm(`Se descargarán del Catastro unos ${keys.length} km² (${keys.length} zonas). Puede tardar unos minutos; puedes seguir usando la web. ¿Continuar?`)) return;
+    if (!confirm(`Se descargarán del Catastro unos ${keys.length} km² (${keys.length} zonas). Puedes seguir usando la web mientras tanto, pero tiene que seguir abierta. ¿Continuar?`)) return;
     runImport([{ name: "Zona visible del mapa", keys }]);
   }
 
@@ -247,8 +248,7 @@
       const go = document.getElementById("mpGo");
       go.disabled = !sel.size;
       go.textContent = sel.size ? `Descargar ${sel.size} municipio${sel.size > 1 ? "s" : ""}` : "Descargar";
-      const mins = Math.max(1, Math.round((tot * 6) / 2 / 60));
-      document.getElementById("mpSum").textContent = sel.size ? `≈ ${fmt(tot)} zonas · unos ${fmt(mins)} min (menos si ya hay zonas al día)` : "Elige uno o varios municipios";
+      document.getElementById("mpSum").textContent = sel.size ? `≈ ${fmt(tot)} zonas para descargar` : "Elige uno o varios municipios";
     };
     body.addEventListener("input", (e) => { if (e.target.id === "mpQ") render(); });
     body.addEventListener("change", (e) => {
@@ -261,7 +261,7 @@
       const rm = e.target.closest?.("[data-rm]"); if (rm) { sel.delete(rm.getAttribute("data-rm")); render(); return; }
       if (e.target.id === "mpGo" && sel.size) {
         const tot = [...sel.values()].reduce((t, m) => t + tilesOf(m).length, 0);
-        if (tot > 1500 && !confirm(`Son ${fmt(tot)} zonas: puede tardar más de una hora con la web abierta. ¿Continuar?`)) return;
+        if (tot > 600 && !confirm(`Son ${fmt(tot)} zonas: la descarga puede tardar varias horas y la web tiene que seguir abierta. ¿Continuar?`)) return;
         const jobs = [...sel.values()].map((m) => ({ name: m.n, keys: tilesOf(m) }));
         const skip = document.getElementById("mpSkip").checked ? 30 * 86400000 : 0;
         ui.closeModal?.();

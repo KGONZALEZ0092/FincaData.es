@@ -315,6 +315,9 @@
     const worker = async () => {
       while (queue.length) {
         if (opts.cancelled?.()) { queue.length = 0; break; }
+        // Pausa mientras el agente abre una ficha: su consulta va primero
+        while ((window.VVCatLocal?.busyUntil || 0) > Date.now() && !opts.cancelled?.()) { opts.onPause?.(true); await new Promise((r) => setTimeout(r, 700)); }
+        opts.onPause?.(false);
         if (opts.skipFreshMs && tileAge(`${queue[0][0]}_${queue[0][1]}`) < opts.skipFreshMs) {
           queue.shift(); skipped++; done++; onStep?.({ done, total: keys.length, saved, parcels, failed, skipped }); continue;
         }

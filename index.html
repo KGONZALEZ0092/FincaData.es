@@ -6428,19 +6428,41 @@
             }
             rc14 = found.rc14;
           }
+          // La referencia se muestra en cuanto se conoce, aunque el Catastro tarde con el resto
+          const pubRcEl = document.getElementById("pubRc");
+          if (pubRcEl) pubRcEl.textContent = rc14;
+          let localP = null;
+          if (window.VVCatLocal) {
+            localP = window.VVCatLocal.parcel(rc14);
+            if (!localP && !requestedRc) { await window.VVCatLocal.findParcel(lat, lng).catch(() => null); localP = window.VVCatLocal.parcel(rc14); }
+          }
+          if (isStale()) return;
+          if (localP) setCatStatus("Parcela en los datos guardados. Consultando sus inmuebles en el Catastro…", "loading");
+          // Mientras se carga la ficha, la descarga de municipios en marcha se detiene para no saturar al Catastro
+          if (window.VVCatLocal) window.VVCatLocal.busyUntil = Date.now() + 30000;
 
+          // Con la parcela descargada no se espera más de 15 s al Catastro: la consulta sigue en segundo plano
+          // y queda guardada para la próxima vez
+          const dnpCall = catDnprc(rc14);
+          const dnpWait = localP ? Promise.race([dnpCall, new Promise((_, rej) => setTimeout(() => rej(new Error("Sin respuesta del Catastro")), 15000))]) : dnpCall;
           const [dnpRes, parcelRes, buildingRes] = await Promise.allSettled([
-            catDnprc(rc14),
+            dnpWait,
             catParcel(rc14),
             catBuilding(rc14)
           ]);
+          if (window.VVCatLocal) window.VVCatLocal.busyUntil = 0;
           if (isStale()) return;
 
-          if (dnpRes.status !== "fulfilled") {
-            throw dnpRes.reason || new Error("Sin respuesta del Catastro");
+          let dnpVal = dnpRes.status === "fulfilled" ? dnpRes.value : null;
+          let fromLocal = false;
+          if (!dnpVal) {
+            // Si el Catastro no responde pero la parcela está descargada, se muestra con lo guardado
+            if (localP && !dnpRes.reason?.notFound) { dnpVal = {}; fromLocal = true; }
+            else throw dnpRes.reason || new Error("Sin respuesta del Catastro");
           }
 
-          const cat = catSummarize(rc14, dnpRes.value);
+          const cat = catSummarize(rc14, dnpVal);
+          if (fromLocal) { cat.local = true; cat.clase = rc14.slice(5, 6) === "A" ? "RU" : "UR"; }
           const parcel = parcelRes.status === "fulfilled" ? parcelRes.value : null;
           const building = buildingRes.status === "fulfilled" ? buildingRes.value : null;
           cat.parcel = parcel;
@@ -6452,7 +6474,7 @@
           state.municipio = titleCase(cat.municipio) || state.municipio;
           state.provincia = titleCase(cat.provincia) || state.provincia;
 
-          const firstListed = dnpRes.value.lrcdnp ? asArray(dnpRes.value.lrcdnp.rcdnp)[0] : null;
+          const firstListed = dnpVal.lrcdnp ? asArray(dnpVal.lrcdnp.rcdnp)[0] : null;
           const address = cat.direccion || (firstListed ? `${unitAddressFromList(firstListed)} ${cat.municipio}`.trim() : "");
           state.direccion = address ? titleCase(address) : state.direccion;
 
@@ -6507,7 +6529,7 @@
           }
 
           const partial = [parcelRes, buildingRes].some((r) => r.status !== "fulfilled");
-          setCatStatus("");
+          setCatStatus(fromLocal ? "El Catastro no responde ahora mismo: se muestran los datos guardados de la parcela y del edificio (sin la lista de inmuebles ni la dirección exacta). Vuelve a pinchar más tarde para completarla." : "");
           if (partial) showToast("Algunos datos del edificio (contorno o plantas) no están disponibles ahora mismo");
         } catch (err) {
           if (isStale()) return;
