@@ -1,0 +1,463 @@
+[
+ {
+  "source": "mivau",
+  "title": "catálogo",
+  "url": "https://datos.gob.es/apidata/catalog/distribution/dataset/e05233601-transacciones-inmobiliarias-de-vivienda.json?_pageSize=100",
+  "status": "error: HTTP Error 900: Maintenance",
+  "bytes": 0
+ },
+ {
+  "source": "madrid_cm",
+  "title": "catálogo",
+  "url": "https://datos.gob.es/apidata/catalog/distribution/dataset/a13002908-transacciones-inmobiliarias-de-viviendas.json?_pageSize=100",
+  "status": "error: HTTP Error 900: Maintenance",
+  "bytes": 0
+ },
+ {
+  "source": "registradores",
+  "title": "búsqueda compraventas vivienda",
+  "url": "https://opendata.registradores.org/dataset",
+  "status": 200,
+  "bytes": 7744
+ },
+ {
+  "source": "registradores",
+  "title": "Compraventas de inmuebles, uso residencial, por provincia",
+  "url": "https://opendata.registradores.org/dataset/dataset/compraventas-de-inmuebles-uso-residencial-por-provincia",
+  "status": "dataset",
+  "license": "ODbL-1.0",
+  "notes": ""
+ },
+ {
+  "source": "registradores",
+  "title": "Compraventas de inmuebles, uso residencial, por provincia · Compraventas de inmuebles, uso residencial 2007-2t2026",
+  "url": "https://opendata.registradores.org/data-integration/compraventas-residencial-trimestres-provincias-es/RP_ComprvResid_2007-2t2026.csv",
+  "status": 200,
+  "bytes": 577369,
+  "type": "text/csv",
+  "file": "registradores__RP_ComprvResid_2007-2t2026.csv",
+  "head": "﻿ano;trim;geo;cod-ca;ca;cod-prv;prv;viv-num;viv-imp;viv-pm2;gar-num;gar-imp;gar-pm2;tras-num;tras-imp;tras-pm2;\r\n2007;1;Nacional;99;ESPAÑA;99;ESPAÑA;893310;174711;1961,66;345635;16844;1160,21;66561;6044;984,48;\r\n2007;1;Comunidad;1;Andalucía;98;ANDALUCÍA;176557;140505;1458,45;60792;16087;930,40;10691;6000;902,23;\r\n2007;1;Provincia;1;Andalucía;4;Almería;21968;126541;1471,91;7130;15716;946,15;1024;4547;777,96;\r\n2007;1;Provincia;1;Andalucía;11;Cádiz;27166;140283;1423,03;7176;15482;898,21;1111;5613;819,35;\r\n2007;1;Provincia;1;Andalucía;14;Córdoba;11872;116923;1187,94;5323;14322;753,53;4"
+ },
+ {
+  "source": "registradores",
+  "title": "Compraventas de inmuebles, uso residencial, por provincia · Compraventas de inmuebles, uso residencial 2007-2t2026",
+  "url": "https://opendata.registradores.org/data-integration/compraventas-residencial-trimestres-provincias-es/RP_ComprvResid_2007-2t2026.xlsx",
+  "status": 200,
+  "bytes": 595204,
+  "type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "file": "registradores__RP_ComprvResid_2007-2t2026.xlsx",
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Number of real estate property transactions, based on notarial records, by property use",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/notaris_compravendes_trans_tip_us",
+  "status": "dataset",
+  "license": "CC-BY-4.0",
+  "notes": "Number of real estate property sale transactions in the city of Barcelona, based on notarial records, by property use during the specified period. Only geolocated transactions are included."
+ },
+ {
+  "source": "barcelona",
+  "title": "Number of real estate property transactions, based on notarial records, by property use · 2026_notaris_compravendes_trans_tip_us.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/6e4e0b32-3347-442b-94d6-3d734b928815/resource/0d292f7d-0ad6-431d-8a54-6e9ad9d47ac3/download/2026_notaris_compravendes_trans_tip_us.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Number of real estate property transactions, based on notarial records, by property use · 2025_notaris_compravendes_trans_tip_us.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/6e4e0b32-3347-442b-94d6-3d734b928815/resource/4b8c5cf6-56aa-4a64-b87f-6159a1272206/download/2025_notaris_compravendes_trans_tip_us.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Number of real estate property transactions, based on notarial records, by property use · 2024_notaris_compravendes_trans_tip_us.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/6e4e0b32-3347-442b-94d6-3d734b928815/resource/8cef2abe-824f-48ea-8f2a-7cdb2689a6f8/download/2024_notaris_compravendes_trans_tip_us.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Number of real estate property transactions, based on notarial records, by property use · 2023_notaris_compravendes_trans_tip_us.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/6e4e0b32-3347-442b-94d6-3d734b928815/resource/af3ad569-4f1e-4409-afb1-a760975a3519/download/2023_notaris_compravendes_trans_tip_us.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Number of real estate property transactions, based on notarial records, by property use · 2022_notaris_compravendes_trans_tip_us.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/6e4e0b32-3347-442b-94d6-3d734b928815/resource/1e8e5128-94fe-4e9b-9a7e-edf5a28ff812/download/2022_notaris_compravendes_trans_tip_us.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Number of real estate property transactions, based on notarial records, by property use · 2021_notaris_compravendes_trans_tip_us.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/6e4e0b32-3347-442b-94d6-3d734b928815/resource/e27e7dd8-b2c9-47ed-a43e-291e247b46a9/download/2021_notaris_compravendes_trans_tip_us.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Number of real estate property transactions, based on notarial records, by property use · 2020_notaris_compravendes_trans_tip_us.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/6e4e0b32-3347-442b-94d6-3d734b928815/resource/6ccd5b89-8ef7-46ed-9607-ee2b70ddc8de/download/2020_notaris_compravendes_trans_tip_us.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Number of real estate property transactions, based on notarial records, by property use · 2019_notaris_compravendes_trans_tip_us.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/6e4e0b32-3347-442b-94d6-3d734b928815/resource/05131f27-d38b-402e-8423-42a357e50890/download/2019_notaris_compravendes_trans_tip_us.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Number of real estate property transactions, based on notarial records, by property use · 2018_notaris_compravendes_trans_tip_us.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/6e4e0b32-3347-442b-94d6-3d734b928815/resource/23cf0bcd-df4d-454c-aa55-e3c493e40e5d/download/2018_notaris_compravendes_trans_tip_us.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Number of real estate property transactions, based on notarial records, by property use · 2017_notaris_compravendes_trans_tip_us.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/6e4e0b32-3347-442b-94d6-3d734b928815/resource/dd146ae7-36d9-4473-8065-fcf86b4578a3/download/2017_notaris_compravendes_trans_tip_us.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Number of real estate property transactions, based on notarial records, by property use · 2016_notaris_compravendes_trans_tip_us.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/6e4e0b32-3347-442b-94d6-3d734b928815/resource/6f045df8-dd5e-4b7c-9bf8-2c8f42d9e5ea/download/2016_notaris_compravendes_trans_tip_us.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Number of real estate property transactions, based on notarial records, by property use · 2015_notaris_compravendes_trans_tip_us.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/6e4e0b32-3347-442b-94d6-3d734b928815/resource/6d10318c-c5b9-41ed-a181-31c1e63d6440/download/2015_notaris_compravendes_trans_tip_us.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Number of real estate property transactions, based on notarial records, by property use · 2014_notaris_compravendes_trans_tip_us.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/6e4e0b32-3347-442b-94d6-3d734b928815/resource/8dec8802-a4a2-4163-b47c-9180d5994b09/download/2014_notaris_compravendes_trans_tip_us.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Number of real estate property transactions, based on notarial records, by property use · 2013_notaris_compravendes_trans_tip_us.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/6e4e0b32-3347-442b-94d6-3d734b928815/resource/ccfd334d-3a6e-46a5-b683-79c77504ffdc/download/2013_notaris_compravendes_trans_tip_us.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Number of real estate property transactions, based on notarial records, by property use · 2012_notaris_compravendes_trans_tip_us.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/6e4e0b32-3347-442b-94d6-3d734b928815/resource/6318a32b-08d1-4c39-836c-42290274843d/download/2012_notaris_compravendes_trans_tip_us.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Area (m²) of real estate properties transmitted by sale transaction, based on notarials records, by property use",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/notaris_compravendes_trans_tip_us_sup",
+  "status": "dataset",
+  "license": "CC-BY-4.0",
+  "notes": "Surface area (m²) of real estate properties transmitted by sale in the city of Barcelona by property use during the specified period based on notarial records. The surface area stated in the deed is considered. In case of uncertain information, the surface associated with the cadastral reference of the property registered in the sale deed is used."
+ },
+ {
+  "source": "barcelona",
+  "title": "Area (m²) of real estate properties transmitted by sale transaction, based on notarials records, by property use · 2026_notaris_compravendes_trans_tip_us_sup.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/d6846542-7785-49ad-8dd4-03a608abb644/resource/f00c112c-6512-4d83-bb63-48a0627ebc03/download/2026_notaris_compravendes_trans_tip_us_sup.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Area (m²) of real estate properties transmitted by sale transaction, based on notarials records, by property use · 2025_notaris_compravendes_trans_tip_us_sup.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/d6846542-7785-49ad-8dd4-03a608abb644/resource/be8f7e31-7154-4f80-b481-69dee1acd392/download/2025_notaris_compravendes_trans_tip_us_sup.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Area (m²) of real estate properties transmitted by sale transaction, based on notarials records, by property use · 2024_notaris_compravendes_trans_tip_us_sup.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/d6846542-7785-49ad-8dd4-03a608abb644/resource/e65872ac-531a-4b80-990b-fd7e38e4ef9c/download/2024_notaris_compravendes_trans_tip_us_sup.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Area (m²) of real estate properties transmitted by sale transaction, based on notarials records, by property use · 2023_notaris_compravendes_trans_tip_us_sup.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/d6846542-7785-49ad-8dd4-03a608abb644/resource/e92b5aff-4d30-4372-86c5-88e14f7b8f50/download/2023_notaris_compravendes_trans_tip_us_sup.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Area (m²) of real estate properties transmitted by sale transaction, based on notarials records, by property use · 2022_notaris_compravendes_trans_tip_us_sup.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/d6846542-7785-49ad-8dd4-03a608abb644/resource/e84e3611-cbe9-43e6-9bea-901b71173b48/download/2022_notaris_compravendes_trans_tip_us_sup.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Area (m²) of real estate properties transmitted by sale transaction, based on notarials records, by property use · 2021_notaris_compravendes_trans_tip_us_sup.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/d6846542-7785-49ad-8dd4-03a608abb644/resource/1b6be1d3-bd0f-4432-9faa-db12a7de8cb8/download/2021_notaris_compravendes_trans_tip_us_sup.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Area (m²) of real estate properties transmitted by sale transaction, based on notarials records, by property use · 2020_notaris_compravendes_trans_tip_us_sup.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/d6846542-7785-49ad-8dd4-03a608abb644/resource/b8178cdb-b450-45bb-aabe-a07125147806/download/2020_notaris_compravendes_trans_tip_us_sup.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Area (m²) of real estate properties transmitted by sale transaction, based on notarials records, by property use · 2019_notaris_compravendes_trans_tip_us_sup.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/d6846542-7785-49ad-8dd4-03a608abb644/resource/0f9c2bb5-3324-466a-ac8f-43696f6afbfc/download/2019_notaris_compravendes_trans_tip_us_sup.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Area (m²) of real estate properties transmitted by sale transaction, based on notarials records, by property use · 2018_notaris_compravendes_trans_tip_us_sup.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/d6846542-7785-49ad-8dd4-03a608abb644/resource/775168dc-3354-45ee-b2ab-52d249492e00/download/2018_notaris_compravendes_trans_tip_us_sup.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Area (m²) of real estate properties transmitted by sale transaction, based on notarials records, by property use · 2017_notaris_compravendes_trans_tip_us_sup.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/d6846542-7785-49ad-8dd4-03a608abb644/resource/e9976d58-16de-44ce-83cf-cd6c78fb4431/download/2017_notaris_compravendes_trans_tip_us_sup.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Area (m²) of real estate properties transmitted by sale transaction, based on notarials records, by property use · 2016_notaris_compravendes_trans_tip_us_sup.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/d6846542-7785-49ad-8dd4-03a608abb644/resource/914d8655-0584-4aaf-a1ee-6aa4ac5c754e/download/2016_notaris_compravendes_trans_tip_us_sup.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Area (m²) of real estate properties transmitted by sale transaction, based on notarials records, by property use · 2015_notaris_compravendes_trans_tip_us_sup.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/d6846542-7785-49ad-8dd4-03a608abb644/resource/307e6c2f-8e6e-4b27-8fd9-f01abb394ac2/download/2015_notaris_compravendes_trans_tip_us_sup.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Area (m²) of real estate properties transmitted by sale transaction, based on notarials records, by property use · 2014_notaris_compravendes_trans_tip_us_sup.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/d6846542-7785-49ad-8dd4-03a608abb644/resource/46abc972-8733-43d8-9ea5-22fe73de6f97/download/2014_notaris_compravendes_trans_tip_us_sup.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Area (m²) of real estate properties transmitted by sale transaction, based on notarials records, by property use · 2013_notaris_compravendes_trans_tip_us_sup.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/d6846542-7785-49ad-8dd4-03a608abb644/resource/d4f67a23-9cb9-42f8-9b6a-fcdf9cdceeec/download/2013_notaris_compravendes_trans_tip_us_sup.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona",
+  "title": "Area (m²) of real estate properties transmitted by sale transaction, based on notarials records, by property use · 2012_notaris_compravendes_trans_tip_us_sup.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/d6846542-7785-49ad-8dd4-03a608abb644/resource/06846ea0-6ff4-460d-905b-c60d4640af34/download/2012_notaris_compravendes_trans_tip_us_sup.csv",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona_barris",
+  "title": "Administrative units of the city of Barcelona",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/20170706-districtes-barris",
+  "status": "dataset",
+  "license": "CC-BY-4.0",
+  "notes": "Detail of administrative units of the city of Barcelona : districts, neighbourhoods, Interés area, basic statistical areas (AEB) and census areas"
+ },
+ {
+  "source": "barcelona_barris",
+  "title": "Administrative units of the city of Barcelona · BarcelonaCiutat_Districtes.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/808daafa-d9ce-48c0-925a-fa5afdb1ed41/resource/576bc645-9481-4bc4-b8bf-f5972c20df3f/download",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona_barris",
+  "title": "Administrative units of the city of Barcelona · BarcelonaCiutat_Districtes.json",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/808daafa-d9ce-48c0-925a-fa5afdb1ed41/resource/5f8974a7-7937-4b50-acbc-89204d570df9/download",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona_barris",
+  "title": "Administrative units of the city of Barcelona · BarcelonaCiutat_Barris.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/808daafa-d9ce-48c0-925a-fa5afdb1ed41/resource/b21fa550-56ea-4f4c-9adc-b8009381896e/download",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona_barris",
+  "title": "Administrative units of the city of Barcelona · BarcelonaCiutat_Barris.json",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/808daafa-d9ce-48c0-925a-fa5afdb1ed41/resource/75197dfe-0306-4c5e-9643-34948af07fb6/download",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona_barris",
+  "title": "Administrative units of the city of Barcelona · BarcelonaCiutat_AreesEstadistiquesBasiques.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/808daafa-d9ce-48c0-925a-fa5afdb1ed41/resource/f0080f16-f9ca-4fd7-ad41-1fa6701bb9d8/download",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona_barris",
+  "title": "Administrative units of the city of Barcelona · BarcelonaCiutat_AreesEstadistiquesBasiques.json",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/808daafa-d9ce-48c0-925a-fa5afdb1ed41/resource/aa3a98bb-b9b0-4621-b1ae-7258ec5beab0/download",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona_barris",
+  "title": "Administrative units of the city of Barcelona · BarcelonaCiutat_SeccionsCensals.csv",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/808daafa-d9ce-48c0-925a-fa5afdb1ed41/resource/e16856a7-b3c0-4c32-a468-cc190cbbf7a9/download",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "barcelona_barris",
+  "title": "Administrative units of the city of Barcelona · BarcelonaCiutat_SeccionsCensals.json",
+  "url": "https://opendata-ajuntament.barcelona.cat/data/dataset/808daafa-d9ce-48c0-925a-fa5afdb1ed41/resource/db90a207-d125-4f80-aac5-f9d5d6e648f5/download",
+  "status": 403,
+  "bytes": 0,
+  "type": "",
+  "file": null,
+  "head": null
+ },
+ {
+  "source": "osm",
+  "title": "Barrios de Barcelona (OpenStreetMap)",
+  "url": "https://overpass-api.de/api/interpreter",
+  "status": 200,
+  "bytes": 1960591,
+  "file": "osm_barris_bcn.json"
+ }
+]
