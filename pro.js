@@ -2356,6 +2356,8 @@
     }
 
     async function fetchBuildingsTile(s, w, n, e) {
+      const loc = await window.VVCatLocal?.buildingsInBbox(s, w, n, e).catch(() => null);
+      if (loc) return loc;
       const z = utmZone((w + e) / 2);
       const [x1, y1] = ll2utm(s, w, z), [x2, y2] = ll2utm(n, e, z), [x3, y3] = ll2utm(s, e, z), [x4, y4] = ll2utm(n, w, z);
       const bb = [Math.min(x1, x4), Math.min(y1, y3), Math.max(x2, x3), Math.max(y2, y4)].map((v) => v.toFixed(1)).join(",");
@@ -2392,6 +2394,8 @@
       }).filter((p) => p.rc && p.c);
     }
     async function fetchParcelsTile(s, w, n, e) {
+      const loc = await window.VVCatLocal?.parcelsInBbox(s, w, n, e).catch(() => null);
+      if (loc) return loc;
       const z = utmZone((w + e) / 2);
       const [x1, y1] = ll2utm(s, w, z), [x2, y2] = ll2utm(n, e, z), [x3, y3] = ll2utm(s, e, z), [x4, y4] = ll2utm(n, w, z);
       const bb = [Math.min(x1, x4), Math.min(y1, y3), Math.max(x2, x3), Math.max(y2, y4)].map((v) => v.toFixed(1)).join(",");

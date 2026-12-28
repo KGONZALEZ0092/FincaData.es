@@ -5760,11 +5760,11 @@
       const svcStatus = {};             // estado por servicio: { ok, cache, down, at, cachedAt }
       const svcName = (url) => (/catastro\.(meh|hacienda)/.test(url) ? "Catastro" : /transparenciacatalunya/.test(url) ? "Certificados energéticos (ICAEN)" : /fomento\.gob|mivau/.test(url) ? "Urbanismo (SIU)" : /diba\.cat/.test(url) ? "Urbanismo (MUC)" : /miteco|eea\.europa/.test(url) ? "Riesgos y ruido (MITECO/EEA)" : null);
       const cacheable = (url) => !!svcName(url) && !/GetMap|ServidorWMS|OVCFotoFachada/i.test(url);
-      async function svcCachePut(url, text) {
+      async function svcCachePut(url, text, at = Date.now()) {
         if (!("caches" in window) || text.length > 3e6) return;
         try {
           const c = await caches.open(SVC_CACHE);
-          await c.put(url, new Response(text, { headers: { "x-saved": String(Date.now()) } }));
+          await c.put(url, new Response(text, { headers: { "x-saved": String(at) } }));
           if (Math.random() < 0.05) { // limpieza ocasional de lo más antiguo
             const keys = await c.keys();
             if (keys.length > SVC_MAX) for (const k of keys.slice(0, keys.length - SVC_MAX)) await c.delete(k);
@@ -5795,6 +5795,28 @@
         svcStatus[n] = { state: st, at: Date.now(), cachedAt: st === "cache" ? at : prev.cachedAt };
         document.dispatchEvent(new CustomEvent("vv:svc", { detail: { name: n, ...svcStatus[n] } }));
       }
+      // Caché compartida entre los agentes (tabla cat_cache de Supabase): lo que consulta uno sirve a todos.
+      // No se comparten las consultas por coordenadas exactas (cada clic es distinto).
+      let sharedOff = false;
+      const shareable = (url) => cacheable(url) && !/Consulta_RCCOOR/i.test(url) && url.length <= 600;
+      async function sharedGet(url) {
+        if (sharedOff || !sb || !currentUser || !shareable(url)) return null;
+        try {
+          const q = sb.from("cat_cache").select("body,fetched_at").eq("k", url).maybeSingle();
+          const r = await Promise.race([q, new Promise((res) => setTimeout(() => res({ timeout: true }), 2500))]);
+          if (r.timeout) return null;
+          if (r.error) { if (/cat_cache|relation|schema cache|does not exist/i.test(r.error.message || "")) sharedOff = true; return null; }
+          if (!r.data) return null;
+          const at = Date.parse(r.data.fetched_at) || 0;
+          return Date.now() - at < svcFreshMs(url) ? { text: r.data.body, at } : null;
+        } catch (_) { return null; }
+      }
+      function sharedPut(url, text) {
+        if (sharedOff || !sb || !currentUser || !shareable(url) || text.length > 300000) return;
+        sb.from("cat_cache").upsert({ k: url, body: text, fetched_at: new Date().toISOString() }).then(({ error }) => {
+          if (error && /cat_cache|relation|schema cache|does not exist/i.test(error.message || "")) sharedOff = true;
+        }, () => {});
+      }
       async function catFetch(url, { json = true, timeout = 10000, retries = 2, fresh = false } = {}) {
         let lastErr = null;
         // Primero lo guardado en este dispositivo, si es reciente: no hace falta volver a consultar el servicio
@@ -5803,13 +5825,18 @@
           if (hit && Date.now() - hit.at < svcFreshMs(url)) {
             try { const out = json ? JSON.parse(hit.text) : hit.text; svcMark(url, "ok"); svcSaved.n++; return out; } catch (_) {}
           }
+          // Después, lo que ya consultó otro agente
+          const sh = await sharedGet(url);
+          if (sh) {
+            try { const out = json ? JSON.parse(sh.text) : sh.text; svcMark(url, "ok"); svcSaved.n++; svcCachePut(url, sh.text, sh.at); return out; } catch (_) {}
+          }
         }
         for (let attempt = 0; attempt <= retries; attempt++) {
           try {
             const r = await fetchTextWithTimeout(url, timeout);
             if (!r.ok) throw new Error(`HTTP ${r.status}`);
             const out = json ? JSON.parse(r.text) : r.text;
-            if (cacheable(url)) { svcMark(url, "ok"); svcCachePut(url, r.text); }
+            if (cacheable(url)) { svcMark(url, "ok"); svcCachePut(url, r.text); sharedPut(url, r.text); }
             return out;
           } catch (err) {
             lastErr = err;
@@ -5866,6 +5893,9 @@
       async function catRcFromCoords(lat, lng) {
         const known = pidxFind(lat, lng);
         if (known) return { rc14: known, ldt: "" };
+        // Datos del Catastro descargados del municipio: sin consulta
+        const loc = await window.VVCatLocal?.findParcel(lat, lng).catch(() => null);
+        if (loc) { pidxAdd(loc.rc14, loc.polygons); return { rc14: loc.rc14, ldt: "" }; }
         const data = await catFetch(`${CAT_JSON_BASE}/COVCCoordenadas.svc/json/Consulta_RCCOOR?CoorX=${lng.toFixed(6)}&CoorY=${lat.toFixed(6)}&SRS=EPSG:4326`);
         const r = data?.Consulta_RCCOORResult;
         const coord = asArray(r?.coordenadas?.coord)[0];
@@ -5902,6 +5932,8 @@
 
       // Geometría y superficie de la parcela (INSPIRE Cadastral Parcels)
       async function catParcel(rc14) {
+        const loc = window.VVCatLocal?.parcel(rc14);
+        if (loc) { pidxAdd(String(rc14).slice(0, 14).toUpperCase(), loc.polygons); return { polygons: loc.polygons, ref: loc.ref, area: loc.area }; }
         const doc = parseXml(await catFetch(
           `${CAT_INSPIRE_BASE}/wfsCP.aspx?service=wfs&version=2.0.0&request=GetFeature&STOREDQUERIE_ID=GetParcel&refcat=${encodeURIComponent(rc14)}&srsname=EPSG::4326`,
           { json: false }
@@ -5953,12 +5985,17 @@
 
       // Edificio: inmuebles, viviendas, superficie, uso, año y foto de fachada (INSPIRE Buildings)
       async function catBuilding(rc14) {
+        const lb = window.VVCatLocal?.building(rc14);
+        const fromLocal = lb ? { ...lb, use: BUILDING_USES[lb.useCode] || "", hasFachada: true } : null;
+        if (fromLocal && lb.floorsAbove != null) return fromLocal;
         const [bText, pText] = await Promise.all([
-          catFetch(`${CAT_INSPIRE_BASE}/wfsBU.aspx?service=wfs&version=2.0.0&request=GetFeature&STOREDQUERIE_ID=GETBUILDINGBYPARCEL&refcat=${encodeURIComponent(rc14)}&srsname=EPSG::4326`, { json: false }),
+          catFetch(`${CAT_INSPIRE_BASE}/wfsBU.aspx?service=wfs&version=2.0.0&request=GetFeature&STOREDQUERIE_ID=GETBUILDINGBYPARCEL&refcat=${encodeURIComponent(rc14)}&srsname=EPSG::4326`, { json: false })
+            .catch((e) => { if (fromLocal) return null; throw e; }),
           catFetch(`${CAT_INSPIRE_BASE}/wfsBU.aspx?service=wfs&version=2.0.0&request=GetFeature&STOREDQUERIE_ID=GETBUILDINGPARTBYPARCEL&refcat=${encodeURIComponent(rc14)}&srsname=EPSG::4326`, { json: false }).catch(() => "")
         ]);
+        if (bText == null) return fromLocal;
         const doc = parseXml(bText);
-        if (!xmlFirst(doc, "Building")) return null;
+        if (!xmlFirst(doc, "Building")) return fromLocal;
         const num = (name) => {
           const n = parseInt(xmlFirst(doc, name)?.textContent || "", 10);
           return Number.isFinite(n) ? n : null;
@@ -6425,6 +6462,7 @@
           const fachadaBlock = document.getElementById("catFachadaBlock");
           const fachadaImg = document.getElementById("catFachadaImg");
           if (building?.hasFachada && fachadaImg) {
+            fachadaImg.onerror = () => { fachadaBlock.hidden = true; };
             fachadaImg.src = `${CAT_FACHADA_URL}${encodeURIComponent(rc14)}`;
             fachadaBlock.hidden = false;
           }
@@ -9857,7 +9895,7 @@
         esc, fmtInt, fmtEur, fmtDec, fmtPct, showToast, fetchJsonCached, DATA_BASE, CAT_FACHADA_URL, CAT_INSPIRE_BASE, CAT_JSON_BASE,
         catFetch, parseXml, xmlAll, xmlFirst, ceeReportHtml, fetchCeeCatalonia, ceeLatestList, inCatalonia, zoneCodes, pointInGeometry, rentSectionAt: (a, b) => rentSectionAt(a, b), rentaSeccionAt: (a, b) => rentaSeccionAt(a, b), checkNatura: (a, b) => checkNatura(a, b), setThematicLayer: (k, on) => setThematicLayer(k, on),
         inspectPointData, getAllListings, setDataPopupVisible, setAppMode: (m) => setAppMode(m), openLogin: (m) => openLoginModal(m),
-        portalState, listingMatchesSearch, pointInPoly, analyzeListing, listingPriceCheck, ibiEstimate, iteStatus, checkSiu, listingRiskCheck, listingCatastroCheck, listingCostsCheck, catDnprc, catSummarize, prefetchParcel, renderPins: () => renderMapPropertyPins(), openListing: (id) => openListingDetail(id), formatPrice,
+        portalState, listingMatchesSearch, pointInPoly, analyzeListing, listingPriceCheck, ibiEstimate, iteStatus, checkSiu, listingRiskCheck, listingCatastroCheck, listingCostsCheck, catDnprc, catSummarize, prefetchParcel, runDataSearch, renderPins: () => renderMapPropertyPins(), openListing: (id) => openListingDetail(id), formatPrice,
         showSearch: () => { if (!state.searchExpanded) { setSearchMapMode(true); mainMap.invalidateSize({ animate: false, pan: false }); } },
         txt: (id) => document.getElementById(id)?.textContent?.trim() || "—"
       };
@@ -9880,6 +9918,9 @@
   <script src="./seguimiento.js"></script>
   <script src="./captacion.js"></script>
   <script src="./fichas-guardadas.js"></script>
+  <script src="./catastro-local.js"></script>
+  <script src="./notas.js"></script>
+  <script src="./piloto.js"></script>
   <script src="./vistas.js"></script>
   <script src="./notasimple.js"></script>
   <script src="./cee-etiqueta.js"></script>

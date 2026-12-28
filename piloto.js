@@ -1,0 +1,134 @@
+/* FincaData · Uso de la herramienta por las cuentas del piloto.
+   Con la sesión iniciada se registra qué funciones se usan (botones, menús, fichas e informes), sin el contenido
+   de las fichas. Solo el administrador de FincaData lo consulta, en Ajustes → Estadísticas del piloto. */
+(function () {
+  "use strict";
+  const CFG = window.FINCADATA_CONFIG || {};
+  const V = () => window.VV || {};
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const enabled = CFG.usageTracking !== false;
+  const queue = [];
+  let timer = null, off = false;
+  const device = () => (window.innerWidth >= 1024 ? "escritorio" : window.innerWidth >= 769 ? "tableta" : "movil");
+
+  function log(name, detail) {
+    if (!enabled || off || !V().user || !V().sb) return;
+    queue.push({ name: String(name).slice(0, 60), detail: detail == null ? null : String(detail).slice(0, 80), device: device() });
+    if (!timer) timer = setTimeout(flush, 8000);
+  }
+  async function flush() {
+    timer = null;
+    if (!queue.length || off || !V().sb || !V().user) { queue.length = 0; return; }
+    const rows = queue.splice(0, 60);
+    try {
+      const { error } = await V().sb.from("usage_events").insert(rows);
+      if (error && /relation|does not exist|schema cache|42P01/i.test(error.message || "")) off = true;
+    } catch (_) {}
+  }
+  window.addEventListener("pagehide", flush);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
+
+  const label = (el) => (el.getAttribute("aria-label") || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40);
+  document.addEventListener("click", (e) => {
+    const nav = e.target.closest("[data-nav]");
+    if (nav) return log("menu", nav.dataset.nav);
+    const b = e.target.closest("button, a.set-link, .pro-btn");
+    if (!b) return;
+    const id = b.id || "";
+    if (/^(rbPrint|zrPdf|btnInformePdf)$/.test(id)) log("informe", id);
+    const txt = label(b);
+    if (txt) log("boton", id ? `${id}: ${txt}`.slice(0, 80) : txt);
+  }, true);
+  let lastRc = "";
+  window.addEventListener("vv:parcel", () => {
+    const rc = String(V().state?.rc || "").slice(0, 14);
+    if (rc && rc !== lastRc) { lastRc = rc; log("ficha"); }
+  });
+  function session() {
+    const k = "fincadata_usage_day";
+    const d = new Date().toISOString().slice(0, 10);
+    if (sessionStorage.getItem(k) === d) return;
+    sessionStorage.setItem(k, d);
+    log("sesion", document.body.classList.contains("mode-data") ? "data" : "portal");
+  }
+  document.addEventListener("vv:auth", (e) => { if (e.detail?.user) setTimeout(session, 1500); });
+
+  // ---------------------------------------------------------------- panel del administrador
+  const fmt = (n) => Number(n || 0).toLocaleString("es-ES");
+  const when = (iso) => { if (!iso) return "—"; const d = (Date.now() - Date.parse(iso)) / 86400000; return d < 1 ? "hoy" : d < 2 ? "ayer" : `hace ${Math.floor(d)} días`; };
+  async function openPanel(days = 30) {
+    const ui = window.VVPro?._ui;
+    if (!ui?.openModal) return;
+    const box = ui.openModal(`${ui.head ? ui.head("📊 Estadísticas del piloto", "Uso de FincaData por las cuentas con sesión") : ""}<div class="pro-body"><div class="pro-card"><div class="pro-muted">Cargando…</div></div></div>`, { wide: true });
+    if (!box) return;
+    const [u, f] = await Promise.all([V().sb.rpc("admin_usage_users", { p_days: days }), V().sb.rpc("admin_usage_features", { p_days: days })]);
+    const body = box.querySelector(".pro-body");
+    if (u.error || f.error) {
+      const m = (u.error || f.error).message || "";
+      body.innerHTML = `<div class="pro-card"><div class="pro-muted">${/function|does not exist|schema cache/i.test(m) ? "Falta ejecutar en Supabase el último bloque de <code>supabase/schema_pro.sql</code> (uso del piloto)." : esc(m)}</div></div>`;
+      return;
+    }
+    const users = u.data || [], feats = f.data || [];
+    const active = users.filter((x) => x.events > 0);
+    const totals = { fichas: active.reduce((a, x) => a + Number(x.fichas), 0), informes: active.reduce((a, x) => a + Number(x.informes), 0) };
+    const byAgency = {};
+    active.forEach((x) => { const k = x.agency || "Sin agencia"; byAgency[k] = byAgency[k] || { users: 0, fichas: 0, informes: 0, days: 0 }; byAgency[k].users++; byAgency[k].fichas += Number(x.fichas); byAgency[k].informes += Number(x.informes); byAgency[k].days = Math.max(byAgency[k].days, Number(x.days_active)); });
+    const btns = feats.filter((x) => x.name === "boton").slice(0, 25);
+    const menus = feats.filter((x) => x.name === "menu");
+    body.innerHTML = `
+      <div class="pro-card"><div class="pl-seg">${[7, 30, 90].map((d) => `<button type="button" class="pro-btn sm ${d === days ? "primary" : "ghost"}" data-pl-days="${d}">${d} días</button>`).join("")}
+        <button type="button" class="pro-btn sm ghost" id="plCsv">⬇️ Descargar CSV</button></div>
+        <div class="zr-kpis">
+          <div class="zr-k"><small>Cuentas activas</small><b>${fmt(active.length)}</b><em>de ${fmt(users.length)} cuentas</em></div>
+          <div class="zr-k"><small>Fichas abiertas</small><b>${fmt(totals.fichas)}</b></div>
+          <div class="zr-k"><small>Informes</small><b>${fmt(totals.informes)}</b></div>
+          <div class="zr-k"><small>Agencias activas</small><b>${fmt(Object.keys(byAgency).length)}</b></div>
+        </div></div>
+      <div class="pro-card"><h4>Inmobiliarias</h4><table class="pl-t"><tr><th>Agencia</th><th>Agentes activos</th><th>Fichas</th><th>Informes</th><th>Días con uso (máx.)</th></tr>
+        ${Object.entries(byAgency).sort((a, b) => b[1].fichas - a[1].fichas).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${fmt(v.users)}</td><td>${fmt(v.fichas)}</td><td>${fmt(v.informes)}</td><td>${fmt(v.days)}</td></tr>`).join("") || `<tr><td colspan="5">Sin uso en este periodo.</td></tr>`}</table></div>
+      <div class="pro-card"><h4>Cuentas</h4><table class="pl-t"><tr><th>Usuario</th><th>Agencia</th><th>Último uso</th><th>Días</th><th>Fichas</th><th>Informes</th><th>Lo que más usa</th></tr>
+        ${users.map((x) => `<tr${x.events ? "" : ' class="pl-idle"'}><td>${esc(x.name || x.email)}<small>${x.name ? esc(x.email) : ""}</small></td><td>${esc(x.agency || "—")}</td><td>${esc(when(x.last_at))}</td><td>${fmt(x.days_active)}</td><td>${fmt(x.fichas)}</td><td>${fmt(x.informes)}</td><td><small>${esc(x.top || "")}</small></td></tr>`).join("")}</table></div>
+      <div class="pro-card"><h4>Funciones más usadas</h4><table class="pl-t"><tr><th>Botón</th><th>Veces</th><th>Cuentas</th></tr>
+        ${btns.map((x) => `<tr><td>${esc(x.detail.replace(/^[A-Za-z0-9_-]+: /, ""))}</td><td>${fmt(x.events)}</td><td>${fmt(x.users)}</td></tr>`).join("") || `<tr><td colspan="3">Sin datos.</td></tr>`}</table>
+        ${menus.length ? `<div class="pl-sub">Secciones: ${menus.map((x) => `${esc(x.detail)} (${fmt(x.events)})`).join(" · ")}</div>` : ""}</div>
+      <div class="pro-muted">Solo se registran las acciones de las cuentas con sesión iniciada (qué botones y secciones se usan), no el contenido de las fichas.</div>`;
+    body.querySelectorAll("[data-pl-days]").forEach((b) => b.addEventListener("click", () => { ui.closeModal?.(); openPanel(+b.dataset.plDays); }));
+    body.querySelector("#plCsv").addEventListener("click", () => {
+      const rows = [["usuario", "email", "agencia", "ultimo_uso", "dias_con_uso", "acciones", "fichas", "informes", "lo_que_mas_usa"],
+        ...users.map((x) => [x.name, x.email, x.agency, x.last_at || "", x.days_active, x.events, x.fichas, x.informes, x.top || ""])];
+      const csv = rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
+      a.download = `fincadata-piloto-${days}d.csv`; a.click();
+    });
+  }
+
+  const css = document.createElement("style");
+  css.textContent = `.pl-seg { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .pl-t { width: 100%; border-collapse: collapse; font-size: .8rem; } .pl-t th { text-align: left; font-size: .72rem; color: var(--tx-2, #94a3b8); padding: 4px; }
+    .pl-t td { padding: 6px 4px; border-top: 1px solid rgba(148,163,184,.18); vertical-align: top; } .pl-t td small { display: block; color: var(--tx-2, #94a3b8); }
+    .pl-t tr.pl-idle td { opacity: .55; } .pl-sub { font-size: .78rem; margin-top: 8px; }
+    .pro-card .pl-t { display: block; overflow-x: auto; }`;
+  document.head.appendChild(css);
+
+  async function addAdminRow() {
+    if (document.getElementById("setPilotRow") || !V().sb || !V().user) return;
+    let isAdmin = false;
+    try { const { data } = await V().sb.rpc("is_vv_admin"); isAdmin = data === true; } catch (_) {}
+    if (!isAdmin || document.getElementById("setPilotRow")) return;
+    const anchor = document.getElementById("setCacheInfo")?.closest(".set-row");
+    if (!anchor) return;
+    const row = document.createElement("div");
+    row.className = "set-row"; row.id = "setPilotRow";
+    row.innerHTML = `<b>Estadísticas del piloto</b><small>Solo para el administrador: qué inmobiliarias entran y qué funciones usan.</small>
+      <div class="set-help-btns"><button type="button" class="set-link" id="btnPilotStats">📊 Ver estadísticas</button></div>`;
+    anchor.parentNode.insertBefore(row, anchor);
+    row.querySelector("#btnPilotStats").addEventListener("click", () => openPanel(30));
+  }
+  function start() {
+    if (V().user) { session(); addAdminRow(); }
+    document.addEventListener("vv:auth", (e) => { if (e.detail?.user) addAdminRow(); else document.getElementById("setPilotRow")?.remove(); });
+  }
+  window.VVPiloto = { openPanel, log };
+  if (window.VV) start(); else document.addEventListener("vv:ready", start, { once: true });
+})();
