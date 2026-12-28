@@ -51,6 +51,9 @@
     // ---------------------------------------------------------------- modal propio
     let modalEl = null;
     function openModal(html, { wide = false, onClose } = {}) {
+      // Si se abre desde Ajustes, se cierra Ajustes para que la ventana nueva quede delante
+      const setM = document.getElementById("settingsModal");
+      if (setM?.classList.contains("open")) document.getElementById("btnSettingsClose")?.click();
       if (!modalEl) {
         modalEl = document.createElement("div");
         modalEl.className = "pro-modal";
