@@ -8716,7 +8716,8 @@
             if (codes.muni === "08019" && ci?.bcn) {
               const geo = await fetchJsonCached(`${DATA_BASE}bcn_barris.json`).catch(() => null);
               if (seq !== marketSeq) return;
-              const inLines = (ls) => { let c = false; for (const l of ls) for (let i = 1; i < l.length; i++) { const [x1, y1] = l[i - 1], [x2, y2] = l[i]; if ((y1 > lat) !== (y2 > lat) && lng < (x2 - x1) * (lat - y1) / (y2 - y1) + x1) c = !c; } return c; };
+              const inP = (ls, la, lo) => { let c = false; for (const l of ls) for (let i = 1; i < l.length; i++) { const [x1, y1] = l[i - 1], [x2, y2] = l[i]; if ((y1 > la) !== (y2 > la) && lo < (x2 - x1) * (la - y1) / (y2 - y1) + x1) c = !c; } return c; };
+              const inLines = (ls) => inP(ls, lat, lng);
               const f = (geo || []).find((g) => inLines(g.l));
               const b = f && ci.bcn.barris[f.c];
               if (b) {
@@ -8724,8 +8725,35 @@
                 html += afRow(`Compraventas en ${b.n}`, `<strong>${esc(fmtInt(b.num12))}</strong> viviendas en los últimos 12 meses (hasta ${esc(ci.bcn.periodo)})${ch != null ? ` · ${esc(fmtPct(ch))} frente al año anterior` : ""}`);
                 cierreRep.push([`Compraventas en ${b.n} (12 meses)`, `${fmtInt(b.num12)}${ch != null ? ` · ${fmtPct(ch)} anual` : ""}`]);
               }
+              // Oferta media del barrio: anuncios publicados de webs de inmobiliarias dentro del barrio
+              // (sin los que comparten coordenadas, que suelen ser el centro de la ciudad y no su ubicación)
+              const O2 = window.VVOferta;
+              if (f && O2?.near) {
+                try { await O2.ensure?.(lat, lng, 3); } catch (_) {}
+                if (seq !== marketSeq) return;
+                const med = (v) => { const s2 = [...v].sort((x, y) => x - y), m = s2.length >> 1; return s2.length % 2 ? s2[m] : (s2[m - 1] + s2[m]) / 2; };
+                const barriOffer = (op) => {
+                  const all = (O2.near(lat, lng, { op, maxKm: 3.5, limit: 20000, strict: true }) || []).filter((x) => !x.retired);
+                  const same = new Map();
+                  all.forEach((x) => { const k = `${x.lat.toFixed(4)},${x.lng.toFixed(4)}`; same.set(k, (same.get(k) || 0) + 1); });
+                  const v = all.filter((x) => same.get(`${x.lat.toFixed(4)},${x.lng.toFixed(4)}`) < 3 && inP(f.l, x.lat, x.lng))
+                    .map((x) => x.pm2).filter((x) => (op === "alquilar" ? x > 4 && x < 80 : x > 800 && x < 25000));
+                  return v.length >= 5 ? { m: med(v), n: v.length } : null;
+                };
+                const sale = barriOffer("comprar"), rent = barriOffer("alquilar");
+                const nm = f.n || b?.n || "el barrio";
+                if (sale) {
+                  const vsZone = zone?.price ? Math.round((sale.m / zone.price - 1) * 100) : null;
+                  html += afRow(`Oferta media en ${nm}`, `<strong>${esc(fmtEur(Math.round(sale.m / 10) * 10))}/m²</strong> en venta (${esc(fmtInt(sale.n))} anuncios publicados)${vsZone != null ? ` · ${vsZone >= 0 ? "+" : "−"}${Math.abs(vsZone)} % frente al valor de la zona` : ""}`);
+                  cierreRep.push([`Oferta media en ${nm} (venta)`, `${fmtEur(Math.round(sale.m / 10) * 10)}/m² · ${fmtInt(sale.n)} anuncios`]);
+                }
+                if (rent) {
+                  html += afRow(`Alquiler ofertado en ${nm}`, `<strong>${esc(String(Math.round(rent.m * 10) / 10).replace(".", ","))} €/m² al mes</strong> (${esc(fmtInt(rent.n))} anuncios publicados)`);
+                  cierreRep.push([`Alquiler ofertado en ${nm}`, `${String(Math.round(rent.m * 10) / 10).replace(".", ",")} €/m²/mes · ${fmtInt(rent.n)} anuncios`]);
+                }
+              }
             }
-            if (cierreRep.length) html += `<div class="afeccion-row muted">Precio escriturado: Colegio de Registradores (Estadística Registral Inmobiliaria, datos abiertos ODbL)${codes.muni === "08019" ? "; compraventas por barrio: Ayuntamiento de Barcelona, a partir de escrituras notariales (CC BY 4.0)" : ""}. El cierre estimado es orientativo.</div>`;
+            if (cierreRep.length) html += `<div class="afeccion-row muted">Precio escriturado: Colegio de Registradores (Estadística Registral Inmobiliaria, datos abiertos ODbL)${codes.muni === "08019" ? "; compraventas por barrio: Ayuntamiento de Barcelona, a partir de escrituras notariales (CC BY 4.0); oferta del barrio: anuncios publicados en webs de inmobiliarias recopilados por Landerist (CC BY 4.0)" : ""}. El cierre estimado es orientativo.</div>`;
           } catch (_) {}
           if (ipv) {
             html += afRow("Precio vivienda (IPV, INE)", `${esc(fmtPct(ipv.general))} anual en ${esc(ipv.ccaa)}${ipv.used != null ? ` · segunda mano ${esc(fmtPct(ipv.used))}` : ""} · ${esc(ipv.period)}`);
