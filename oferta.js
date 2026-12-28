@@ -65,7 +65,8 @@
       price: r.price, area: r.m2, beds: r.beds, baths: r.baths, year: r.year, approx: !!r.approx,
       title: `${SUB[sub] || "Vivienda"}${r.beds ? ` · ${r.beds} hab.` : ""}`, type: SUB[sub] || "Vivienda",
       host: host.replace(/^www\./, ""), url, since: r.since, until: r.until, retired: !!r.until, days,
-      km: distKm(lat, lng, r.lat, r.lng), pm2: r.price / r.m2
+      km: distKm(lat, lng, r.lat, r.lng), pm2: r.price / r.m2,
+      p0: r.p0 || null, drop: r.p0 && r.p0 > r.price ? Math.round((1 - r.price / r.p0) * 1000) / 10 : 0
     };
   }
 

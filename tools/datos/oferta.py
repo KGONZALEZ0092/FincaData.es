@@ -17,7 +17,7 @@ import argparse, collections, datetime as dt, json, math, os, re, sys, unicodeda
 
 INDEX = "https://landerist.com/downloads/es/"
 UA = {"User-Agent": "FincaData-datos/1.0 (+https://github.com/KGONZALEZ0092/FincaData.es)"}
-FIELDS = ["lat", "lng", "op", "price", "m2", "beds", "baths", "year", "host", "path", "since", "until", "approx", "sub"]
+FIELDS = ["lat", "lng", "op", "price", "m2", "beds", "baths", "year", "host", "path", "since", "until", "approx", "sub", "p0"]
 SUBTYPES = ["", "apartment", "penthouse", "duplex", "studio", "house", "detached", "semidetached", "terraced", "rustic", "loft", "chalet", "villa"]
 
 
@@ -108,6 +108,29 @@ CAPITALES = [norm(c) for c in (
 ).split()]
 
 
+def previous_prices(out):
+    """Lee las teselas de la descarga anterior: (web, ruta) -> precio más alto visto (precio o p0)."""
+    res = {}
+    try:
+        meta = json.load(open(os.path.join(out, "meta.json"), encoding="utf-8"))
+        hosts = meta.get("hosts", [])
+        for f in os.listdir(out):
+            if not (f.startswith("c_") and f.endswith(".json")):
+                continue
+            d = json.load(open(os.path.join(out, f), encoding="utf-8"))
+            cols = d.get("c", [])
+            for row in d.get("r", []):
+                r = dict(zip(cols, row))
+                if r.get("host") is None or r["host"] >= len(hosts):
+                    continue
+                k = (hosts[r["host"]].replace("www.", ""), r.get("path"))
+                hi = max(x for x in (r.get("price"), r.get("p0")) if x)
+                res[k] = max(res.get(k, 0), hi)
+    except Exception as e:  # noqa: BLE001  primera ejecución o formato antiguo
+        print(f"  (sin precios anteriores: {e})", file=sys.stderr)
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="data/oferta")
@@ -148,6 +171,14 @@ def main():
     for r in recs:
         if clus[(r["lat"], r["lng"])] >= 6:
             r["approx"] = 1
+    # Bajadas de precio: el precio más alto con el que se vio el anuncio en descargas anteriores
+    prev = previous_prices(a.out)
+    drops = 0
+    for r in recs:
+        hi = prev.get((hosts[r["host"]].replace("www.", ""), r["path"]))
+        r["p0"] = hi if hi and hi > r["price"] * 1.005 else None
+        drops += 1 if r["p0"] else 0
+    print(f"  bajadas de precio detectadas: {drops}", file=sys.stderr)
     cells = collections.defaultdict(list)
     for r in recs:
         cells[(math.floor(r["lat"] * 2), math.floor(r["lng"] * 2))].append([r[k] for k in FIELDS])
