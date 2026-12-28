@@ -1159,7 +1159,7 @@
       const escI = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\n/g, "\\n");
       const loc = propName(e.property_id);
       const desc = [buyerName(e.buyer_id) ? `Comprador: ${buyerName(e.buyer_id)}` : "", e.text].filter(Boolean).join("\n");
-      const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Viviendia//Agenda//ES", "BEGIN:VEVENT", `UID:${e.id}@viviendia`, `DTSTAMP:${f(new Date())}`,
+      const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FincaData//Agenda//ES", "BEGIN:VEVENT", `UID:${e.id}@viviendia`, `DTSTAMP:${f(new Date())}`,
         `DTSTART:${f(st)}`, `DTEND:${f(en)}`, `SUMMARY:${escI(e.title || evLabel(e.kind))}`, loc ? `LOCATION:${escI(loc)}` : "", desc ? `DESCRIPTION:${escI(desc)}` : "",
         "BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", "DESCRIPTION:Recordatorio", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].filter(Boolean).join("\r\n");
       const a = document.createElement("a");

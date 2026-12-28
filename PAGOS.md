@@ -32,7 +32,7 @@ Los contactos llegan a **Oficina → Contactos web**. El agente tiene que haber 
 1. En <https://dashboard.stripe.com> crea dos productos con precio **recurrente mensual**: «FincaData Pro» y «FincaData Agencia».
    Anota el identificador de cada precio (`price_...`).
 2. Para cada producto crea un **Payment Link** (Productos → Crear enlace de pago).
-   En *Después del pago* puedes volver a `https://kgonzalez0092.github.io/Viviendia/`.
+   En *Después del pago* puedes volver a `https://fincadata.es/`.
 3. Activa el **portal de cliente** (Configuración → Facturación → Portal de cliente) y copia su enlace.
 4. Pon los tres enlaces en `config.js`:
 

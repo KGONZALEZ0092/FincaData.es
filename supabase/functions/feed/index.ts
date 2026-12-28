@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
   const sb = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), { auth: { persistSession: false } });
   const { data, error } = await sb.rpc("feed_listings", { p_token: t });
   if (error) return new Response("Error al leer los anuncios", { status: 500 });
-  const site = (env("SITE_URL") || "https://kgonzalez0092.github.io/Viviendia/").replace(/\/?$/, "/");
+  const site = (env("SITE_URL") || "https://fincadata.es/").replace(/\/?$/, "/");
   const now = new Date().toISOString().slice(0, 19).replace("T", " ");
   const props = (data || []).map((l: Record<string, any>) => {
     const extras: string[] = l.extras || [];

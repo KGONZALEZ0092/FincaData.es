@@ -29,8 +29,8 @@ El script se puede volver a ejecutar sin problema si cambia algo.
 
 1. **Authentication** → **Sign In / Providers** → comprueba que **Email** está activado.
 2. **Authentication** → **URL Configuration**:
-   - **Site URL**: `https://kgonzalez0092.github.io/Viviendia/`
-   - **Redirect URLs**: añade también `https://kgonzalez0092.github.io/Viviendia/**`
+   - **Site URL**: `https://fincadata.es/`
+   - **Redirect URLs**: añade también `https://fincadata.es/**`
      (y `http://localhost:8000/**` si pruebas en local).
 
 > El servidor de correo gratuito de Supabase envía pocos correos por hora. Para producción conviene

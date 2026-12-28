@@ -14,7 +14,7 @@ import re
 import sys
 import unicodedata
 
-BASE = (sys.argv[1] if len(sys.argv) > 1 else "https://kgonzalez0092.github.io/Viviendia/").rstrip("/") + "/"
+BASE = (sys.argv[1] if len(sys.argv) > 1 else "https://fincadata.es/").rstrip("/") + "/"
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 D = lambda f: json.load(open(os.path.join(ROOT, "data", f), encoding="utf-8"))
 OUT = os.path.join(ROOT, "zonas")
