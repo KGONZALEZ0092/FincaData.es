@@ -1359,6 +1359,8 @@
     .cmp-rc { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.78rem; color: var(--tx-green); word-break: break-all; }
     .cmp-bad { color: var(--tx-err); }
     .cmp-ok { color: var(--tx-ok); }
+    .cmp-cee { display: inline-flex; align-items: center; justify-content: center; min-width: 1.8em; padding: 1px 6px; border-radius: 6px; font-weight: 900; color: #fff; }
+    .cmp-cee.cee-A { background: #00843d; } .cmp-cee.cee-B { background: #4caf32; } .cmp-cee.cee-C { background: #a5c91a; color: #1f2937; } .cmp-cee.cee-D { background: #f2d600; color: #1f2937; } .cmp-cee.cee-E { background: #f6a31c; color: #1f2937; } .cmp-cee.cee-F { background: #ea6a24; } .cmp-cee.cee-G { background: #d7261c; }
     @media (max-width: 768px) {
       .cmp-table th, .cmp-table td { min-width: 140px; padding: 7px 8px; }
       .cmp-table tbody th, .cmp-table .cmp-corner { min-width: 96px; max-width: 110px; }
@@ -7073,8 +7075,33 @@
           af: af ? Object.fromEntries(af.rows) : null,
           clas: af ? rowVal(af.urban, "Clasificación") : null,
           ent,
+          ...compareExtras(sup),
           savedAt: Date.now()
         };
+      }
+
+      // Datos de análisis para el comparador: puntuación, certificado, colegios, comparables reales, IBI y centro
+      function compareExtras(sup) {
+        const out = {};
+        try {
+          const a = window.VVAnalisis?._compute?.();
+          if (a) {
+            out.score = a.global;
+            out.parts = a.parts;
+            out.cee = a.cee?.letter || null;
+            out.schools800 = (a.schools?.list || []).filter((x) => x.d <= 800).length;
+            out.alerts = (a.alerts || []).filter(([lvl]) => lvl === "bad" || lvl === "warn").map(([, t]) => t).slice(0, 4);
+          }
+        } catch (_) {}
+        try {
+          const comps = window.VVOferta?.near?.(state.lat, state.lng, { maxKm: 1.5, area: sup || null, limit: 40 }) || [];
+          const v = comps.map((c) => c.pm2).filter((x) => x > 200 && x < 30000).sort((a, b) => a - b);
+          if (v.length >= 3) { out.compPm2 = Math.round(v[Math.floor(v.length / 2)]); out.compN = v.length; }
+        } catch (_) {}
+        if (state.ibi?.anual) out.ibi = Math.round(state.ibi.anual / 10) * 10;
+        const ctr = (state.walk?.rows || []).find((r) => /Centro del municipio|Ayuntamiento/.test(r.cat));
+        if (ctr?.dist) out.centro = ctr.dist;
+        return out;
       }
 
       function addToCompare(opts = {}) {
@@ -7186,6 +7213,13 @@
           ["Valor aproximado", (i) => i.valor ? `<strong>${esc(fmtEur(i.valor))}</strong>` : "—", (i) => i.valor, "min"],
           ["Alquiler estimado", (i) => i.rent ? `${esc(fmtEur(i.rent))}/mes` : "—", (i) => i.rent, "max"],
           ["Rentabilidad bruta", (i) => i.yield ? `${esc(fmtDec(i.yield))} %` : "—", (i) => i.yield, "max"],
+          ["Puntuación FincaData", (i) => i.score ? `<strong>${esc(String(i.score))}</strong>/100${i.parts ? `<small>Legal ${i.parts.legal} · Estado ${i.parts.fisico} · Economía ${i.parts.economia} · Entorno ${i.parts.entorno}</small>` : ""}` : "—", (i) => i.score, "max"],
+          ["Comparables reales (€/m²)", (i) => i.compPm2 ? `${esc(fmtEur(i.compPm2))}/m²<small>mediana de ${i.compN} anuncios a menos de 1,5 km</small>` : "—", (i) => i.compPm2, "min"],
+          ["Certificado energético", (i) => i.cee ? `<span class="cmp-cee cee-${esc(i.cee)}">${esc(i.cee)}</span>` : "—", (i) => (i.cee ? 8 - "ABCDEFG".indexOf(i.cee) : null), "max"],
+          ["IBI estimado", (i) => i.ibi ? `${esc(fmtEur(i.ibi))}/año` : "—", (i) => i.ibi, "min"],
+          ["Colegios a menos de 800 m", (i) => i.schools800 != null ? esc(String(i.schools800)) : "—", (i) => i.schools800, "max"],
+          ["Centro del municipio", (i) => i.centro ? esc(i.centro) : "—"],
+          ["Avisos", (i) => i.alerts?.length ? `<span class="cmp-bad">${i.alerts.map(esc).join("<br>")}</span>` : (i.score ? '<span class="cmp-ok">Sin avisos importantes</span>' : "—")],
           ["Inundable", (i) => {
             if (!i.af) return "—";
             const r = i.af["Inundable (ríos)"], c = i.af["Inundable (costa)"];
@@ -7354,6 +7388,7 @@
       const THEMATIC_LAYERS = [
         { key: "precio", group: "Mercado", label: "Precio de la vivienda (€/m²)", note: "Valor tasado oficial (> 25.000 hab.) y estimación para el resto", color: "#f97316", make: () => new PriceLayer() },
         { key: "alquiler", group: "Mercado", label: "Precio del alquiler (€/m²/mes)", note: "Índice del Ministerio por sección censal · visible al acercarte", color: "#0ea5e9", make: () => new RentLayer() },
+        { key: "comps", group: "Mercado", label: "Precio real de los anuncios (€/m²)", note: "Mediana de los anuncios de venta por cuadrícula · verde, más barato que la media de la vista; rojo, más caro · visible al acercarte", color: "#e11d48", make: () => new CompsHeatLayer() },
         { key: "rentab", group: "Mercado", label: "Rentabilidad del alquiler (%)", note: "Rentabilidad bruta: alquiler oficial frente a valor tasado · municipios > 25.000 hab.", color: "#16a34a", make: () => new YieldLayer() },
         { key: "inund_t10", group: "Riesgos", label: "Inundable fluvial · 10 años", note: "Alta probabilidad", color: "#1d4ed8", make: () => wmsOverlay(IDEE_INUNDACIONES, "NZ.Flood.FluvialT10", { attribution: "© MITECO SNCZI" }) },
         { key: "inund_t100", group: "Riesgos", label: "Inundable fluvial · 100 años", note: "Probabilidad media", color: "#3b82f6", make: () => wmsOverlay(IDEE_INUNDACIONES, "NZ.Flood.FluvialT100", { attribution: "© MITECO SNCZI" }) },
@@ -8258,6 +8293,83 @@
         const d = await yieldData();
         return d.features.find((f) => f.properties.c === code)?.properties || null;
       }
+      // Mapa de calor de comparables: anuncios reales de venta (Landerist) agrupados en una cuadrícula
+      const CompsHeatLayer = L.Layer.extend({
+        initialize() { this._opacity = thematicOpacity; this._seq = 0; },
+        onAdd(map) {
+          this._group = L.layerGroup().addTo(map);
+          this._labels = L.layerGroup().addTo(map);
+          this._renderer = L.canvas({ pane: "thematicPane", padding: 0.3 });
+          map.on("moveend", this._update, this);
+          window.addEventListener("vv:oferta", this._onData = () => this._draw());
+          this._update();
+        },
+        onRemove(map) {
+          map.off("moveend", this._update, this);
+          window.removeEventListener("vv:oferta", this._onData);
+          map.removeLayer(this._group);
+          map.removeLayer(this._labels);
+        },
+        getAttribution() { return "Precio de los anuncios: Landerist (CC BY 4.0)"; },
+        async _update() {
+          const map = this._map;
+          if (!map || !window.VVOferta) return;
+          if (map.getZoom() < 13) {
+            this._group.clearLayers(); this._labels.clearLayers();
+            if (!this._warned) { this._warned = true; showToast("Acércate un poco más para ver el precio real de los anuncios"); }
+            return;
+          }
+          const c = map.getCenter(), b = map.getBounds();
+          const km = Math.min(6, Math.max(1, map.distance(b.getNorthWest(), b.getSouthEast()) / 2000));
+          const seq = ++this._seq;
+          await window.VVOferta.ensure(c.lat, c.lng, km).catch(() => false);
+          if (seq === this._seq) this._draw();
+        },
+        _draw() {
+          const map = this._map;
+          if (!map || map.getZoom() < 13) return;
+          const b = map.getBounds().pad(0.15), c = map.getCenter();
+          const km = Math.min(6, Math.max(1, map.distance(b.getNorthWest(), b.getSouthEast()) / 2000));
+          const items = (window.VVOferta.near(c.lat, c.lng, { op: "comprar", maxKm: km, limit: 20000 }) || [])
+            .filter((x) => x.pm2 > 300 && x.pm2 < 25000 && b.contains([x.lat, x.lng]));
+          this._group.clearLayers(); this._labels.clearLayers();
+          if (!items.length) return;
+          const z = map.getZoom();
+          const sizeM = z >= 16 ? 120 : z >= 15 ? 200 : z >= 14 ? 350 : 600;
+          const dLat = sizeM / 111320, dLng = sizeM / (111320 * Math.cos(c.lat * Math.PI / 180));
+          const cells = new Map();
+          items.forEach((x) => {
+            const k = `${Math.floor(x.lat / dLat)}:${Math.floor(x.lng / dLng)}`;
+            (cells.get(k) || cells.set(k, []).get(k)).push(x);
+          });
+          const med = (v) => { const a = [...v].sort((p, q) => p - q); const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+          const all = med(items.map((x) => x.pm2));
+          cells.forEach((list, k) => {
+            if (list.length < 2) return;
+            const [i, j] = k.split(":").map(Number);
+            const m = med(list.map((x) => x.pm2));
+            const diff = (m - all) / all;
+            const t = Math.max(-1, Math.min(1, diff / 0.35));
+            const col = t < 0 ? `rgb(${Math.round(250 + t * 216)},${Math.round(204 + t * -26)},${Math.round(21 + t * -60)})` : `rgb(${Math.round(250 - t * 25)},${Math.round(204 - t * 175)},${Math.round(21 + t * 51)})`;
+            const bounds = [[i * dLat, j * dLng], [(i + 1) * dLat, (j + 1) * dLng]];
+            const pms = list.map((x) => x.pm2).sort((p, q) => p - q);
+            const ret = list.filter((x) => x.retired).length;
+            const html = `<strong>${esc(fmtEur(Math.round(m)))}/m²</strong> · mediana de ${list.length} anuncios<br/>`
+              + `De ${esc(fmtEur(Math.round(pms[0])))} a ${esc(fmtEur(Math.round(pms[pms.length - 1])))}/m²<br/>`
+              + `${diff >= 0 ? "+" : "−"}${Math.abs(Math.round(diff * 100))} % frente a la media de la zona visible (${esc(fmtEur(Math.round(all)))}/m²)`
+              + (ret ? `<br/><small>${ret} retirados en los últimos 90 días (posible venta)</small>` : "");
+            const r = L.rectangle(bounds, { renderer: this._renderer, color: col, weight: 1, opacity: this._opacity * 0.8, fillColor: col, fillOpacity: this._opacity * 0.55 });
+            if (CAN_HOVER) r.bindTooltip(html, { sticky: true });
+            else r.on("click", (e) => { L.DomEvent.stop(e); L.popup({ maxWidth: 260 }).setLatLng(e.latlng).setContent(html).openOn(map); });
+            r.addTo(this._group);
+            if (z >= 15) {
+              L.marker([(i + 0.5) * dLat, (j + 0.5) * dLng], { interactive: false, icon: L.divIcon({ className: "area-lbl lbl-price", html: `${(m / 1000).toLocaleString("es-ES", { maximumFractionDigits: 1 })}k`, iconSize: [40, 18], iconAnchor: [20, 9] }) }).addTo(this._labels);
+            }
+          });
+        },
+        setOpacity(o) { this._opacity = o; this._draw(); }
+      });
+
       const YieldLayer = L.Layer.extend({
         initialize() { this._opacity = thematicOpacity; },
         onAdd(map) {

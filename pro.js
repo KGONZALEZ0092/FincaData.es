@@ -316,6 +316,7 @@
       ["satelite", "Fotos de satélite", true],
       ["valor", "Precio recomendado y ajustes", true],
       ["comparables", "Comparables cercanos", true],
+      ["ventazona", "Cómo se está vendiendo en la zona", false],
       ["mercado", "Mercado de la zona (venta y alquiler)", true],
       ["evolucion", "Gráfico de evolución del precio", true],
       ["cee", "Certificado energético", true],
@@ -334,12 +335,13 @@
       ["hipoteca", "Simulación de hipoteca", false],
       ["rentabilidad", "Rentabilidad como inversión", false],
       ["docs", "Documentación para vender", false],
-      ["notas", "Notas del agente", true]
+      ["notas", "Notas del agente", true],
+      ["captacion", "Por qué vender con el agente (cierre)", false]
     ];
     const BASIC = ["ident", "catastro", "fachada", "valor", "comparables", "notas"];
     // Niveles de detalle del informe según el cliente
     const LEVELS = {
-      prop: { label: "Propietario", secs: ["ident", "resumen", "catastro", "fachada", "satelite", "valor", "comparables", "mercado", "evolucion", "docs", "notas"] },
+      prop: { label: "Propietario", secs: ["ident", "catastro", "fachada", "satelite", "valor", "comparables", "ventazona", "mercado", "evolucion", "cee", "docs", "notas", "captacion"] },
       comp: { label: "Comprador", secs: ["ident", "resumen", "catastro", "fachada", "satelite", "valor", "mercado", "cee", "afecciones", "nota", "epoca", "seguridad", "poblacion", "escuelas", "negociacion", "entorno", "gastos", "hipoteca", "notas"] },
       tec: { label: "Técnico / inversor", secs: ["ident", "resumen", "catastro", "fachada", "satelite", "valor", "comparables", "mercado", "evolucion", "cee", "afecciones", "urbanismo", "suelo", "ortofotos", "nota", "epoca", "seguridad", "poblacion", "escuelas", "negociacion", "entorno", "rentabilidad", "notas"] }
     };
@@ -491,6 +493,11 @@
       .an-gd { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; font-size: 8.5pt; } .an-gd span { background: #dcfce7; border-radius: 10px; padding: 2px 7px; }
       .tbl { width: 100%; border-collapse: collapse; font-size: 8.5pt; } .tbl th { text-align: left; background: #f3f4f6; padding: 3px 5px; } .tbl td { border-bottom: 1px solid #e5e7eb; padding: 3px 5px; }
       .neg { margin: 0 0 0 16px; padding: 0; font-size: 9pt; display: grid; gap: 3px; }
+      .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .kpis > div { border: 1px solid #e5e7eb; border-radius: 8px; padding: 7px 9px; break-inside: avoid; }
+      .kpis b { display: block; font-size: 14pt; color: var(--brand); font-family: "Space Grotesk", Inter, sans-serif; }
+      .kpis span { font-size: 8pt; color: #4b5563; }
+      .cta { margin-top: 9px; padding: 9px 11px; border-radius: 8px; background: color-mix(in srgb, var(--brand) 10%, #fff); border-left: 4px solid var(--brand); font-size: 9pt; }
       .sat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .sat { margin: 0; } .sat-box { position: relative; aspect-ratio: 1; border-radius: 5px; overflow: hidden; background: #e5e7eb; }
       .sat-box img, .sat-box svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .sat figcaption { font-size: 8.5pt; color: #6b7280; margin-top: 2px; }
       .cee-lbl-wrap { margin: 2px 0 6px; } .cee-lbl-wrap svg { width: 100%; max-width: 120mm; height: auto; }
@@ -513,6 +520,28 @@
         ceeCache = { key, html: `<div class="muted">No se pudo consultar el registro de certificados.</div>` };
       }
       return ceeCache.html;
+    }
+
+    // Ritmo de venta de la zona con los anuncios reales (Landerist): activos, retirados y días publicados
+    function zoneSales(sup) {
+      const O = window.VVOferta;
+      if (!O?.near) return null;
+      const med = (a) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y); const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+      for (const km of [1, 2, 3]) {
+        const list = O.near(state.lat, state.lng, { op: "comprar", maxKm: km, limit: 2000, area: sup || null }).filter((x) => x.pm2 > 300 && x.pm2 < 25000);
+        const act = list.filter((x) => !x.retired), ret = list.filter((x) => x.retired);
+        if (list.length < 6 && km < 3) continue;
+        if (!list.length) return null;
+        const days = med(ret.map((x) => x.days).filter((d) => d != null && d >= 0));
+        const pmActive = med(act.map((x) => x.pm2)), pmRetired = med(ret.map((x) => x.pm2));
+        const ratio = act.length && ret.length ? ret.length / act.length : null;
+        const advice = days == null ? "Todavía hay pocas ventas registradas en la zona: conviene salir con un precio ajustado a los comparables."
+          : days <= 45 ? `Mercado ágil: las viviendas parecidas se retiran en unos ${Math.round(days)} días. Con un precio bien ajustado, su vivienda puede venderse en pocas semanas.`
+          : days <= 100 ? `Ritmo de venta normal: unos ${Math.round(days)} días de media. Un precio de salida realista evita que el anuncio se queme.`
+          : `Mercado lento: las viviendas parecidas tardan unos ${Math.round(days)} días. Salir con un precio por encima del mercado alarga mucho la venta.`;
+        return { km, active: act.length, retired: ret.length, days, pmActive, pmRetired, ratio, advice };
+      }
+      return null;
     }
 
     function buildReportHtml(rc, extra) {
@@ -577,6 +606,24 @@
           </tbody></table><div style="margin-top:5px;">${rRow("Mediana €/m²", eurM2(c.medianPm2))}</div>${c.list.some((i) => i.approx) ? `<div class="muted" style="font-size:7.5pt">* Ubicación aproximada del anuncio (calle o zona).</div>` : ""}`
           : `<div class="muted">No hay viviendas en venta de tamaño parecido anunciadas a menos de 3 km.</div>`,
           `Precios de oferta, no de venta. Fuentes: ${c.real ? `${O.SOURCE}${c.list.length > c.real ? " y anuncios publicados en FincaData" : ""}` : "anuncios publicados en FincaData"}.`));
+      }
+      if (S.ventazona) {
+        const z = zoneSales(v.sup);
+        const pct = (a, b) => `${a >= b ? "+" : "−"}${Math.abs(Math.round((a - b) / b * 100))} %`;
+        parts.push(rSec("Cómo se está vendiendo en la zona", z ? `
+          <div class="kpis">
+            <div><b>${esc(fmtInt(z.active))}</b><span>viviendas parecidas en venta ahora a menos de ${esc(String(z.km).replace(".", ","))} km</span></div>
+            <div><b>${esc(fmtInt(z.retired))}</b><span>retiradas en los últimos 90 días (en su mayoría, vendidas)</span></div>
+            <div><b>${z.days != null ? `${esc(fmtInt(z.days))} días` : "—"}</b><span>tiempo medio publicado hasta retirarse</span></div>
+          </div>
+          <div style="margin-top:7px;">
+            ${z.pmActive ? rRow("Precio pedido hoy (mediana)", eurM2(z.pmActive)) : ""}
+            ${z.pmRetired ? rRow("Precio de las que se retiraron (mediana)", `${eurM2(z.pmRetired)}${z.pmActive ? ` · ${pct(z.pmRetired, z.pmActive)} frente a las que siguen en venta` : ""}`) : ""}
+            ${v.pm2 && z.pmRetired ? rRow("Precio recomendado para su vivienda", `${eurM2(v.pm2)} · ${pct(v.pm2, z.pmRetired)} frente a las que se retiraron`) : ""}
+          </div>
+          <div class="notes" style="margin-top:7px;">${esc(z.advice)}</div>`
+          : `<div class="muted">No hay suficientes anuncios de viviendas parecidas en la zona para medir el ritmo de venta.</div>`,
+          `Anuncios de webs de inmobiliarias de los últimos 90 días; ${window.VVOferta?.SOURCE || ""}. Son precios de oferta, no de escritura.`));
       }
       if (S.mercado) {
         const rows = sameSpot(state.marketReport) ? state.marketReport.rows : [];
@@ -682,6 +729,17 @@
         parts.push(rSec("Documentación para vender", `<div class="two">${DOCS.map(([k, l]) => `<div class="row"><span>${esc(l)}</span><b class="${rc.docs[k] ? "doc-ok" : "doc-no"}">${rc.docs[k] ? "✓ Aportado" : "Pendiente"}</b></div>`).join("")}</div>`));
       }
       if (S.notas && rc.notes?.trim()) parts.push(rSec("Notas del agente", `<div class="notes">${esc(rc.notes)}</div>`));
+      if (S.captacion) {
+        const who = agent.name || agent.agency || "Contacte con nosotros";
+        parts.push(rSec("Cómo le ayudamos a vender", `<ol class="neg">
+          <li>Precio de salida basado en datos reales de su zona (comparables, ventas recientes y valor de referencia), para vender en plazo sin dejar dinero en la mesa.</li>
+          <li>Ficha completa del inmueble con datos oficiales (Catastro, urbanismo, riesgos, certificado energético) que da confianza a los compradores y acorta la negociación.</li>
+          <li>Difusión en portales, escaparate con cartel y código QR, y enlace para compartir por WhatsApp.</li>
+          <li>Revisión de la documentación antes de publicar (nota simple, certificado energético, IBI y comunidad) para evitar sorpresas en la firma.</li>
+          <li>Informe de visitas y de interés de compradores para decidir juntos cualquier ajuste de precio.</li>
+        </ol>
+        <div class="cta"><b>${esc(who)}</b>${agent.phone ? ` · ${esc(agent.phone)}` : ""}${agent.email ? ` · ${esc(agent.email)}` : ""}<br/>Sin compromiso: le explicamos este informe en persona y preparamos juntos la estrategia de venta.</div>`));
+      }
       parts.push(`<div class="foot">Datos procedentes de fuentes oficiales públicas (Catastro, Ministerio de Vivienda, INE, MITECO, IGN). La valoración es una estimación orientativa y no sustituye a una tasación homologada. Generado con FincaData el ${esc(today())}.${showBrand ? "" : ` · ${esc(VV_SITE)}`}</div>`);
       return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(kindTitle)} ${esc(state.rc || "")}</title>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
