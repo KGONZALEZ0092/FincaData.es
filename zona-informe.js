@@ -205,7 +205,7 @@
           #zrJob .zj-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent, #7c3aed); border-top-color: transparent; animation: zjSpin .8s linear infinite; }
           #zrJob.done .zj-spin { display: none; }
           @keyframes zjSpin { to { transform: rotate(360deg); } }
-          @media (max-width: 768px) { #zrJob { bottom: 84px; right: 10px; } }`;
+          @media (max-width: 900px) { #zrJob { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); right: 10px; left: 10px; width: auto; } }`;
         document.head.appendChild(st);
       }
       el.hidden = false;

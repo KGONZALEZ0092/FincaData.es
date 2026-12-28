@@ -147,6 +147,11 @@
     importing = true;
     let card = document.getElementById("catJob");
     if (!card) { card = document.createElement("div"); card.id = "catJob"; document.body.appendChild(card); }
+    if (!document.getElementById("catJobCss")) {
+      const st = document.createElement("style"); st.id = "catJobCss";
+      st.textContent = "@media (max-width: 900px) { #catJob { left: 10px !important; right: 10px !important; width: auto !important; bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; } }";
+      document.head.appendChild(st);
+    }
     card.style.cssText = "position:fixed;left:16px;bottom:16px;z-index:2600;width:min(320px,calc(100vw - 32px));background:var(--bg-card,#fff);color:var(--tx,#0f172a);border:1px solid var(--accent,#7c3aed);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px;font-size:.85rem";
     card.innerHTML = `<b>⬇️ Descargando datos del Catastro</b>
       <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><div style="flex:1;height:8px;border-radius:99px;background:rgba(148,163,184,.25);overflow:hidden"><i id="catJobBar" style="display:block;height:100%;width:0;background:var(--accent,#7c3aed);border-radius:99px;transition:width .35s ease"></i></div><b id="catJobPct" style="min-width:38px;text-align:right;font-size:.8rem;font-variant-numeric:tabular-nums">0 %</b></div>

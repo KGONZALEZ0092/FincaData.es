@@ -7606,6 +7606,7 @@
         { key: "alquiler", group: "Mercado", label: "Precio del alquiler (€/m²/mes)", note: "Índice del Ministerio por sección censal · visible al acercarte", color: "#0ea5e9", make: () => new RentLayer() },
         { key: "comps", group: "Mercado", label: "Precio real de los anuncios (€/m²)", note: "Mediana de los anuncios de venta por cuadrícula · verde, más barato que la media de la vista; rojo, más caro · visible al acercarte", color: "#e11d48", make: () => new CompsHeatLayer() },
         { key: "rentab", group: "Mercado", label: "Rentabilidad del alquiler (%)", note: "Rentabilidad bruta: alquiler oficial frente a valor tasado · municipios > 25.000 hab.", color: "#16a34a", make: () => new YieldLayer() },
+        { key: "cacheadas", group: "Datos guardados", label: "Parcelas guardadas (abren al instante)", note: "Verde: fichas guardadas en este dispositivo · morado: zonas con los datos del Catastro descargados", color: "#16a34a", make: () => new CachedParcelsLayer() },
         { key: "inund_t10", group: "Riesgos", label: "Inundable fluvial · 10 años", note: "Alta probabilidad", color: "#1d4ed8", make: () => wmsOverlay(IDEE_INUNDACIONES, "NZ.Flood.FluvialT10", { attribution: "© MITECO SNCZI" }) },
         { key: "inund_t100", group: "Riesgos", label: "Inundable fluvial · 100 años", note: "Probabilidad media", color: "#3b82f6", make: () => wmsOverlay(IDEE_INUNDACIONES, "NZ.Flood.FluvialT100", { attribution: "© MITECO SNCZI" }) },
         { key: "inund_t500", group: "Riesgos", label: "Inundable fluvial · 500 años", note: "Baja probabilidad", color: "#93c5fd", make: () => wmsOverlay(IDEE_INUNDACIONES, "NZ.Flood.FluvialT500", { attribution: "© MITECO SNCZI" }) },
@@ -8271,6 +8272,44 @@
       });
 
       // Capa por teselas de 0,5°: solo se descarga la zona visible (vista general a escala pequeña)
+      // Parcelas guardadas: verde, fichas guardadas en este dispositivo (abren sin consultar al Catastro);
+      // morado discontinuo, zonas con los datos del Catastro descargados en la cuenta
+      const CachedParcelsLayer = L.LayerGroup.extend({
+        onAdd(m) { L.LayerGroup.prototype.onAdd.call(this, m); this._fn = () => this._draw(); m.on("moveend", this._fn); this._draw(); },
+        onRemove(m) { m.off("moveend", this._fn); L.LayerGroup.prototype.onRemove.call(this, m); },
+        setOpacity() { return this; },
+        async _draw() {
+          const m = this._map; if (!m) return;
+          const my = (this._run = (this._run || 0) + 1);
+          const b = m.getBounds(), s = b.getSouth(), w = b.getWest(), n = b.getNorth(), e = b.getEast();
+          const layers = [];
+          const C = window.VVCatLocal;
+          const meta = C ? await C.loadMeta().catch(() => null) : null;
+          if (meta?.teselas?.length) {
+            const keys = new Set(meta.teselas);
+            const a0 = Math.floor(s * 100), a1 = Math.floor(n * 100), b0 = Math.floor(w * 100), b1 = Math.floor(e * 100);
+            if ((a1 - a0 + 1) * (b1 - b0 + 1) <= 2500) {
+              for (let a = a0; a <= a1; a++) for (let c = b0; c <= b1; c++) if (keys.has(`${a}_${c}`)) {
+                layers.push(L.rectangle([[a / 100, c / 100], [(a + 1) / 100, (c + 1) / 100]], { color: "#7c3aed", weight: 1.5, dashArray: "6 5", fillColor: "#7c3aed", fillOpacity: 0.06, interactive: false }));
+              }
+            }
+            if (m.getZoom() >= 17) {
+              const ps = await C.parcelsInBbox(s, w, n, e).catch(() => null);
+              (ps || []).forEach((p) => layers.push(L.polygon(p.pts, { color: "#7c3aed", weight: 1, opacity: 0.7, fillOpacity: 0.08, interactive: false })));
+            }
+          }
+          const now = Date.now();
+          pidxLoad().forEach((x) => {
+            if (now - (x.at || 0) > 30 * 86400000) return;
+            const [ps, pw, pn, pe] = x.b;
+            if (pn < s || ps > n || pe < w || pw > e) return;
+            x.p.forEach((poly) => layers.push(L.polygon(poly, { color: "#16a34a", weight: 2, fillColor: "#22c55e", fillOpacity: 0.3, interactive: false })));
+          });
+          if (my !== this._run) return;
+          this.clearLayers(); layers.forEach((l) => this.addLayer(l));
+        },
+      });
+
       const RadonLayer = L.Layer.extend({
         initialize() {
           this._opacity = thematicOpacity;
