@@ -8,7 +8,7 @@
   const CONDS = ["", "functional", "declined", "ruin"];
   let meta = null, metaP = null;
   const tiles = new Map();
-  const parcelsByRc = new Map(), buildingsByRc = new Map();
+  const parcelsByRc = new Map(), buildingsByRc = new Map(), addrByRc = new Map();
 
   const key = (la, lo) => `${Math.floor(la * 100)}_${Math.floor(lo * 100)}`;
 
@@ -91,6 +91,7 @@
       const rings = rs.map(unpack).filter((r) => r.length >= 3);
       return rings.length ? { rc, use: USES[use] || "", year, dw, un, area, cond: CONDS[cond] || "", up, dn, rings } : null;
     }).filter(Boolean);
+    Object.entries(t.a || {}).forEach(([rc, a]) => addrByRc.set(rc, a));
     parcels.forEach((p) => parcelsByRc.set(p.rc, p));
     buildings.forEach((b) => buildingsByRc.set(b.rc, b));
     return { parcels, buildings };
@@ -138,6 +139,8 @@
     return best ? toParcel(best) : null;
   }
 
+  // Dirección oficial guardada con la descarga del municipio (calle y número), si la hay
+  const address = (rc14) => addrByRc.get(String(rc14 || "").slice(0, 14).toUpperCase()) || "";
   function parcel(rc14) {
     const p = parcelsByRc.get(String(rc14 || "").slice(0, 14).toUpperCase());
     return p ? toParcel(p) : null;
@@ -247,10 +250,52 @@
     const doc = new DOMParser().parseFromString(text, "application/xml");
     return { doc, conv: (a, b) => U.utm2ll(a, b, z) };
   }
+  // Direcciones oficiales (servicio INSPIRE de direcciones del Catastro): calle y número de cada parcela.
+  // Si falla o el Catastro cambia el formato, la tesela se guarda igual, sin direcciones.
+  function parseAddresses(text, conv, parcels) {
+    const out = {};
+    if (!text) return out;
+    const names = new Map();
+    text.split(/<(?:[\w-]+:)?ThoroughfareName[\s>]/).slice(1).forEach((ch) => {
+      const id = (ch.match(/gml:id="([^"]+)"/) || [])[1];
+      const nm = (ch.match(/<(?:[\w-]+:)?text>([^<]+)</) || [])[1];
+      if (id && nm) names.set(id, nm.trim());
+    });
+    const inRingLL = (la, lo, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [y1, x1] = r[i], [y2, x2] = r[j]; if ((y1 > la) !== (y2 > la) && lo < ((x2 - x1) * (la - y1)) / (y2 - y1) + x1) c = !c; } return c; };
+    text.split(/<(?:[\w-]+:)?Address[\s>]/).slice(1).forEach((raw) => {
+      const ch = raw.split(/<\/(?:[\w-]+:)?Address>/)[0];
+      let rc = ((ch.match(/CP\.([0-9A-Z]{14})/) || [])[1] || "").toUpperCase();
+      if (!rc && conv && parcels) {
+        const pos = (ch.match(/<(?:[\w-]+:)?pos[^>]*>([^<]+)</) || [])[1];
+        if (pos) {
+          const [x, y] = pos.trim().split(/\s+/).map(Number);
+          const [la, lo] = conv(x, y);
+          for (const [k, p] of parcels) if (p[2].some((r) => inRingLL(la, lo, r))) { rc = k; break; }
+        }
+      }
+      if (!rc || out[rc]) return;
+      const refs = [...ch.matchAll(/xlink:href="#?([^"]+)"/g)].map((m) => m[1]);
+      const street = refs.map((r) => names.get(r)).find(Boolean) || "";
+      const num = [...ch.matchAll(/<(?:[\w-]+:)?designator>([^<]+)</g)].map((m) => m[1].trim()).find(Boolean) || "";
+      const a = `${street} ${num}`.trim();
+      if (street) out[rc] = a.slice(0, 120);
+    });
+    return out;
+  }
+  async function fetchAddressText(s, w, n, e) {
+    const U = window.VVUtm;
+    const z = U.utmZone((w + e) / 2);
+    const [x1, y1] = U.ll2utm(s, w, z), [x2, y2] = U.ll2utm(n, e, z), [x3, y3] = U.ll2utm(s, e, z), [x4, y4] = U.ll2utm(n, w, z);
+    const bb = [Math.min(x1, x4), Math.min(y1, y3), Math.max(x2, x3), Math.max(y2, y4)].map((v) => v.toFixed(1)).join(",");
+    try {
+      const text = await wfsText(`${WFS}/wfsAD.aspx?service=wfs&version=2.0.0&request=GetFeature&typenames=ad:Address&bbox=${bb}&srsname=EPSG::258${z}`);
+      return { text, conv: (a, b) => U.utm2ll(a, b, z) };
+    } catch (_) { return { text: "", conv: null }; }
+  }
   // Una tesela de 0,01°: parcelas, edificios y plantas (si el Catastro rechaza por tamaño, se divide en cuatro)
   async function buildTile(k, s, w, n, e, depth = 0) {
     try {
-      const [cp, bu, bp] = await Promise.all([fetchLayer("cp:CadastralParcel", s, w, n, e), fetchLayer("bu:Building", s, w, n, e), fetchLayer("bu:BuildingPart", s, w, n, e)]);
+      const [cp, bu, bp, ad] = await Promise.all([fetchLayer("cp:CadastralParcel", s, w, n, e), fetchLayer("bu:Building", s, w, n, e), fetchLayer("bu:BuildingPart", s, w, n, e), fetchAddressText(s, w, n, e)]);
       const P = new Map(), B = new Map(), F = new Map();
       if (bp.doc) kids(bp.doc, "BuildingPart").forEach((el) => {
         const rc = first(el, "localId").slice(0, 14).toUpperCase();
@@ -274,14 +319,16 @@
         const [up, dn] = F.get(rc) || [null, null];
         B.set(rc, [rc, USE_IDX[first(el, "currentUse")] || 0, Number.isFinite(yr) ? yr : null, iv("numberOfDwellings"), iv("numberOfBuildingUnits"), area, COND_IDX[first(el, "conditionOfConstruction")] || 0, up, dn, rings]);
       });
-      return { P, B };
+      let A = {};
+      try { A = parseAddresses(ad.text, ad.conv, P); } catch (_) {}
+      return { P, B, A };
     } catch (err) {
       if (depth < 2 && err.wfs) {
         const mla = (s + n) / 2, mlo = (w + e) / 2;
         const parts = await Promise.all([[s, w, mla, mlo], [s, mlo, mla, e], [mla, w, n, mlo], [mla, mlo, n, e]].map((q) => buildTile(k, ...q, depth + 1)));
-        const P = new Map(), B = new Map();
-        parts.forEach((x) => { x.P.forEach((v, kk) => P.set(kk, v)); x.B.forEach((v, kk) => B.set(kk, v)); });
-        return { P, B };
+        const P = new Map(), B = new Map(), A = {};
+        parts.forEach((x) => { x.P.forEach((v, kk) => P.set(kk, v)); x.B.forEach((v, kk) => B.set(kk, v)); Object.assign(A, x.A || {}); });
+        return { P, B, A };
       }
       throw err;
     }
@@ -311,6 +358,7 @@
     }
     return [...out.values()];
   }
+  const ADDR_SINCE = Date.parse("2026-12-29T08:00:00Z");
   const tileAge = (k) => (remoteAt.has(k) ? Date.now() - remoteAt.get(k) : Infinity);
   async function importTiles(keys, onStep, opts = {}) {
     const sb = window.VV?.sb;
@@ -324,7 +372,8 @@
         // Pausa mientras el agente abre una ficha: su consulta va primero
         while ((window.VVCatLocal?.busyUntil || 0) > Date.now() && !opts.cancelled?.()) { opts.onPause?.(true); await new Promise((r) => setTimeout(r, 700)); }
         opts.onPause?.(false);
-        if (opts.skipFreshMs && tileAge(`${queue[0][0]}_${queue[0][1]}`) < opts.skipFreshMs) {
+        // Las zonas guardadas antes de incluir las direcciones se vuelven a descargar aunque sean recientes
+        if (opts.skipFreshMs && tileAge(`${queue[0][0]}_${queue[0][1]}`) < Math.min(opts.skipFreshMs, Date.now() - ADDR_SINCE)) {
           queue.shift(); skipped++; done++; onStep?.({ done, total: keys.length, saved, parcels, failed, skipped }); continue;
         }
         const [a, b] = queue.shift();
@@ -332,10 +381,13 @@
         try {
           // Se consulta con un pequeño margen para recoger las parcelas que cruzan el borde
           const m = 0.0015;
-          const { P, B } = await buildTile(k, a / 100 - m, b / 100 - m, (a + 1) / 100 + m, (b + 1) / 100 + m);
+          const { P, B, A } = await buildTile(k, a / 100 - m, b / 100 - m, (a + 1) / 100 + m, (b + 1) / 100 + m);
           const inK = (rings) => { const r = rings.reduce((x, y) => (y.length > x.length ? y : x), rings[0]); const c = centroid(r); return `${Math.floor(c[0] * 100)}_${Math.floor(c[1] * 100)}` === k; };
           const t = { p: [...P.values()].filter((x) => inK(x[2])).map((x) => [x[0], x[1], x[2].map(pack)]),
             b: [...B.values()].filter((x) => inK(x[9])).map((x) => [...x.slice(0, 9), x[9].map(pack)]) };
+          const addr = {};
+          t.p.forEach(([rc]) => { if (A?.[rc]) addr[rc] = A[rc]; });
+          if (Object.keys(addr).length) t.a = addr;
           if (t.p.length || t.b.length) {
             const { error } = await sb.from("cat_tiles").upsert({ k, data: JSON.stringify(t), updated_at: new Date().toISOString() });
             if (error) throw new Error(/relation|does not exist|schema cache/i.test(error.message) ? "Falta la tabla cat_tiles en Supabase" : /row-level|permission/i.test(error.message) ? "Solo el administrador puede guardar datos del Catastro" : error.message);
@@ -353,7 +405,7 @@
     return { total: keys.length, saved, parcels, failed, skipped, failedKeys };
   }
 
-  window.VVCatLocal = { loadMeta, covers, findParcel, parcel, building, buildingsInBbox, parcelsInBbox, importArea, importTiles, tilesForGeometry, tileAge, info: () => meta };
+  window.VVCatLocal = { address, loadMeta, covers, findParcel, parcel, building, buildingsInBbox, parcelsInBbox, importArea, importTiles, tilesForGeometry, tileAge, info: () => meta };
   loadMeta();
   document.addEventListener("vv:auth", () => { metaP = null; meta = null; loadMeta(); });
 })();

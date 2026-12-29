@@ -3325,7 +3325,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v92"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v93"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -5821,13 +5821,13 @@
           }
         } catch (_) {}
       }
-      async function svcCacheGet(url) {
+      async function svcCacheGet(url, maxAge = SVC_MAX_AGE) {
         if (!("caches" in window)) return null;
         try {
           const res = await (await caches.open(SVC_CACHE)).match(url);
           if (!res) return null;
           const at = +res.headers.get("x-saved") || 0;
-          if (Date.now() - at > SVC_MAX_AGE) return null;
+          if (Date.now() - at > maxAge) return null;
           return { text: await res.text(), at };
         } catch (_) { return null; }
       }
@@ -5850,7 +5850,7 @@
       let sharedOff = false;
       // Lo de ArcGIS se guarda solo en el dispositivo: sus condiciones no permiten almacenar resultados de forma compartida
       const shareable = (url) => cacheable(url) && !/Consulta_RCCOOR|geocode\.arcgis\.com/i.test(url) && url.length <= 600;
-      async function sharedGet(url) {
+      async function sharedGet(url, anyAge = false) {
         if (sharedOff || !sb || !currentUser || !shareable(url)) return null;
         try {
           const q = sb.from("cat_cache").select("body,fetched_at").eq("k", url).maybeSingle();
@@ -5859,7 +5859,7 @@
           if (r.error) { if (/cat_cache|relation|schema cache|does not exist/i.test(r.error.message || "")) sharedOff = true; return null; }
           if (!r.data) return null;
           const at = Date.parse(r.data.fetched_at) || 0;
-          return Date.now() - at < svcFreshMs(url) ? { text: r.data.body, at } : null;
+          return anyAge || Date.now() - at < svcFreshMs(url) ? { text: r.data.body, at } : null;
         } catch (_) { return null; }
       }
       function sharedPut(url, text) {
@@ -5897,9 +5897,10 @@
             }
           }
         }
-        // El servicio no responde: última respuesta guardada, si la hay
+        // El servicio no responde: última respuesta guardada, sea de cuando sea (en este dispositivo o de otro agente).
+        // Una ficha consultada alguna vez se puede ver entera aunque el Catastro esté caído.
         if (cacheable(url)) {
-          const hit = await svcCacheGet(url);
+          const hit = (await svcCacheGet(url, Infinity)) || (await sharedGet(url, true));
           if (hit) {
             try { const out = json ? JSON.parse(hit.text) : hit.text; svcMark(url, "cache", hit.at); return out; } catch (_) {}
           }
@@ -6568,6 +6569,9 @@
               cat.del = z.prov; cat.mun = z.muni.slice(2);
               cat.municipio = cat.municipio || nm; cat.provincia = cat.provincia || PROVN[z.prov] || "";
             }
+            // Dirección oficial guardada con la descarga del municipio (si se descargó con direcciones)
+            const da = window.VVCatLocal?.address?.(rc14);
+            if (da) cat.direccion = `${da}${cat.municipio ? `, ${cat.municipio}` : ""}`;
           }
           const parcel = parcelRes.status === "fulfilled" ? parcelRes.value : null;
           const building = buildingRes.status === "fulfilled" ? buildingRes.value : null;
@@ -6634,7 +6638,7 @@
           }
 
           const partial = [parcelRes, buildingRes].some((r) => r.status !== "fulfilled");
-          setCatStatus(fromLocal ? "El Catastro no responde ahora mismo: se muestran los datos guardados de la parcela y del edificio. Faltan la lista de inmuebles y la dirección oficial (la dirección que se ve es aproximada). Vuelve a pinchar más tarde para completarla." : "");
+          setCatStatus(fromLocal ? (cat.direccion ? "El Catastro no responde ahora mismo: se muestran los datos guardados de la parcela, el edificio y la dirección. Falta la lista de inmuebles. Vuelve a pinchar más tarde para completarla." : "El Catastro no responde ahora mismo: se muestran los datos guardados de la parcela y del edificio. Faltan la lista de inmuebles y la dirección oficial (la dirección que se ve es aproximada). Vuelve a pinchar más tarde para completarla.") : "");
           if (partial) showToast("Algunos datos del edificio (contorno o plantas) no están disponibles ahora mismo");
         } catch (err) {
           if (isStale()) return;

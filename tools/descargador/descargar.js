@@ -165,13 +165,46 @@ async function fetchLayer(type, s, w, n, e) {
   const z = utmZone((w + e) / 2);
   const [x1, y1] = ll2utm(s, w, z), [x2, y2] = ll2utm(n, e, z), [x3, y3] = ll2utm(s, e, z), [x4, y4] = ll2utm(n, w, z);
   const bb = [Math.min(x1, x4), Math.min(y1, y3), Math.max(x2, x3), Math.max(y2, y4)].map((v) => v.toFixed(1)).join(",");
-  const svc = type === "cp:CadastralParcel" ? "wfsCP" : "wfsBU";
+  const svc = type === "cp:CadastralParcel" ? "wfsCP" : type === "ad:Address" ? "wfsAD" : "wfsBU";
   const text = await wfsText(`${WFS}/${svc}.aspx?service=wfs&version=2.0.0&request=GetFeature&typenames=${type}&bbox=${bb}&srsname=EPSG::258${z}`);
   return { text, conv: (a, b) => utm2ll(a, b, z) };
 }
+// Direcciones oficiales (servicio INSPIRE de direcciones del Catastro): calle y número de cada parcela.
+// Si falla o el Catastro cambia el formato, la tesela se guarda igual, sin direcciones.
+function parseAddresses(text, conv, parcels) {
+  const out = {};
+  if (!text) return out;
+  const names = new Map();
+  text.split(/<(?:[\w-]+:)?ThoroughfareName[\s>]/).slice(1).forEach((ch) => {
+    const id = (ch.match(/gml:id="([^"]+)"/) || [])[1];
+    const nm = (ch.match(/<(?:[\w-]+:)?text>([^<]+)</) || [])[1];
+    if (id && nm) names.set(id, nm.trim());
+  });
+  const inRingLL = (la, lo, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [y1, x1] = r[i], [y2, x2] = r[j]; if ((y1 > la) !== (y2 > la) && lo < ((x2 - x1) * (la - y1)) / (y2 - y1) + x1) c = !c; } return c; };
+  text.split(/<(?:[\w-]+:)?Address[\s>]/).slice(1).forEach((raw) => {
+    const ch = raw.split(/<\/(?:[\w-]+:)?Address>/)[0];
+    let rc = ((ch.match(/CP\.([0-9A-Z]{14})/) || [])[1] || "").toUpperCase();
+    if (!rc && conv && parcels) {
+      const pos = (ch.match(/<(?:[\w-]+:)?pos[^>]*>([^<]+)</) || [])[1];
+      if (pos) {
+        const [x, y] = pos.trim().split(/\s+/).map(Number);
+        const [la, lo] = conv(x, y);
+        for (const [k, p] of parcels) if (p[2].some((r) => inRingLL(la, lo, r))) { rc = k; break; }
+      }
+    }
+    if (!rc || out[rc]) return;
+    const refs = [...ch.matchAll(/xlink:href="#?([^"]+)"/g)].map((m) => m[1]);
+    const street = refs.map((r) => names.get(r)).find(Boolean) || "";
+    const num = [...ch.matchAll(/<(?:[\w-]+:)?designator>([^<]+)</g)].map((m) => m[1].trim()).find(Boolean) || "";
+    const a = `${street} ${num}`.trim();
+    if (street) out[rc] = a.slice(0, 120);
+  });
+  return out;
+}
 async function buildTile(s, w, n, e, depth = 0) {
   try {
-    const [cp, bu, bp] = await Promise.all([fetchLayer("cp:CadastralParcel", s, w, n, e), fetchLayer("bu:Building", s, w, n, e), fetchLayer("bu:BuildingPart", s, w, n, e)]);
+    const [cp, bu, bp, ad] = await Promise.all([fetchLayer("cp:CadastralParcel", s, w, n, e), fetchLayer("bu:Building", s, w, n, e), fetchLayer("bu:BuildingPart", s, w, n, e),
+      fetchLayer("ad:Address", s, w, n, e).catch(() => ({ text: "", conv: null }))]);
     const P = new Map(), B = new Map(), Fl = new Map();
     if (bp.text) members(bp.text, "BuildingPart").forEach((el) => {
       const rc = firstTag(el, "localId").slice(0, 14).toUpperCase();
@@ -195,14 +228,16 @@ async function buildTile(s, w, n, e, depth = 0) {
       const [up, dn] = Fl.get(rc) || [null, null];
       B.set(rc, [rc, USE_IDX[firstTag(el, "currentUse")] || 0, Number.isFinite(yr) ? yr : null, iv("numberOfDwellings"), iv("numberOfBuildingUnits"), area, COND_IDX[firstTag(el, "conditionOfConstruction")] || 0, up, dn, rings]);
     });
-    return { P, B };
+    let A = {};
+    try { A = parseAddresses(ad.text, ad.conv, P); } catch (_) {}
+    return { P, B, A };
   } catch (err) {
     if (depth < 2 && err.wfs) {
       const mla = (s + n) / 2, mlo = (w + e) / 2;
       const parts = await Promise.all([[s, w, mla, mlo], [s, mlo, mla, e], [mla, w, n, mlo], [mla, mlo, n, e]].map((q) => buildTile(...q, depth + 1)));
-      const P = new Map(), B = new Map();
-      parts.forEach((x) => { x.P.forEach((v, k) => P.set(k, v)); x.B.forEach((v, k) => B.set(k, v)); });
-      return { P, B };
+      const P = new Map(), B = new Map(), A = {};
+      parts.forEach((x) => { x.P.forEach((v, k) => P.set(k, v)); x.B.forEach((v, k) => B.set(k, v)); Object.assign(A, x.A || {}); });
+      return { P, B, A };
     }
     throw err;
   }
@@ -210,10 +245,13 @@ async function buildTile(s, w, n, e, depth = 0) {
 const centroid = (r) => [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length];
 async function saveTile(a, b) {
   const k = `${a}_${b}`, m = 0.0015;
-  const { P, B } = await buildTile(a / 100 - m, b / 100 - m, (a + 1) / 100 + m, (b + 1) / 100 + m);
+  const { P, B, A } = await buildTile(a / 100 - m, b / 100 - m, (a + 1) / 100 + m, (b + 1) / 100 + m);
   const inK = (rings) => { const r = rings.reduce((x, y) => (y.length > x.length ? y : x), rings[0]); const c = centroid(r); return `${Math.floor(c[0] * 100)}_${Math.floor(c[1] * 100)}` === k; };
   const t = { p: [...P.values()].filter((x) => inK(x[2])).map((x) => [x[0], x[1], x[2].map(pack)]),
     b: [...B.values()].filter((x) => inK(x[9])).map((x) => [...x.slice(0, 9), x[9].map(pack)]) };
+  const addr = {};
+  t.p.forEach(([rc]) => { if (A?.[rc]) addr[rc] = A[rc]; });
+  if (Object.keys(addr).length) t.a = addr;
   if (!t.p.length && !t.b.length) return 0;
   await rest("cat_tiles", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ k, data: JSON.stringify(t), updated_at: new Date().toISOString() }]) });
   return t.p.length;
@@ -329,7 +367,9 @@ async function main() {
     if (rows.length < 1000) break;
   }
   const jobs = munis.map((m) => ({ m, keys: tilesForGeometry(m.g) }));
-  const fresh = (k) => Date.now() - (have.get(k) || 0) < FRESH_DAYS * 86400000;
+  // Las zonas guardadas antes de incluir las direcciones (29/12/2026) se vuelven a descargar
+  const ADDR_SINCE = Date.parse("2026-12-29T08:00:00Z");
+  const fresh = (k) => (have.get(k) || 0) > ADDR_SINCE && Date.now() - (have.get(k) || 0) < FRESH_DAYS * 86400000;
   const seen = new Set();
   const queue = [];
   jobs.forEach(({ m, keys }) => keys.forEach(([a, b]) => { const k = `${a}_${b}`; if (seen.has(k)) return; seen.add(k); if (!fresh(k)) queue.push({ a, b, k, muni: m.n }); }));
