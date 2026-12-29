@@ -3325,7 +3325,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v95"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v96"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -7760,6 +7760,7 @@
         { key: "comps", group: "Mercado", label: "Precio real de los anuncios (€/m²)", note: "Mediana de los anuncios de venta por cuadrícula · verde, más barato que la media de la vista; rojo, más caro · visible al acercarte", color: "#e11d48", make: () => new CompsHeatLayer() },
         { key: "rentab", group: "Mercado", label: "Rentabilidad del alquiler (%)", note: "Rentabilidad bruta: alquiler oficial frente a valor tasado · municipios > 25.000 hab.", color: "#16a34a", make: () => new YieldLayer() },
         { key: "cacheadas", group: "Datos guardados", label: "Parcelas guardadas (abren al instante)", note: "Azul: municipios descargados del Catastro y sus parcelas (al acercarte) · verde: fichas completas guardadas en este dispositivo", color: "#0891b2", make: () => new CachedParcelsLayer() },
+        { key: "cpostal", group: "Mercado", label: "Códigos postales", note: "Límites y número de cada código postal · CartoCiudad (IGN, datos de Correos) · visible al acercarte", color: "#059669", make: () => wmsOverlay("https://www.cartociudad.es/wms-inspire/direcciones-ccpp", "codigo-postal", { minZoom: 12, attribution: "Códigos postales © CartoCiudad (IGN)" }) },
         { key: "pob_edad", group: "Población (INE, por sección censal)", label: "Edad media", note: "Padrón 2024 · visible al acercarte", color: "#eab308", make: () => new PadronLayer("edad") },
         { key: "pob_mayores", group: "Población (INE, por sección censal)", label: "Mayores de 65 años (%)", note: "Padrón 2024", color: "#f97316", make: () => new PadronLayer("mayores") },
         { key: "pob_menores", group: "Población (INE, por sección censal)", label: "Menores de 18 años (%)", note: "Padrón 2024 · zonas con familias", color: "#22c55e", make: () => new PadronLayer("menores") },
