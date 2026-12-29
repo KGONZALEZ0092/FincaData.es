@@ -2916,6 +2916,7 @@
         <button type="button" class="btn-mini-pill mb-ico" id="btnOpen3dMobile" data-open-3d aria-label="Vista 3D" title="Vista 3D">🧊</button>
         <button type="button" class="btn-mini-pill mb-ico" id="btnZoneReportMobile" data-zone-report aria-label="Informe de zona" title="Informe de zona">📊</button>
         <button type="button" class="btn-mini-pill mb-ico" id="btnToggleRulerMobile" aria-label="Medir" title="Medir">📏</button>
+        <button type="button" class="btn-mini-pill mb-ico" id="btnRouteMobile" data-route aria-label="Ruta" title="Ruta">🧭</button>
         <button type="button" class="btn-mini-pill mb-ico" id="btnShowPopupMobile" style="display:none;" aria-label="Mostrar ficha" title="Mostrar ficha">📋</button>
         <button type="button" class="btn-mini-pill mb-ico" id="btnOpenCompareMobile" aria-label="Comparador" title="Comparador">⚖️<span class="cmp-count mb-badge" data-cmp-count hidden>0</span></button>
         <button type="button" class="btn-mini-pill mb-ico" id="btnDataMobileValor" aria-label="Valoración" title="Valoración">💶</button>
@@ -2943,6 +2944,7 @@
           <button type="button" class="btn-mini-pill" id="btnOpen3dDesktop" data-open-3d>🧊 Vista 3D</button>
           <button type="button" class="btn-mini-pill" id="btnOrtoDesktop" data-orto>⏳ Fotos antiguas</button>
           <button type="button" class="btn-mini-pill" id="btnToggleRulerDesktop">📏 Medir</button>
+          <button type="button" class="btn-mini-pill" id="btnRouteDesktop" data-route>🧭 Ruta</button>
           <button type="button" class="btn-mini-pill" id="btnShowPopupDesktop" style="display:none;">📋 Mostrar ficha</button>
           <button type="button" class="btn-mini-pill" id="btnOpenCompareDesktop">⚖️ Comparador <span class="cmp-count" data-cmp-count hidden>0</span></button>
           <button type="button" class="btn-mini-pill" id="btnOpenTechDesktop">💶 Valoración</button>
@@ -3325,7 +3327,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v97"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v98"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -6771,6 +6773,8 @@
         if (state.mode === "data") {
           if (state.rulerActive) {
             addRulerPoint(e.latlng.lat, e.latlng.lng);
+          } else if (window.VVRutas?.active()) {
+            window.VVRutas.addPoint(e.latlng.lat, e.latlng.lng);
           } else {
             inspectPointData(e.latlng.lat, e.latlng.lng);
           }
@@ -7765,6 +7769,10 @@
         { key: "pob_edad", group: "Población (INE, por sección censal)", label: "Edad media", note: "Padrón 2024 · visible al acercarte", color: "#eab308", make: () => new PadronLayer("edad") },
         { key: "pob_mayores", group: "Población (INE, por sección censal)", label: "Mayores de 65 años (%)", note: "Padrón 2024", color: "#f97316", make: () => new PadronLayer("mayores") },
         { key: "pob_menores", group: "Población (INE, por sección censal)", label: "Menores de 18 años (%)", note: "Padrón 2024 · zonas con familias", color: "#22c55e", make: () => new PadronLayer("menores") },
+        { key: "pob_renta", group: "Población (INE, por sección censal)", label: "Renta media por hogar (€)", note: "Atlas de Distribución de Renta (INE) · verde: más renta", color: "#16a34a", make: () => new PadronLayer("renta") },
+        { key: "pob_hogar", group: "Población (INE, por sección censal)", label: "Personas por hogar", note: "Padrón · más alto, más familias", color: "#4f46e5", make: () => new PadronLayer("hogar") },
+        { key: "pob_unipersonal", group: "Población (INE, por sección censal)", label: "Hogares de una persona (%)", note: "Padrón · demanda de pisos pequeños", color: "#0891b2", make: () => new PadronLayer("unipersonal") },
+        { key: "pob_crec", group: "Población (INE, por sección censal)", label: "Crecimiento de la población (5 años, %)", note: "Población oficial del municipio (INE) · verde: crece, rojo: pierde habitantes", color: "#22c55e", make: () => new PadronLayer("crecimiento") },
         { key: "pob_mujeres", group: "Población (INE, por sección censal)", label: "Mujeres y hombres (%)", note: "Censo 2021 · rosa: más mujeres, azul: más hombres", color: "#ec4899", make: () => new PadronLayer("mujeres") },
         { key: "pob_extranjeros", group: "Población (INE, por sección censal)", label: "Población extranjera (%)", note: "Censo 2021", color: "#0284c7", make: () => new PadronLayer("extranjeros") },
         { key: "pob_alquiler", group: "Población (INE, por sección censal)", label: "Hogares de alquiler (%)", note: "Censo 2021 · demanda de alquiler", color: "#65a30d", make: () => new PadronLayer("alquiler") },
@@ -9327,8 +9335,27 @@
         mujeres: { label: "Mujeres", get: (p) => p.mu, unit: " %", bins: [[48, "#3b82f6"], [50, "#93c5fd"], [51.5, "#e5e7eb"], [53, "#f9a8d4"], [Infinity, "#ec4899"]] },
         extranjeros: { label: "Extranjeros", get: (p) => p.ex, unit: " %", bins: [[5, "#e0f2fe"], [10, "#7dd3fc"], [18, "#38bdf8"], [28, "#0284c7"], [Infinity, "#1e3a8a"]] },
         alquiler: { label: "Hogares de alquiler", get: (p) => p.alq, unit: " %", bins: [[10, "#ecfccb"], [18, "#bef264"], [28, "#84cc16"], [40, "#4d7c0f"], [Infinity, "#1a2e05"]] },
-        noprincipal: { label: "Viviendas vacías o de 2ª residencia", get: (p) => p.nop, unit: " %", bins: [[10, "#f5f3ff"], [18, "#c4b5fd"], [28, "#a78bfa"], [45, "#7c3aed"], [Infinity, "#4c1d95"]] }
+        noprincipal: { label: "Viviendas vacías o de 2ª residencia", get: (p) => p.nop, unit: " %", bins: [[10, "#f5f3ff"], [18, "#c4b5fd"], [28, "#a78bfa"], [45, "#7c3aed"], [Infinity, "#4c1d95"]] },
+        renta: { label: "Renta media por hogar", get: (p) => p.rh, unit: " €", fmt: (v) => `${fmtDec(v / 1000, 0)} mil €`, bins: [[25000, "#fee2e2"], [32000, "#fca5a5"], [40000, "#fde047"], [50000, "#86efac"], [62000, "#22c55e"], [Infinity, "#14532d"]] },
+        hogar: { label: "Personas por hogar", get: (p) => p.th, unit: "", fmt: (v) => fmtDec(v, 1), bins: [[2.2, "#e0e7ff"], [2.4, "#a5b4fc"], [2.6, "#818cf8"], [2.8, "#4f46e5"], [Infinity, "#312e81"]] },
+        unipersonal: { label: "Hogares de una persona", get: (p) => p.up, unit: " %", bins: [[20, "#ecfeff"], [25, "#a5f3fc"], [30, "#22d3ee"], [36, "#0891b2"], [Infinity, "#164e63"]] },
+        crecimiento: { label: "Crecimiento de la población del municipio (5 años)", get: (p) => padronGrowth(p.c), unit: " %", fmt: (v) => `${v > 0 ? "+" : ""}${fmtDec(v, 1)} %`, bins: [[-3, "#b91c1c"], [0, "#fca5a5"], [3, "#fef08a"], [6, "#86efac"], [10, "#22c55e"], [Infinity, "#14532d"]] }
       };
+      // Población oficial por municipio (INE) para el crecimiento: se carga una vez y se cruza por los 5 primeros dígitos de la sección
+      let POB_MUN = null;
+      const pobMunPromise = (() => { let pr = null; return () => (pr ||= fetchJsonCached(`${DATA_BASE}poblacion_mun.json`, 30000).then((d) => (POB_MUN = d)).catch(() => null)); })();
+      function padronGrowth(code) {
+        const v = POB_MUN?.m?.[String(code || "").slice(0, 5)];
+        if (!v) return null;
+        const last = v.length - 1, from = Math.max(0, last - 5);
+        return v[from] && v[last] ? ((v[last] / v[from]) - 1) * 100 : null;
+      }
+      function pobMunLine(code) {
+        const v = POB_MUN?.m?.[String(code || "").slice(0, 5)];
+        if (!v) return "";
+        const ys = POB_MUN.y, last = v.length - 1, g = padronGrowth(code);
+        return `Municipio: ${esc(fmtInt(v[last]))} hab. en ${esc(String(ys[last]))}${g != null ? ` (${g > 0 ? "+" : ""}${esc(fmtDec(g, 1))} % desde ${esc(String(ys[Math.max(0, last - 5)]))})` : ""}<br/>`;
+      }
       const padronIndexPromise = (() => { let pr = null; return () => (pr ||= fetchJsonCached(`${DATA_BASE}padron/index.json`, 30000).then((d) => ({ set: new Set(d.cells.map(([i, j]) => `${i}_${j}`)), years: d.years || {} }))); })();
       function padronTooltip(p, years) {
         const v = (x, u = " %") => (x == null ? "—" : `${fmtDec(x, 1)}${u}`);
@@ -9341,6 +9368,9 @@
           + (p.ex != null ? `Extranjeros: ${esc(v(p.ex))}<br/>` : "")
           + (p.alq != null ? `Hogares en alquiler: ${esc(v(p.alq))} · en propiedad: ${esc(v(p.own))}<br/>` : "")
           + (p.nop != null ? `Viviendas vacías o 2ª residencia: ${esc(v(p.nop))}<br/>` : "")
+          + (p.rh != null ? `Renta media: <b>${esc(fmtInt(p.rh))} €</b> por hogar · ${esc(fmtInt(p.rp))} € por persona<br/>` : "")
+          + (p.th != null ? `Personas por hogar: ${esc(fmtDec(p.th, 1))} · hogares de una persona: ${esc(v(p.up))}<br/>` : "")
+          + pobMunLine(p.c)
           + `<span style="opacity:.7">INE · padrón ${esc(String(years.padron || ""))} y Censo ${esc(String(years.censo || 2021))}</span>`;
       }
       const PadronLayer = L.Layer.extend({
@@ -9377,7 +9407,7 @@
             if (map.getZoom() < 13) { this._labels.clearLayers(); return; }
             const all = [];
             this._group.eachLayer((g) => g.eachLayer?.((l) => all.push(l)));
-            renderAreaLabels(map, this._labels, all, (p) => { const v = this._m.get(p); return v == null ? "" : `${esc(fmtDec(v, 0))}${this._m.unit === " años" ? " " : ""}<small>${esc(this._m.unit.trim())}</small>`; }, "lbl-rent", 50, 20, 160);
+            renderAreaLabels(map, this._labels, all, (p) => { const v = this._m.get(p); return v == null ? "" : this._m.fmt ? esc(this._m.fmt(v)) : `${esc(fmtDec(v, 0))}${this._m.unit === " años" ? " " : ""}<small>${esc(this._m.unit.trim())}</small>`; }, "lbl-rent", 50, 20, 160);
           }, 120);
         },
         async _update() {
@@ -9391,6 +9421,7 @@
             return;
           }
           const index = await padronIndexPromise().catch(() => null);
+          await pobMunPromise();
           if (!index || !this._map) return;
           const b = map.getBounds().pad(0.15), S = 0.25;
           const wanted = new Set();
@@ -10302,6 +10333,7 @@
   <script src="./vista3d.js"></script>
   <script src="./oferta.js"></script>
   <script src="./mapa-plus.js"></script>
+  <script src="./rutas.js"></script>
   <script src="./zona-informe.js"></script>
   <script src="./presentacion.js"></script>
   <script src="./ortofotos.js"></script>

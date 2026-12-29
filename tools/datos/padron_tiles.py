@@ -43,6 +43,11 @@ for fn in glob.glob(os.path.join(demo_dir, "*.json")):
         # [edad media, % <18, % 65+, tamaño hogar, % unipersonales, población, % española]
         demo[code] = v
 
+renta = {}
+for fn in glob.glob(os.path.join(os.path.dirname(demo_dir.rstrip("/")), "renta_secc", "*.json")):
+    j = json.load(open(fn))
+    for code, v in (j.get("s") or {}).items(): renta[code] = v  # [renta media por hogar, por persona]
+
 meta, _, geoms, fields = pyogrio.raw.read(shp)
 ci = [i for i, c in enumerate(meta["fields"]) if c.upper() == "CUSEC"][0]
 codes = fields[ci]
@@ -53,7 +58,7 @@ cells, n = {}, 0
 for code, g in zip(codes, geoms):
     code = str(code)
     c, d = cen.get(code), demo.get(code)
-    if g is None or (not c and not d): continue
+    if g is None or (not c and not d and code not in renta): continue
     g = shapely.transform(g, lambda xy: np.column_stack(tr.transform(xy[:, 0], xy[:, 1])))
     g = shapely.simplify(g, tol, preserve_topology=True)
     g = shapely.transform(g, lambda xy: np.round(xy, 4))
@@ -69,6 +74,12 @@ for code, g in zip(codes, geoms):
         if d[1] is not None: pr["m18"] = d[1]
         if d[2] is not None: pr["s65"] = d[2]
         if d[5] is not None: pr["p"] = int(d[5])
+        if d[3] is not None: pr["th"] = d[3]
+        if d[4] is not None: pr["up"] = d[4]
+    rr = renta.get(code)
+    if rr:
+        if rr[0]: pr["rh"] = int(rr[0])
+        if len(rr) > 1 and rr[1]: pr["rp"] = int(rr[1])
     pt = g.representative_point(); key = (math.floor(pt.x / S), math.floor(pt.y / S))
     cells.setdefault(key, []).append({"type": "Feature", "properties": pr, "geometry": shapely.geometry.mapping(g)})
     n += 1
