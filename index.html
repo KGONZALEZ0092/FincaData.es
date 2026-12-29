@@ -3325,7 +3325,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v91"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v92"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -6467,6 +6467,7 @@
         state.noParcel = false;
         state.municipio = "";
         state.provincia = "";
+        state.osmAddr = "";
         state.direccion = `Punto ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
         updateQuickValuation(null);
         const calcSupEl = document.getElementById("calcSup");
@@ -6487,6 +6488,13 @@
             if (data.error || state.noParcel) return;
             state.municipio = state.municipio || addr.city || addr.town || addr.village || addr.municipality || "";
             state.provincia = state.provincia || addr.province || addr.state || "";
+            // Dirección aproximada (calle y número de OpenStreetMap) por si el Catastro no responde
+            const road = addr.road || addr.pedestrian || addr.footway || "";
+            state.osmAddr = road ? `${road}${addr.house_number ? ` ${addr.house_number}` : ""}` : "";
+            if (state.catastro?.local && !state.catastro.direccion && state.osmAddr) {
+              state.direccion = state.osmAddr;
+              setText("pubDir", `${state.osmAddr} (aproximada, OpenStreetMap)`);
+            }
             if (!state.catastro && state.municipio) {
               state.direccion = data.display_name ? data.display_name.split(",").slice(0, 3).join(", ") : state.direccion;
               setText("pubMuniProv", `${state.municipio}${state.provincia ? ` (${state.provincia})` : ""} · según OpenStreetMap`);
@@ -6550,7 +6558,17 @@
           }
 
           const cat = catSummarize(rc14, dnpVal);
-          if (fromLocal) { cat.local = true; cat.clase = rc14.slice(5, 6) === "A" ? "RU" : "UR"; }
+          if (fromLocal) {
+            cat.local = true; cat.clase = rc14.slice(5, 6) === "A" ? "RU" : "UR";
+            // Municipio y provincia sin el Catastro: por la posición del punto en el mapa de municipios
+            const z = await zoneCodes(lat, lng, { ignoreCatastro: true }).catch(() => null);
+            if (z?.muni) {
+              const PROVN = { "01": "Álava", "02": "Albacete", "03": "Alicante", "04": "Almería", "05": "Ávila", "06": "Badajoz", "07": "Illes Balears", "08": "Barcelona", "09": "Burgos", "10": "Cáceres", "11": "Cádiz", "12": "Castellón", "13": "Ciudad Real", "14": "Córdoba", "15": "A Coruña", "16": "Cuenca", "17": "Girona", "18": "Granada", "19": "Guadalajara", "20": "Gipuzkoa", "21": "Huelva", "22": "Huesca", "23": "Jaén", "24": "León", "25": "Lleida", "26": "La Rioja", "27": "Lugo", "28": "Madrid", "29": "Málaga", "30": "Murcia", "31": "Navarra", "32": "Ourense", "33": "Asturias", "34": "Palencia", "35": "Las Palmas", "36": "Pontevedra", "37": "Salamanca", "38": "Santa Cruz de Tenerife", "39": "Cantabria", "40": "Segovia", "41": "Sevilla", "42": "Soria", "43": "Tarragona", "44": "Teruel", "45": "Toledo", "46": "Valencia", "47": "Valladolid", "48": "Bizkaia", "49": "Zamora", "50": "Zaragoza", "51": "Ceuta", "52": "Melilla" };
+              const nm = String(z.name || "").replace(/^(.*),\s*(El|La|Els|Les|Los|Las|L')$/i, (m0, a1, a2) => (/'$/.test(a2) ? a2 + a1 : `${a2} ${a1}`));
+              cat.del = z.prov; cat.mun = z.muni.slice(2);
+              cat.municipio = cat.municipio || nm; cat.provincia = cat.provincia || PROVN[z.prov] || "";
+            }
+          }
           const parcel = parcelRes.status === "fulfilled" ? parcelRes.value : null;
           const building = buildingRes.status === "fulfilled" ? buildingRes.value : null;
           cat.parcel = parcel;
@@ -6566,7 +6584,8 @@
           const address = cat.direccion || (firstListed ? `${unitAddressFromList(firstListed)} ${cat.municipio}`.trim() : "");
           state.direccion = address ? titleCase(address) : state.direccion;
 
-          setText("pubDir", address ? titleCase(address) : "—");
+          if (!address && cat.local && state.osmAddr) state.direccion = state.osmAddr;
+          setText("pubDir", address ? titleCase(address) : cat.local && state.osmAddr ? `${state.osmAddr} (aproximada, OpenStreetMap)` : "—");
           setText("pubMuniProv", `${titleCase(cat.municipio) || "—"}${cat.provincia ? ` (${titleCase(cat.provincia)})` : ""}`);
           setText("pubClase", CLASES[cat.clase] || cat.clase || "—");
           setText("pubSupParcela", fmtM2(parcel?.area ?? cat.supSuelo) || "—");
@@ -6615,7 +6634,7 @@
           }
 
           const partial = [parcelRes, buildingRes].some((r) => r.status !== "fulfilled");
-          setCatStatus(fromLocal ? "El Catastro no responde ahora mismo: se muestran los datos guardados de la parcela y del edificio (sin la lista de inmuebles ni la dirección exacta). Vuelve a pinchar más tarde para completarla." : "");
+          setCatStatus(fromLocal ? "El Catastro no responde ahora mismo: se muestran los datos guardados de la parcela y del edificio. Faltan la lista de inmuebles y la dirección oficial (la dirección que se ve es aproximada). Vuelve a pinchar más tarde para completarla." : "");
           if (partial) showToast("Algunos datos del edificio (contorno o plantas) no están disponibles ahora mismo");
         } catch (err) {
           if (isStale()) return;
