@@ -3325,7 +3325,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v93"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v94"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -7760,6 +7760,13 @@
         { key: "comps", group: "Mercado", label: "Precio real de los anuncios (€/m²)", note: "Mediana de los anuncios de venta por cuadrícula · verde, más barato que la media de la vista; rojo, más caro · visible al acercarte", color: "#e11d48", make: () => new CompsHeatLayer() },
         { key: "rentab", group: "Mercado", label: "Rentabilidad del alquiler (%)", note: "Rentabilidad bruta: alquiler oficial frente a valor tasado · municipios > 25.000 hab.", color: "#16a34a", make: () => new YieldLayer() },
         { key: "cacheadas", group: "Datos guardados", label: "Parcelas guardadas (abren al instante)", note: "Azul: municipios descargados del Catastro y sus parcelas (al acercarte) · verde: fichas completas guardadas en este dispositivo", color: "#0891b2", make: () => new CachedParcelsLayer() },
+        { key: "pob_edad", group: "Población (INE, por sección censal)", label: "Edad media", note: "Padrón 2024 · visible al acercarte", color: "#eab308", make: () => new PadronLayer("edad") },
+        { key: "pob_mayores", group: "Población (INE, por sección censal)", label: "Mayores de 65 años (%)", note: "Padrón 2024", color: "#f97316", make: () => new PadronLayer("mayores") },
+        { key: "pob_menores", group: "Población (INE, por sección censal)", label: "Menores de 18 años (%)", note: "Padrón 2024 · zonas con familias", color: "#22c55e", make: () => new PadronLayer("menores") },
+        { key: "pob_mujeres", group: "Población (INE, por sección censal)", label: "Mujeres y hombres (%)", note: "Censo 2021 · rosa: más mujeres, azul: más hombres", color: "#ec4899", make: () => new PadronLayer("mujeres") },
+        { key: "pob_extranjeros", group: "Población (INE, por sección censal)", label: "Población extranjera (%)", note: "Censo 2021", color: "#0284c7", make: () => new PadronLayer("extranjeros") },
+        { key: "pob_alquiler", group: "Población (INE, por sección censal)", label: "Hogares de alquiler (%)", note: "Censo 2021 · demanda de alquiler", color: "#65a30d", make: () => new PadronLayer("alquiler") },
+        { key: "pob_noprincipal", group: "Población (INE, por sección censal)", label: "Viviendas vacías o de 2ª residencia (%)", note: "Censo 2021", color: "#7c3aed", make: () => new PadronLayer("noprincipal") },
         { key: "inund_t10", group: "Riesgos", label: "Inundable fluvial · 10 años", note: "Alta probabilidad", color: "#1d4ed8", make: () => wmsOverlay(IDEE_INUNDACIONES, "NZ.Flood.FluvialT10", { attribution: "© MITECO SNCZI" }) },
         { key: "inund_t100", group: "Riesgos", label: "Inundable fluvial · 100 años", note: "Probabilidad media", color: "#3b82f6", make: () => wmsOverlay(IDEE_INUNDACIONES, "NZ.Flood.FluvialT100", { attribution: "© MITECO SNCZI" }) },
         { key: "inund_t500", group: "Riesgos", label: "Inundable fluvial · 500 años", note: "Baja probabilidad", color: "#93c5fd", make: () => wmsOverlay(IDEE_INUNDACIONES, "NZ.Flood.FluvialT500", { attribution: "© MITECO SNCZI" }) },
@@ -9269,6 +9276,115 @@
           });
         }
       });
+
+      // ---------- Población por sección censal (INE: padrón 2024 y Censo 2021) ----------
+      // Un indicador por capa; las secciones se pintan con colores por tramos y, al acercarse, con el valor escrito
+      const PADRON_METRICS = {
+        edad: { label: "Edad media", get: (p) => p.em ?? p.em21, unit: " años", bins: [[38, "#22c55e"], [41, "#84cc16"], [44, "#eab308"], [47, "#f97316"], [Infinity, "#dc2626"]] },
+        mayores: { label: "Mayores de 65", get: (p) => p.s65 ?? p.a2, unit: " %", bins: [[12, "#22c55e"], [17, "#84cc16"], [22, "#eab308"], [28, "#f97316"], [Infinity, "#dc2626"]] },
+        menores: { label: "Menores de 18", get: (p) => p.m18, unit: " %", bins: [[12, "#fde68a"], [15, "#a3e635"], [18, "#4ade80"], [21, "#22c55e"], [Infinity, "#15803d"]] },
+        mujeres: { label: "Mujeres", get: (p) => p.mu, unit: " %", bins: [[48, "#3b82f6"], [50, "#93c5fd"], [51.5, "#e5e7eb"], [53, "#f9a8d4"], [Infinity, "#ec4899"]] },
+        extranjeros: { label: "Extranjeros", get: (p) => p.ex, unit: " %", bins: [[5, "#e0f2fe"], [10, "#7dd3fc"], [18, "#38bdf8"], [28, "#0284c7"], [Infinity, "#1e3a8a"]] },
+        alquiler: { label: "Hogares de alquiler", get: (p) => p.alq, unit: " %", bins: [[10, "#ecfccb"], [18, "#bef264"], [28, "#84cc16"], [40, "#4d7c0f"], [Infinity, "#1a2e05"]] },
+        noprincipal: { label: "Viviendas vacías o de 2ª residencia", get: (p) => p.nop, unit: " %", bins: [[10, "#f5f3ff"], [18, "#c4b5fd"], [28, "#a78bfa"], [45, "#7c3aed"], [Infinity, "#4c1d95"]] }
+      };
+      const padronIndexPromise = (() => { let pr = null; return () => (pr ||= fetchJsonCached(`${DATA_BASE}padron/index.json`, 30000).then((d) => ({ set: new Set(d.cells.map(([i, j]) => `${i}_${j}`)), years: d.years || {} }))); })();
+      function padronTooltip(p, years) {
+        const v = (x, u = " %") => (x == null ? "—" : `${fmtDec(x, 1)}${u}`);
+        const pop = p.p ?? p.p21;
+        return `<strong>Sección censal ${esc(p.c)}</strong>${pop != null ? ` · ${esc(fmtInt(pop))} habitantes` : ""}<br/>`
+          + `Edad media: <b>${esc(v(p.em ?? p.em21, " años"))}</b><br/>`
+          + (p.mu != null ? `Mujeres ${esc(v(p.mu))} · Hombres ${esc(v(p.ho))}<br/>` : "")
+          + (p.a0 != null ? `Menores de 16: ${esc(v(p.a0))} · 16 a 64: ${esc(v(p.a1))} · 65 y más: ${esc(v(p.a2))}<br/>` : "")
+          + (p.m18 != null ? `Menores de 18 (${esc(String(years.padron || ""))}): ${esc(v(p.m18))} · 65 y más: ${esc(v(p.s65))}<br/>` : "")
+          + (p.ex != null ? `Extranjeros: ${esc(v(p.ex))}<br/>` : "")
+          + (p.alq != null ? `Hogares en alquiler: ${esc(v(p.alq))} · en propiedad: ${esc(v(p.own))}<br/>` : "")
+          + (p.nop != null ? `Viviendas vacías o 2ª residencia: ${esc(v(p.nop))}<br/>` : "")
+          + `<span style="opacity:.7">INE · padrón ${esc(String(years.padron || ""))} y Censo ${esc(String(years.censo || 2021))}</span>`;
+      }
+      const PadronLayer = L.Layer.extend({
+        initialize(metric) {
+          this._m = PADRON_METRICS[metric];
+          this._opacity = thematicOpacity;
+          this._cells = new Map();
+          this._renderer = L.canvas({ pane: "thematicPane", padding: 0.3 });
+        },
+        onAdd(map) {
+          this._group = L.layerGroup().addTo(map);
+          this._labels = L.layerGroup().addTo(map);
+          map.on("moveend", this._update, this);
+          this._update();
+        },
+        onRemove(map) {
+          map.off("moveend", this._update, this);
+          map.removeLayer(this._group);
+          map.removeLayer(this._labels);
+          this._cells.clear();
+        },
+        getAttribution() { return "Población © INE"; },
+        _color(v) { if (v == null) return "#94a3b8"; for (const [lim, c] of this._m.bins) if (v < lim) return c; return this._m.bins.at(-1)[1]; },
+        _style(f) {
+          const v = this._m.get(f.properties);
+          return { color: "#f8fafc", weight: 0.4, opacity: this._opacity * 0.6, fillColor: this._color(v), fillOpacity: v == null ? 0.05 : this._opacity * 0.7 };
+        },
+        setOpacity(o) { this._opacity = o; this._group?.eachLayer((l) => l.setStyle?.((f) => this._style(f))); },
+        _renderLabels() {
+          clearTimeout(this._lblTimer);
+          this._lblTimer = setTimeout(() => {
+            const map = this._map;
+            if (!map) return;
+            if (map.getZoom() < 13) { this._labels.clearLayers(); return; }
+            const all = [];
+            this._group.eachLayer((g) => g.eachLayer?.((l) => all.push(l)));
+            renderAreaLabels(map, this._labels, all, (p) => { const v = this._m.get(p); return v == null ? "" : `${esc(fmtDec(v, 0))}${this._m.unit === " años" ? " " : ""}<small>${esc(this._m.unit.trim())}</small>`; }, "lbl-rent", 50, 20, 160);
+          }, 120);
+        },
+        async _update() {
+          const map = this._map;
+          if (!map) return;
+          if (map.getZoom() < 11) {
+            this._cells.forEach((l) => this._group.removeLayer(l));
+            this._cells.clear();
+            this._renderLabels();
+            if (!this._warned) { this._warned = true; showToast("Acércate al mapa para ver la población por sección censal."); }
+            return;
+          }
+          const index = await padronIndexPromise().catch(() => null);
+          if (!index || !this._map) return;
+          const b = map.getBounds().pad(0.15), S = 0.25;
+          const wanted = new Set();
+          for (let i = Math.floor(b.getWest() / S) - 1; i <= Math.floor(b.getEast() / S); i++) {
+            for (let j = Math.floor(b.getSouth() / S) - 1; j <= Math.floor(b.getNorth() / S); j++) if (index.set.has(`${i}_${j}`)) wanted.add(`${i}_${j}`);
+          }
+          this._cells.forEach((l, k) => { if (!wanted.has(k)) { this._group.removeLayer(l); this._cells.delete(k); } });
+          [...wanted].slice(0, 12).forEach(async (k) => {
+            if (this._cells.has(k)) return;
+            this._cells.set(k, L.layerGroup());
+            try {
+              const data = await fetchJsonCached(`${DATA_BASE}padron/${k}.json`, 30000);
+              if (!this._map || !this._cells.has(k)) return;
+              const lyr = L.geoJSON(data, {
+                renderer: this._renderer,
+                style: (f) => this._style(f),
+                onEachFeature: (f, l) => { if (CAN_HOVER) l.bindTooltip(() => padronTooltip(f.properties, index.years), { sticky: true }); }
+              }).addTo(this._group);
+              this._cells.set(k, lyr);
+              this._renderLabels();
+            } catch (_) { this._cells.delete(k); }
+          });
+        }
+      });
+      async function padronSectionAt(lat, lng) {
+        const index = await padronIndexPromise();
+        const k = `${Math.floor(lng / 0.25)}_${Math.floor(lat / 0.25)}`;
+        const keys = [k, `${Math.floor(lng / 0.25) - 1}_${Math.floor(lat / 0.25)}`, `${Math.floor(lng / 0.25)}_${Math.floor(lat / 0.25) - 1}`, `${Math.floor(lng / 0.25) - 1}_${Math.floor(lat / 0.25) - 1}`].filter((x) => index.set.has(x));
+        for (const kk of keys) {
+          const data = await fetchJsonCached(`${DATA_BASE}padron/${kk}.json`, 30000);
+          const f = data.features.find((x) => pointInGeometry(x.geometry, lng, lat));
+          if (f) return { ...f.properties, years: index.years };
+        }
+        return null;
+      }
 
       // Filas de alquiler para el bloque "Precio de la zona" (devuelve HTML y datos para el informe)
       async function rentRows(lat, lng, codes, valorAprox) {
