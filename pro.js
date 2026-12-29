@@ -509,7 +509,39 @@
       .cee-lbl-wrap { margin: 2px 0 6px; } .cee-lbl-wrap svg { width: 100%; max-width: 120mm; height: auto; }
       .foot { margin-top: 10px; font-size: 7.5pt; color: #6b7280; border-top: 1px solid #e5e7eb; padding-top: 6px; }
       .muted { color: #6b7280; }
+
+      /* ---- Formato «Moderno»: portada con banda de color, secciones como tarjetas y cifras grandes ---- */
+      body.st-moderno .top { margin: 0 0 14px; padding: 16px 18px; border: 0; border-radius: 14px; color: #fff;
+        background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand) 55%, #0f172a)); }
+      body.st-moderno .top h1 { color: #fff; font-size: 22pt; }
+      body.st-moderno .top .sub, body.st-moderno .top .agent, body.st-moderno .top .agent b, body.st-moderno .top .vvb { color: #fff; }
+      body.st-moderno .top .vvb svg { filter: brightness(0) invert(1); }
+      body.st-moderno .sec { border: 0; border-radius: 12px; background: #f8fafc; padding: 11px 14px; box-shadow: inset 4px 0 0 var(--brand); }
+      body.st-moderno .sec h2 { text-transform: none; letter-spacing: -0.01em; font-size: 12.5pt; }
+      body.st-moderno .row { border-bottom-color: #e2e8f0; }
+      body.st-moderno .price { border: 0; background: var(--brand); color: #fff; border-radius: 12px; }
+      body.st-moderno .price .big, body.st-moderno .price .rng { color: #fff; }
+      body.st-moderno .kpis > div { border: 0; background: #fff; box-shadow: 0 1px 4px rgba(15,23,42,.12); }
+
+      /* ---- Formato «Resumen»: compacto a dos columnas, pensado para 1 o 2 páginas ---- */
+      body.st-resumen { font-size: 8.4pt; line-height: 1.3; }
+      body.st-resumen .paper { column-count: 2; column-gap: 7mm; }
+      body.st-resumen .top { column-span: all; margin-bottom: 8px; }
+      body.st-resumen .top h1 { font-size: 14pt; }
+      body.st-resumen .sec { padding: 6px 8px; margin-bottom: 6px; border-radius: 6px; }
+      body.st-resumen .sec h2 { font-size: 8.8pt; margin-bottom: 4px; }
+      body.st-resumen .two { grid-template-columns: 1fr; }
+      body.st-resumen .row { padding: 1.5px 0; }
+      body.st-resumen .price .big { font-size: 16pt; }
+      body.st-resumen .fach, body.st-resumen .sat-box { max-height: 120px; }
+      body.st-resumen .sat-grid, body.st-resumen .sat-grid.three { grid-template-columns: repeat(3, 1fr); gap: 4px; }
+      body.st-resumen table, body.st-resumen table.svc, body.st-resumen .tbl { font-size: 7.6pt; }
+      body.st-resumen .src { font-size: 6.8pt; }
+      body.st-resumen .kpis { grid-template-columns: 1fr 1fr; gap: 5px; }
+      body.st-resumen .kpis b { font-size: 11pt; }
+      body.st-resumen .foot { column-span: all; }
     `;
+    const REPORT_STYLES = { clasico: "Clásico", moderno: "Moderno", resumen: "Resumen (1-2 páginas)" };
     const rRow = (k, v) => `<div class="row"><span>${esc(k)}</span><b>${esc(v ?? "—")}</b></div>`;
     const rSec = (title, body, src) => `<div class="sec"><h2>${esc(title)}</h2>${body}${src ? `<div class="src">${esc(src)}</div>` : ""}</div>`;
     // Adapta el HTML del certificado (pensado para pantalla) al papel
@@ -755,7 +787,7 @@
       parts.push(`<div class="foot">Datos procedentes de fuentes oficiales públicas (Catastro, Ministerio de Vivienda, INE, MITECO, IGN). La valoración es una estimación orientativa y no sustituye a una tasación homologada. Generado con FincaData el ${esc(today())}.${showBrand ? "" : ` · ${esc(VV_SITE)}`}</div>`);
       return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(kindTitle)} ${esc(state.rc || "")}</title>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-        <style>:root{--brand:${brand};}${REPORT_CSS} h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-0.01em}</style></head><body><div class="paper">${parts.join("")}</div></body></html>`;
+        <style>:root{--brand:${brand};}${REPORT_CSS} h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-0.01em}</style></head><body class="st-${REPORT_STYLES[rc.style] ? rc.style : "clasico"}"><div class="paper">${parts.join("")}</div></body></html>`;
     }
 
     // ---------------------------------------------------------------- informe: constructor
@@ -799,6 +831,7 @@
                     <select id="rbKind"><option value="venta">Propietario (valoración)</option><option value="comprador">Comprador (dossier)</option><option value="alquiler">Alquiler</option></select></label>
                   <label class="pro-field">Nombre del cliente<input id="rbClient" value="${esc(rc.client)}" placeholder="Opcional" /></label>
                 </div>
+                <div class="rb-quick rb-styles" style="margin-top:8px;"><span>Formato:</span>${Object.entries(REPORT_STYLES).map(([k, l]) => `<button type="button" class="pro-btn sm ${(rc.style || "clasico") === k ? "" : "ghost"}" data-rbstyle="${k}">${esc(l)}</button>`).join("")}</div>
               </div>
               <div class="pro-card">
                 <h3>Qué incluir</h3>
@@ -932,6 +965,14 @@
       });
       box.addEventListener("change", (e) => { if (e.target.tagName === "SELECT") box.dispatchEvent(new Event("input", { bubbles: true })); });
       $("#rbKind", box).addEventListener("change", (e) => { rc.kind = e.target.value; persist(); });
+      // Formato visual del PDF: clásico, moderno o resumen compacto
+      $$("[data-rbstyle]", box).forEach((b) => b.addEventListener("click", () => {
+        rc.style = b.dataset.rbstyle;
+        $$("[data-rbstyle]", box).forEach((x) => x.classList.toggle("ghost", x !== b));
+        persist();
+        const pv = box.querySelector('[data-rbview="preview"]');
+        if (pv?.classList.contains("active")) pv.click();
+      }));
       $("#rbBase", box).addEventListener("change", (e) => { rc.base = e.target.value; persist(); });
       $$("[data-quick]", box).forEach((b) => b.addEventListener("click", () => {
         const q = b.dataset.quick;
