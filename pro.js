@@ -933,9 +933,13 @@
         if (ccaaEl) ccaaEl.textContent = `${extra.ccaa}: ITP ${pctTxt(rc.itp ?? CCAA[extra.ccaa]?.itp)} · AJD ${pctTxt(rc.ajd ?? CCAA[extra.ccaa]?.ajd)} (tipos generales orientativos).`;
         const html = buildReportHtml(rc, extra);
         const y = frame.contentWindow?.scrollY || 0;
-        frame.onload = () => { try { window.VVIcons?.apply(frame.contentDocument); } catch (_) {} };
+        if (frame.contentWindow?.__rxEdited) showToast("Has cambiado las opciones: el informe se ha vuelto a generar y los cambios hechos a mano se han perdido");
+        frame.onload = () => {
+          try { window.VVIcons?.apply(frame.contentDocument); } catch (_) {}
+          try { frame.contentWindow.scrollTo(0, y); } catch (_) { /* nada */ }
+          try { reportEditTool(frame.contentWindow, frame.contentDocument); } catch (_) {}
+        };
         frame.srcdoc = window.VVIconsInline ? window.VVIconsInline(html) : html;
-        frame.onload = () => { try { frame.contentWindow.scrollTo(0, y); } catch (_) { /* nada */ } };
       };
       const renderSoon = debounce(render, 200);
       const persist = () => { saveRc(rc); saveCfg(); renderSoon(); };
@@ -1008,16 +1012,20 @@
           showToast("Esperando el certificado energético…");
           extra.cee = await Promise.race([ceeHtml().catch(() => ""), new Promise((r) => setTimeout(() => r(""), 6000))]);
         }
-        render();
-        const html = buildReportHtml(rc, extra);
+        const edited = Boolean(frame.contentWindow?.__rxEdited && frame.contentDocument);
+        let html;
+        if (edited) html = editedReportHtml(frame.contentDocument);
+        else { render(); html = buildReportHtml(rc, extra); }
         window.VVPro?.logEvent?.({ kind: "informe", title: `Informe · ${state.direccion || getRc() || "parcela"}`, text: getRc() || "" });
         if (win && !win.closed) printInWindow(win, html);
         else { showToast("Tu navegador bloqueó la ventana del informe: se imprime desde aquí"); setTimeout(() => printFrame(frame), 400); }
       });
 
       render();
-      provCcaa().then(({ ccaa }) => { extra.ccaa = ccaa; render(); });
-      ceeHtml().then((h) => { extra.cee = h; render(); });
+      // Los datos que llegan tarde no rehacen la vista previa si ya se ha editado a mano
+      const renderAuto = () => { if (!frame.contentWindow?.__rxEdited) render(); };
+      provCcaa().then(({ ccaa }) => { extra.ccaa = ccaa; renderAuto(); });
+      ceeHtml().then((h) => { extra.cee = h; renderAuto(); });
     }
 
     // Botón fijo para cerrar la ventana del informe. En la app instalada (móvil) la ventana no tiene barra del
@@ -1030,13 +1038,21 @@
     // Recibe la ventana del informe y su documento (se llama desde aquí, sin scripts dentro del informe).
     function reportEditTool(window, document) {
       var TARGETS = "tbody tr, .row, .kpis > *, .sat-grid > *, .fach, .warn, .note, .src, .sec, .top .agent";
-      var bar = document.querySelector(".print-bar"); if (!bar || bar.querySelector(".rx-edit")) return;
+      var bar = document.querySelector(".print-bar");
+      if (!bar) {
+        // Vista previa: barra propia, fija arriba y fuera de la impresión
+        bar = document.createElement("div"); bar.className = "rx-bar";
+        bar.setAttribute("style", "position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;padding:8px 10px;margin:-14px -14px 12px;background:#111827;color:#fff;font:600 13px system-ui,sans-serif");
+        document.body.insertBefore(bar, document.body.firstChild);
+      }
+      if (bar.querySelector(".rx-edit")) return;
       var st = document.createElement("style");
       st.textContent = ".rx-btn{position:absolute;z-index:99;display:none;width:26px;height:26px;border-radius:50%;border:0;background:#dc2626;color:#fff;font:800 14px/26px system-ui;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}"
         + "body.rx-on .rx-hl{outline:2px dashed #dc2626;outline-offset:2px;background:rgba(220,38,38,.05)}"
         + "body.rx-on .paper{cursor:text}body.rx-on .paper [contenteditable]:focus{outline:2px solid #2563eb}"
         + ".rx-help{font:500 12px system-ui;opacity:.85}"
-        + "@media print{.rx-btn{display:none!important}.rx-hl{outline:0!important;background:none!important}}";
+        + ".rx-bar button{font:inherit;font-weight:800;color:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;background:#334155}.rx-bar button.rx-edit{background:#16a34a}.rx-bar button:disabled{opacity:.45}"
+        + "@media print{.rx-btn,.rx-bar{display:none!important}.rx-hl{outline:0!important;background:none!important}}";
       document.head.appendChild(st);
       var edit = document.createElement("button"); edit.type = "button"; edit.className = "rx-edit"; edit.textContent = "✏️ Editar informe";
       var undo = document.createElement("button"); undo.type = "button"; undo.textContent = "↶ Deshacer"; undo.style.display = "none";
@@ -1062,6 +1078,7 @@
         stack.push({ el: t, parent: t.parentNode, next: t.nextSibling });
         t.parentNode.removeChild(t);
         undo.disabled = false;
+        window.__rxEdited = true;
       });
       undo.addEventListener("click", function () {
         var u = stack.pop(); if (!u) return;
@@ -1078,6 +1095,16 @@
         if (!on) place(null);
       });
       window.addEventListener("scroll", function () { if (cur) place(cur); }, { passive: true });
+      document.addEventListener("input", function () { if (on) window.__rxEdited = true; });
+    }
+    // HTML del informe tal como quedó tras editarlo en la vista previa (sin la barra ni las marcas de edición)
+    function editedReportHtml(doc) {
+      const d = doc.documentElement.cloneNode(true);
+      d.querySelectorAll(".rx-bar, .rx-btn").forEach((e) => e.remove());
+      d.querySelectorAll(".rx-hl").forEach((e) => e.classList.remove("rx-hl"));
+      d.querySelectorAll("[contenteditable]").forEach((e) => e.removeAttribute("contenteditable"));
+      d.querySelector("body")?.classList.remove("rx-on");
+      return "<!DOCTYPE html>" + d.outerHTML;
     }
 
     function printInWindow(win, html) {
