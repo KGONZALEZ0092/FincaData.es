@@ -825,7 +825,7 @@
       const docChecks = DOCS.map(([k, label]) => `<label class="pro-check"><input type="checkbox" data-doc="${k}" ${rc.docs[k] ? "checked" : ""}/> ${esc(label)}</label>`).join("");
 
       const box = openModal(`${head("📄 Informe para el cliente", "Elige qué incluir; la vista previa se actualiza al momento",
-        `<button type="button" class="pro-btn primary" id="rbPrint">⬇️ Descargar PDF</button>`)}
+        `<button type="button" class="pro-btn ghost" id="rbUndo" hidden>↩ Deshacer</button><button type="button" class="pro-btn ghost" id="rbEdit" title="Quitar datos, filas, fotos o apartados y cambiar textos del informe">✏ Editar informe</button><button type="button" class="pro-btn primary" id="rbPrint">⬇️ Descargar PDF</button>`)}
         <div class="pro-body" style="padding-bottom:10px;">
           <div class="rb-tabs" style="margin-bottom:8px;"><button type="button" class="of-tab active" data-rbview="config">⚙️ Configurar</button><button type="button" class="of-tab" data-rbview="preview">👁 Vista previa</button></div>
           <div class="rb-layout" data-view="config">
@@ -923,6 +923,17 @@
       $("#rbBase", box).value = rc.base === "comparables" && !v0.comp.medianPm2 ? "zona" : (rc.base || "zona");
 
       const frame = $("#rbFrame", box);
+      // Editar el informe en la vista previa con los botones de la cabecera
+      const rbEditBtn = $("#rbEdit", box), rbUndoBtn = $("#rbUndo", box);
+      const rbExt = { edit: rbEditBtn, undo: rbUndoBtn, onState: (on) => {
+        const lbl = on ? "✓ Terminar de editar" : "✏ Editar informe";
+        rbEditBtn.innerHTML = window.VVIconsInline ? window.VVIconsInline(lbl) : lbl;
+        rbEditBtn.classList.toggle("primary", on); rbEditBtn.classList.toggle("ghost", !on);
+        rbUndoBtn.hidden = !on;
+        if (on) showToast("Pasa el ratón (o toca) sobre un dato, fila, foto o apartado y pulsa ✕ para quitarlo. Puedes cambiar los textos escribiendo encima.");
+      } };
+      rbEditBtn.addEventListener("click", () => frame.contentWindow?.__rxTool?.toggle());
+      rbUndoBtn.addEventListener("click", () => frame.contentWindow?.__rxTool?.undo());
       const render = () => {
         const v = valuation(rc);
         const res = $("#rbResult", box);
@@ -937,7 +948,8 @@
         frame.onload = () => {
           try { window.VVIcons?.apply(frame.contentDocument); } catch (_) {}
           try { frame.contentWindow.scrollTo(0, y); } catch (_) { /* nada */ }
-          try { reportEditTool(frame.contentWindow, frame.contentDocument); } catch (_) {}
+          try { reportEditTool(frame.contentWindow, frame.contentDocument, rbExt); } catch (_) {}
+          rbExt.onState(false, 0);
         };
         frame.srcdoc = window.VVIconsInline ? window.VVIconsInline(html) : html;
       };
@@ -1036,16 +1048,17 @@
     }
     // Edición del informe antes de imprimir: quitar apartados, filas, fotos o datos y cambiar textos.
     // Recibe la ventana del informe y su documento (se llama desde aquí, sin scripts dentro del informe).
-    function reportEditTool(window, document) {
+    function reportEditTool(window, document, ext) {
       var TARGETS = "tbody tr, .row, .kpis > *, .sat-grid > *, .fach, .warn, .note, .src, .sec, .top .agent";
-      var bar = document.querySelector(".print-bar");
-      if (!bar) {
+      var bar = ext ? null : document.querySelector(".print-bar");
+      if (!bar && !ext) {
         // Vista previa: barra propia, fija arriba y fuera de la impresión
         bar = document.createElement("div"); bar.className = "rx-bar";
         bar.setAttribute("style", "position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;padding:8px 10px;margin:-14px -14px 12px;background:#111827;color:#fff;font:600 13px system-ui,sans-serif");
         document.body.insertBefore(bar, document.body.firstChild);
       }
-      if (bar.querySelector(".rx-edit")) return;
+      if (bar && bar.querySelector(".rx-edit")) return;
+      if (ext && window.__rxTool) return window.__rxTool;
       var st = document.createElement("style");
       st.textContent = ".rx-btn{position:absolute;z-index:99;display:none;width:26px;height:26px;border-radius:50%;border:0;background:#dc2626;color:#fff;font:800 14px/26px system-ui;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}"
         + "body.rx-on .rx-hl{outline:2px dashed #dc2626;outline-offset:2px;background:rgba(220,38,38,.05)}"
@@ -1058,7 +1071,7 @@
       var undo = document.createElement("button"); undo.type = "button"; undo.textContent = "↶ Deshacer"; undo.style.display = "none";
       var help = document.createElement("span"); help.className = "rx-help"; help.style.display = "none";
       help.textContent = "Pasa el ratón (o toca) sobre un dato, fila, foto o apartado y pulsa ✕ para quitarlo. Puedes cambiar los textos escribiendo encima.";
-      bar.appendChild(edit); bar.appendChild(undo); bar.appendChild(help);
+      if (ext) { edit = ext.edit; undo = ext.undo; } else { bar.appendChild(edit); bar.appendChild(undo); bar.appendChild(help); }
       var x = document.createElement("button"); x.type = "button"; x.className = "rx-btn"; x.textContent = "✕"; x.title = "Quitar del informe";
       document.body.appendChild(x);
       var on = false, cur = null, stack = [];
@@ -1080,22 +1093,25 @@
         undo.disabled = false;
         window.__rxEdited = true;
       });
-      undo.addEventListener("click", function () {
+      function undoLast() {
         var u = stack.pop(); if (!u) return;
         u.parent.insertBefore(u.el, u.next && u.next.parentNode === u.parent ? u.next : null);
         undo.disabled = !stack.length;
-      });
-      edit.addEventListener("click", function () {
+      }
+      if (!ext) undo.addEventListener("click", undoLast);
+      function toggle() {
         on = !on;
         document.body.classList.toggle("rx-on", on);
         var p = document.querySelector(".paper"); if (p) { if (on) p.setAttribute("contenteditable", "true"); else p.removeAttribute("contenteditable"); }
-        edit.textContent = on ? "✓ Terminar de editar" : "✏️ Editar informe";
-        undo.style.display = on ? "" : "none"; undo.disabled = !stack.length;
-        help.style.display = on ? "" : "none";
+        if (ext) { ext.onState && ext.onState(on, stack.length); }
+        else { edit.textContent = on ? "✓ Terminar de editar" : "✏️ Editar informe"; undo.style.display = on ? "" : "none"; help.style.display = on ? "" : "none"; }
+        undo.disabled = !stack.length;
         if (!on) place(null);
-      });
+      }
+      if (!ext) edit.addEventListener("click", toggle);
       window.addEventListener("scroll", function () { if (cur) place(cur); }, { passive: true });
       document.addEventListener("input", function () { if (on) window.__rxEdited = true; });
+      if (ext) { window.__rxTool = { toggle: toggle, undo: undoLast, isOn: function () { return on; } }; return window.__rxTool; }
     }
     // HTML del informe tal como quedó tras editarlo en la vista previa (sin la barra ni las marcas de edición)
     function editedReportHtml(doc) {
