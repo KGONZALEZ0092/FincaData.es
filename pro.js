@@ -459,7 +459,8 @@
       .vvb { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 17pt; font-weight: 900; color: #15803d; letter-spacing: -0.02em; }
       .print-bar { display: none; }
       @media screen { .print-bar { display: flex; position: sticky; top: 0; z-index: 9; justify-content: center; gap: 10px; padding: 10px; margin: -14px -14px 14px; background: #111827; color: #fff; font: 600 14px system-ui, sans-serif; align-items: center; flex-wrap: wrap; }
-        .print-bar button { font: inherit; font-weight: 800; background: var(--brand); color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; } }
+        .print-bar button { font: inherit; font-weight: 800; background: var(--brand); color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; }
+        .print-bar { flex-wrap: wrap; } .print-bar button + button { background: #334155; } .print-bar button:disabled { opacity: .45; cursor: default; } }
       .agent { text-align: right; font-size: 8.5pt; color: #374151; }
       .agent b { font-size: 10.5pt; color: #111827; display: block; }
       h1 { font-size: 17pt; margin: 0 0 2px; color: var(--brand); letter-spacing: -0.01em; }
@@ -540,6 +541,11 @@
       body.st-resumen .kpis { grid-template-columns: 1fr 1fr; gap: 5px; }
       body.st-resumen .kpis b { font-size: 11pt; }
       body.st-resumen .foot { column-span: all; }
+      /* Las tablas (comparables, servicios…) no caben en media hoja: ocupan el ancho entero */
+      body.st-resumen .sec { break-inside: avoid; overflow: hidden; }
+      body.st-resumen .sec:has(table) { column-span: all; }
+      body.st-resumen table { width: 100%; max-width: 100%; }
+      body.st-resumen td, body.st-resumen th { overflow-wrap: anywhere; }
     `;
     const REPORT_STYLES = { clasico: "Clásico", moderno: "Moderno", resumen: "Resumen (1-2 páginas)" };
     const rRow = (k, v) => `<div class="row"><span>${esc(k)}</span><b>${esc(v ?? "—")}</b></div>`;
@@ -1020,6 +1026,60 @@
       const back = `${location.origin}${location.pathname}`.replace(/'/g, "");
       return `<button type="button" aria-label="Cerrar el informe" class="vv-close-x" style="position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;z-index:2147483647;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 18px;border-radius:999px;border:2px solid #0f172a;background:#ffffff;color:#0f172a;font:800 16px/1 Arial,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer" onclick="(function(){try{window.close();}catch(e){}setTimeout(function(){if(!window.closed){if(window.opener){try{window.opener.focus();}catch(e){}}location.href='${back}';}},300);})()"><span style="font-size:20px">✕</span> Cerrar</button><style>@media print{.vv-close-x{display:none!important}} .print-bar{padding-right:130px!important}</style>`;
     }
+    // Edición del informe antes de imprimir: quitar apartados, filas, fotos o datos y cambiar textos.
+    // Recibe la ventana del informe y su documento (se llama desde aquí, sin scripts dentro del informe).
+    function reportEditTool(window, document) {
+      var TARGETS = "tbody tr, .row, .kpis > *, .sat-grid > *, .fach, .warn, .note, .src, .sec, .top .agent";
+      var bar = document.querySelector(".print-bar"); if (!bar || bar.querySelector(".rx-edit")) return;
+      var st = document.createElement("style");
+      st.textContent = ".rx-btn{position:absolute;z-index:99;display:none;width:26px;height:26px;border-radius:50%;border:0;background:#dc2626;color:#fff;font:800 14px/26px system-ui;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}"
+        + "body.rx-on .rx-hl{outline:2px dashed #dc2626;outline-offset:2px;background:rgba(220,38,38,.05)}"
+        + "body.rx-on .paper{cursor:text}body.rx-on .paper [contenteditable]:focus{outline:2px solid #2563eb}"
+        + ".rx-help{font:500 12px system-ui;opacity:.85}"
+        + "@media print{.rx-btn{display:none!important}.rx-hl{outline:0!important;background:none!important}}";
+      document.head.appendChild(st);
+      var edit = document.createElement("button"); edit.type = "button"; edit.className = "rx-edit"; edit.textContent = "✏️ Editar informe";
+      var undo = document.createElement("button"); undo.type = "button"; undo.textContent = "↶ Deshacer"; undo.style.display = "none";
+      var help = document.createElement("span"); help.className = "rx-help"; help.style.display = "none";
+      help.textContent = "Pasa el ratón (o toca) sobre un dato, fila, foto o apartado y pulsa ✕ para quitarlo. Puedes cambiar los textos escribiendo encima.";
+      bar.appendChild(edit); bar.appendChild(undo); bar.appendChild(help);
+      var x = document.createElement("button"); x.type = "button"; x.className = "rx-btn"; x.textContent = "✕"; x.title = "Quitar del informe";
+      document.body.appendChild(x);
+      var on = false, cur = null, stack = [];
+      function place(t) {
+        if (cur) cur.classList.remove("rx-hl");
+        cur = t; if (!t) { x.style.display = "none"; return; }
+        t.classList.add("rx-hl");
+        var r = t.getBoundingClientRect();
+        x.style.left = (window.scrollX + r.right - 13) + "px"; x.style.top = (window.scrollY + r.top - 13) + "px"; x.style.display = "block";
+      }
+      function pick(e) { if (!on || e.target === x) return; var t = e.target.closest && e.target.closest(TARGETS); if (t && t.closest(".paper")) place(t); }
+      document.addEventListener("mouseover", pick);
+      document.addEventListener("click", function (e) { if (on && e.target !== x && !e.target.closest(".print-bar")) pick(e); }, true);
+      x.addEventListener("click", function () {
+        if (!cur) return;
+        var t = cur; place(null);
+        stack.push({ el: t, parent: t.parentNode, next: t.nextSibling });
+        t.parentNode.removeChild(t);
+        undo.disabled = false;
+      });
+      undo.addEventListener("click", function () {
+        var u = stack.pop(); if (!u) return;
+        u.parent.insertBefore(u.el, u.next && u.next.parentNode === u.parent ? u.next : null);
+        undo.disabled = !stack.length;
+      });
+      edit.addEventListener("click", function () {
+        on = !on;
+        document.body.classList.toggle("rx-on", on);
+        var p = document.querySelector(".paper"); if (p) { if (on) p.setAttribute("contenteditable", "true"); else p.removeAttribute("contenteditable"); }
+        edit.textContent = on ? "✓ Terminar de editar" : "✏️ Editar informe";
+        undo.style.display = on ? "" : "none"; undo.disabled = !stack.length;
+        help.style.display = on ? "" : "none";
+        if (!on) place(null);
+      });
+      window.addEventListener("scroll", function () { if (cur) place(cur); }, { passive: true });
+    }
+
     function printInWindow(win, html) {
       const bar = `<div class="print-bar"><span>Para guardarlo en PDF, elige «Guardar como PDF» en la ventana de imprimir.</span><button type="button" onclick="window.print()">🖨️ Imprimir o guardar en PDF</button></div>`;
       // Imprime cuando han cargado las imágenes (logo, fachada) o, como mucho, a los 5 s
@@ -1032,6 +1092,10 @@
       win.document.write(doc);
       win.document.close();
       try { window.VVIcons?.apply(win.document); } catch (_) {}
+      // Botón «Editar informe» para quitar datos o cambiar textos antes de imprimir
+      const startEdit = () => { try { reportEditTool(win, win.document); } catch (_) {} };
+      setTimeout(startEdit, 200);
+      setTimeout(startEdit, 1500);
     }
 
     function printFrame(frame) {

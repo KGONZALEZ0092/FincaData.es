@@ -1,4 +1,4 @@
-// Ventanas emergentes: botón de cerrar igual en todas y arrastre con el ratón desde la cabecera.
+// Ventanas emergentes: botón de cerrar igual en todas y arrastre (ratón o dedo) desde la cabecera.
 (function () {
   // Todos los botones de cerrar de las ventanas (index.html y pro.js)
   const CLOSE_SEL = [
@@ -11,7 +11,12 @@
     { box: ".pro-box", handle: ".pro-head" },
     { box: ".set-box", handle: ".set-head" },
     { box: "#layersPanel", handle: ".layers-panel-head" },
-    { box: "#techDrawer", handle: ".drawer-header" }
+    { box: "#techDrawer", handle: ".drawer-header" },
+    // Ventanas flotantes sobre el mapa: descargas, informe de zona, rutas y ortofotos
+    { box: "#rtBox", handle: ".rt-h" },
+    { box: "#catJob", handle: "self" },
+    { box: "#zrJob", handle: "self" },
+    { box: "#ortoPanel", handle: "self" }
   ];
 
   const css = `
@@ -28,6 +33,8 @@
     background: var(--accent-soft, rgba(34,197,94,.18)) !important; border-color: var(--accent, #22c55e) !important; transform: scale(1.06);
   }
   ${CLOSE_SEL.map((s) => `${s}:focus-visible`).join(", ")} { outline: 2px solid var(--accent, #22c55e); outline-offset: 2px; }
+  .vv-drag-handle { touch-action: none; }
+  .vv-drag-handle input[type=range] { touch-action: pan-x; }
   @media (pointer: fine) {
     .vv-drag-handle { cursor: move; user-select: none; }
     .vv-drag-handle button, .vv-drag-handle a, .vv-drag-handle input, .vv-drag-handle select { cursor: pointer; }
@@ -49,25 +56,26 @@
     });
   }
 
-  // ---- Arrastre (solo con ratón o lápiz; en pantallas táctiles las ventanas siguen fijas) ----
-  const NO_DRAG = "button, a, input, select, textarea, label, [contenteditable], .pc-plot, canvas";
+  // ---- Arrastre con ratón, lápiz o dedo ----
+  const NO_DRAG = "button, a, input, select, textarea, label, details > summary, [contenteditable], .pc-plot, canvas";
+  const handleOf = (box, d) => (d.handle === "self" ? box : box.querySelector(d.handle));
   function boxFor(target) {
     for (const d of BOXES) {
       const box = target.closest(d.box);
       if (!box) continue;
-      const handle = box.querySelector(d.handle);
+      const handle = handleOf(box, d);
       if (handle && handle.contains(target)) return { box, handle };
       return null;
     }
     return null;
   }
   function markHandles(root) {
-    BOXES.forEach((d) => root.querySelectorAll(d.box).forEach((box) => box.querySelector(d.handle)?.classList.add("vv-drag-handle")));
+    BOXES.forEach((d) => root.querySelectorAll(d.box).forEach((box) => handleOf(box, d)?.classList.add("vv-drag-handle")));
   }
 
   let drag = null;
   document.addEventListener("pointerdown", (e) => {
-    if (e.pointerType === "touch" || e.button !== 0 || window.innerWidth < 769) return;
+    if (e.button !== 0) return;
     if (e.target.closest(NO_DRAG)) return;
     const hit = boxFor(e.target);
     if (!hit) return;
@@ -81,7 +89,7 @@
     if (!drag || e.pointerId !== drag.id) return;
     let dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
     // Que la cabecera no salga de la pantalla
-    const minX = -drag.r.left - drag.r.width + 80, maxX = window.innerWidth - drag.r.left - 80;
+    const minX = -drag.r.left - drag.r.width + 60, maxX = window.innerWidth - drag.r.left - 60;
     const minY = -drag.r.top, maxY = window.innerHeight - drag.r.top - 48;
     dx = Math.max(minX, Math.min(maxX, dx));
     dy = Math.max(minY, Math.min(maxY, dy));
