@@ -97,17 +97,41 @@
     return { parcels, buildings };
   }
 
+  // Copia de las teselas de la cuenta en el dispositivo: se vuelven a pedir solo si se han actualizado
+  const DEV_CACHE = "fincadata-datos-catlocal-v1"; // el prefijo «fincadata-datos» hace que el service worker no la borre al actualizar
+  async function devGet(k) {
+    try {
+      const c = await caches.open(DEV_CACHE);
+      const r = await c.match(`/catlocal/${k}`);
+      if (!r) return null;
+      if ((+r.headers.get("x-at") || 0) < (remoteAt.get(k) || 0)) return null;
+      return await r.json();
+    } catch (_) { return null; }
+  }
+  async function devPut(k, obj) {
+    try {
+      const c = await caches.open(DEV_CACHE);
+      await c.put(`/catlocal/${k}`, new Response(JSON.stringify(obj), { headers: { "content-type": "application/json", "x-at": String(remoteAt.get(k) || Date.now()) } }));
+    } catch (_) {}
+  }
   async function tile(k) {
     const m = await loadMeta();
     if (!m.set.has(k)) return null;
     if (!tiles.has(k)) {
       const sb = window.VV?.sb;
       const p = remote.has(k) && sb
-        ? Promise.resolve(sb.from("cat_tiles").select("data").eq("k", k).maybeSingle()).then(({ data }) => (data?.data ? JSON.parse(data.data) : null))
+        ? devGet(k).then((hit) => hit || Promise.resolve(sb.from("cat_tiles").select("data").eq("k", k).maybeSingle())
+          .then(({ data }) => { const o = data?.data ? JSON.parse(data.data) : null; if (o) devPut(k, o); return o; }))
         : fetch(`${BASE}t_${k}.json`).then((r) => (r.ok ? r.json() : null));
       tiles.set(k, p.then(decode).catch(() => null));
     }
     return tiles.get(k);
+  }
+  // Edificios de una tesela de 1 km ya descargada (para pintar la antigüedad sin consultar al Catastro)
+  async function buildingsInTile(k) {
+    const t = await tile(k);
+    if (!t) return null;
+    return t.buildings.map((b) => ({ rc: b.rc, year: b.year || null, dwellings: b.dw, use: b.use, rings: b.rings }));
   }
 
   async function covers(lat, lng) { return (await loadMeta()).set.has(key(lat, lng)); }
@@ -405,7 +429,7 @@
     return { total: keys.length, saved, parcels, failed, skipped, failedKeys };
   }
 
-  window.VVCatLocal = { address, loadMeta, covers, findParcel, parcel, building, buildingsInBbox, parcelsInBbox, importArea, importTiles, tilesForGeometry, tileAge, info: () => meta };
+  window.VVCatLocal = { buildingsInTile, hasTile: async (k) => (await loadMeta()).set.has(k), address, loadMeta, covers, findParcel, parcel, building, buildingsInBbox, parcelsInBbox, importArea, importTiles, tilesForGeometry, tileAge, info: () => meta };
   loadMeta();
   document.addEventListener("vv:auth", () => { metaP = null; meta = null; loadMeta(); });
 })();

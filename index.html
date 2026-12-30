@@ -3327,7 +3327,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v98"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v99"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -5835,7 +5835,7 @@
       }
       const svcSaved = { n: 0 };
       async function svcCacheClear() {
-        try { if ("caches" in window) await caches.delete(SVC_CACHE); } catch (_) {}
+        try { if ("caches" in window) { await caches.delete(SVC_CACHE); await caches.delete("fincadata-datos-catlocal-v1"); } } catch (_) {}
       }
       async function svcCacheCount() {
         try { return "caches" in window ? (await (await caches.open(SVC_CACHE)).keys()).length : 0; } catch (_) { return 0; }
@@ -9180,60 +9180,68 @@
         getAttribution() { return "Año de construcción © Dirección General del Catastro"; },
         setOpacity(o) { this._opacity = o; this._group?.eachLayer((g) => g.setStyle?.({ fillOpacity: o * 0.75, opacity: o })); return this; },
         _update() {
+          clearTimeout(this._t);
+          this._t = setTimeout(() => this._load(), 120);
+        },
+        _poly(x, col) {
+          return L.polygon(x.pts, { renderer: this._renderer, color: col(x.year), weight: 0.6, opacity: this._opacity, fillColor: col(x.year), fillOpacity: this._opacity * 0.75 })
+            .bindTooltip(`${x.year ? `Construido en ${x.year}` : "Año desconocido"}${x.dwellings ? ` · ${x.dwellings} viviendas` : ""}`, { sticky: true });
+        },
+        async _load() {
           const map = this._map;
           if (!map) return;
-          if (map.getZoom() < AGE_MIN_ZOOM) { if (state.mode === "data" && !this._warned) { this._warned = true; showToast(this._minYear ? "Edificios nuevos: acércate más al mapa para verlos" : "Antigüedad de edificios: acércate más al mapa para verla"); } return; }
+          const z = map.getZoom();
+          const col = (y) => (this._minYear ? newColor(y) : ageColor(y));
+          const keep = (y) => !this._minYear || (y && y >= this._minYear);
+          const b = map.getBounds();
+          // quita lo que queda lejos de la vista para poder moverse sin límite
+          const far = b.pad(1.5);
+          this._tiles.forEach((g, key) => {
+            const [la, lo] = key.split(",").map(Number);
+            if (!far.contains([la, lo])) { if (g && g !== "loading") this._group.removeLayer(g); this._tiles.delete(key); }
+          });
+          const CL = window.VVCatLocal;
+          // 1) zonas descargadas (teselas de 1 km): al instante y desde zoom 15
+          const localKeys = new Set();
+          if (CL?.buildingsInTile && z >= AGE_MIN_ZOOM - 1) {
+            for (let a = Math.floor(b.getSouth() * 100); a <= Math.floor(b.getNorth() * 100); a++) {
+              for (let o = Math.floor(b.getWest() * 100); o <= Math.floor(b.getEast() * 100); o++) {
+                const k = `${a}_${o}`;
+                if (!(await CL.hasTile(k).catch(() => false))) continue;
+                localKeys.add(k);
+                const key = `${a / 100},${o / 100}`;
+                if (this._tiles.has(key)) continue;
+                this._tiles.set(key, "loading");
+                CL.buildingsInTile(k).then((list) => {
+                  if (!this._map || this._tiles.get(key) !== "loading") return;
+                  const g = L.layerGroup((list || []).filter((x) => keep(x.year)).flatMap((x) => x.rings.filter((r) => r.length > 2).map((r) => this._poly({ ...x, pts: r }, col)))).addTo(this._group);
+                  this._tiles.set(key, g);
+                }).catch(() => this._tiles.delete(key));
+              }
+            }
+          }
+          // 2) el resto, consultando al Catastro (más lento) solo con más zoom
+          if (z < AGE_MIN_ZOOM) {
+            if (!localKeys.size && state.mode === "data" && !this._warned) { this._warned = true; showToast(this._minYear ? "Edificios nuevos: acércate más al mapa para verlos" : "Antigüedad de edificios: acércate más al mapa para verla"); }
+            return;
+          }
           const fetchTile = window.VVPro?._internals?.fetchBuildingsTile || window.VVBuildingsTile;
           if (!fetchTile) return;
-          const b = map.getBounds(), st = 0.004;
+          const st = 0.004;
+          let n = 0;
           for (let la = Math.floor(b.getSouth() / st) * st; la < b.getNorth(); la += st)
             for (let lo = Math.floor(b.getWest() / st) * st; lo < b.getEast(); lo += st) {
+              if (localKeys.has(`${Math.floor((la + st / 2) * 100)}_${Math.floor((lo + st / 2) * 100)}`)) continue;
               const key = `${la.toFixed(3)},${lo.toFixed(3)}`;
-              if (this._tiles.has(key) || this._tiles.size > 60) continue;
+              if (this._tiles.has(key) || ++n > 40) continue;
               this._tiles.set(key, "loading");
               fetchTile(la, lo, la + st, lo + st).then((list) => {
-                if (!this._map) return;
-                const col = (y) => (this._minYear ? newColor(y) : ageColor(y));
-                const g = L.layerGroup(list.filter((x) => x.pts.length > 2 && (!this._minYear || x.year >= this._minYear)).map((x) => L.polygon(x.pts, { renderer: this._renderer, color: col(x.year), weight: 0.6, opacity: this._opacity, fillColor: col(x.year), fillOpacity: this._opacity * 0.75, interactive: true })
-                  .bindTooltip(`${x.year ? `Construido en ${x.year}` : "Año desconocido"}${x.dwellings ? ` · ${x.dwellings} viviendas` : ""}`, { sticky: true }))).addTo(this._group);
+                if (!this._map || this._tiles.get(key) !== "loading") return;
+                const g = L.layerGroup(list.filter((x) => x.pts.length > 2 && keep(x.year)).map((x) => this._poly(x, col))).addTo(this._group);
                 this._tiles.set(key, g);
               }).catch(() => this._tiles.delete(key));
             }
         }
-      });
-      // Obra nueva y VPO por municipio (Generalitat de Catalunya): un círculo por municipio, tamaño según viviendas
-      const ObraNuevaLayer = L.Layer.extend({
-        initialize(kind) { this._kind = kind; this._opacity = thematicOpacity; },
-        getAttribution() { return "Viviendas iniciadas y acabadas © Generalitat de Catalunya (CC BY 4.0)"; },
-        async onAdd(map) {
-          this._group = L.layerGroup().addTo(map);
-          const d = await fetchJsonCached(`${DATA_BASE}obra_nueva_cat.json`, 30000).catch(() => null);
-          if (!d || !this._map) return;
-          const hpo = this._kind === "vpo";
-          const ys = hpo ? d.years.hpo : d.years.total.filter((y) => y !== d.years.parcial);
-          const last = ys.slice(-3), lastY = ys.at(-1);
-          const color = hpo ? "#db2777" : "#ea580c";
-          const fmtY = (o) => Object.keys(o).sort().slice(-6).map((y) => `<tr><td>${esc(y)}${y === d.years.parcial ? "*" : ""}</td><td style="text-align:right">${esc(fmtInt(o[y][0]))}</td><td style="text-align:right">${esc(fmtInt(o[y][1]))}</td></tr>`).join("");
-          const rows = [];
-          for (const [ine, [name, lat, lng, tot, vpo]] of Object.entries(d.m)) {
-            const src = hpo ? vpo : tot;
-            const v = last.reduce((a, y) => a + (src[y]?.[0] || 0), 0);
-            if (!v) continue;
-            const r = Math.max(4, Math.min(34, Math.sqrt(v) * 1.5));
-            const html = `<strong>${esc(name)}</strong><br/>${hpo ? "Viviendas de protección oficial (VPO)" : "Viviendas de obra nueva"}<br/>`
-              + `<b>${esc(fmtInt(v))}</b> iniciadas en ${esc(last[0])}–${esc(lastY)}`
-              + `<table style="margin-top:4px;font-size:11px;border-collapse:collapse"><tr><th style="text-align:left">Año</th><th>Iniciadas</th><th>Acabadas</th></tr>${fmtY(src)}</table>`
-              + (!hpo && d.years.parcial ? `<span style="opacity:.7">* ${esc(d.years.parcial)}: año en curso, datos parciales</span><br/>` : "")
-              + `<span style="opacity:.7">Generalitat de Catalunya</span>`;
-            const c = L.circleMarker([lat, lng], { pane: "thematicPane", radius: r, color, weight: 1, opacity: this._opacity, fillColor: color, fillOpacity: this._opacity * 0.45 });
-            if (CAN_HOVER) c.bindTooltip(html, { sticky: true }); else c.bindPopup(html);
-            rows.push(c);
-          }
-          rows.forEach((c) => c.addTo(this._group));
-          if (!this._told) { this._told = true; showToast(hpo ? "VPO: solo hay datos por municipio en Cataluña" : "Obra nueva: solo hay datos por municipio en Cataluña"); }
-        },
-        onRemove(map) { map.removeLayer(this._group); },
-        setOpacity(o) { this._opacity = o; this._group?.eachLayer((c) => c.setStyle({ opacity: o, fillOpacity: o * 0.45 })); return this; }
       });
       const RentLayer = L.Layer.extend({
         initialize() {
