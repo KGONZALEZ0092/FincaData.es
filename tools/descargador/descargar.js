@@ -119,14 +119,28 @@ const CONDS = ["", "functional", "declined", "ruin"];
 const USE_IDX = Object.fromEntries(USES.map((u, i) => [u, i]));
 const COND_IDX = Object.fromEntries(CONDS.map((c, i) => [c, i]));
 
+const BROWSER_HEADERS = {
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  Accept: "application/xml,text/xml;q=0.9,*/*;q=0.8",
+  "Accept-Language": "es-ES,es;q=0.9",
+  Referer: "https://www.sedecatastro.gob.es/"
+};
+const errors = new Map(); // motivo → veces
+function noteError(e) {
+  const msg = String((e && (e.cause?.code || e.code)) ? `${e.message} (${e.cause?.code || e.code})` : e?.message || e).slice(0, 200);
+  errors.set(msg, (errors.get(msg) || 0) + 1);
+  if (errors.get(msg) === 1) { try { fs.appendFileSync(LOG_FILE, `[${new Date().toLocaleString("es-ES")}] Zona sin respuesta: ${msg}\n`); } catch (_) {} }
+}
 async function wfsText(url) {
   let last;
   for (let i = 0; i < 3; i++) {
     const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 60000);
     try {
-      const r = await fetch(url, { signal: ctrl.signal, headers: { "User-Agent": "FincaData-Descargador/1.0" } });
+      // El Catastro rechaza las peticiones que no parecen de un navegador
+      const r = await fetch(url, { signal: ctrl.signal, headers: BROWSER_HEADERS });
       const text = await r.text();
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      if (!r.ok) throw new Error(`el Catastro respondió con el error HTTP ${r.status}`);
+      if (/^\s*<!doctype html|<html[\s>]/i.test(text) && !/member/i.test(text)) throw new Error("el Catastro devolvió una página web en lugar de datos (posible bloqueo o mantenimiento)");
       if (/ExceptionReport|ExceptionText/i.test(text) && !/member/i.test(text)) {
         if (/No records|no se han encontrado/i.test(text)) return "";
         const e = new Error((text.match(/<(?:[\w-]+:)?ExceptionText>([^<]*)/i) || [])[1] || "El Catastro rechazó la consulta"); e.wfs = true; throw e;
@@ -397,6 +411,7 @@ async function main() {
         try { parcels += await saveTile(it.a, it.b); }
         catch (e) {
           if (/row-level|permission|JWT/i.test(e.message)) throw new Error(`La cuenta no puede guardar los datos: ${e.message}`);
+          noteError(e);
           bad.push(it);
         }
         done++; progress(it);
@@ -410,6 +425,7 @@ async function main() {
   for (let round = 0; failed.length && round <= RETRY_ROUNDS; round++) {
     console.log("");
     const wait = round === 0 ? 15000 : RETRY_EVERY_MIN * 60000;
+    if (errors.size) log(`Motivo: ${[...errors.keys()].slice(0, 3).join(" · ")}`);
     log(`${failed.length} zonas no respondieron. Reintento ${round + 1} de ${RETRY_ROUNDS + 1} ${round === 0 ? "en 15 segundos" : `en ${RETRY_EVERY_MIN} minutos`} (puedes cerrar la ventana si no quieres esperar; lo descargado ya está guardado).`);
     await sleep(wait);
     done -= failed.length;
