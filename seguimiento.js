@@ -190,7 +190,7 @@
     const b = document.createElement("button");
     b.type = "button"; b.id = "btnWatch"; b.className = "btn-copy-rc"; b.dataset.watchBtn = "1";
     b.addEventListener("click", () => (find(V().state?.rc || V().state?.catastro?.rc) ? openPanel() : follow()));
-    pass.after(b);
+    pass.after(b); // queda junto a Pasaporte, antes de Informe PDF y Nota simple
     // Acceso a la lista desde la barra de herramientas de Data (escritorio)
     const tb = document.getElementById("btnOrtoDesktop");
     if (tb && !document.getElementById("btnWatchList")) {

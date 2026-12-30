@@ -1425,9 +1425,12 @@
     .rc-row {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-start;
       gap: 6px;
     }
+    /* Copiar va pegado a la referencia; Pasaporte y Seguir, a la derecha del todo */
+    .rc-row { flex-wrap: wrap; }
+    .rc-actions { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 
     .rc-link-green.rc-long { font-size: 1rem; letter-spacing: 0.02em; }
     .rc-sub { margin-top: 5px; font-size: 0.76rem; color: var(--tx-3); line-height: 1.35; }
@@ -3055,7 +3058,11 @@
               Pincha en el mapa
             </a>
             <button type="button" class="btn-copy-rc btn-icon-only" id="btnCopyRc" aria-label="Copiar referencia catastral" title="Copiar referencia catastral">📋</button>
+            <div class="rc-actions">
             <button type="button" class="btn-copy-rc" id="btnPassport" aria-label="Pasaporte del inmueble" title="Pasaporte del inmueble: documentación, riesgos, IBI e historial">🪪 Pasaporte</button>
+            <button type="button" class="btn-copy-rc" id="btnInformePdf" title="Informe PDF de la ficha con tu marca">📄 Informe PDF</button>
+            <button type="button" class="btn-copy-rc" id="btnNotaSimple" title="Nota simple del Registro de la Propiedad">🏛️ Nota simple</button>
+            </div>
           </div>
           <div class="rc-sub" id="pubRcSub" hidden></div>
         </div>
@@ -3246,10 +3253,6 @@
 
         <div class="tramite-section" id="tramiteBlock">
           <div class="tramite-section-title">Documentos, trámites y enlaces</div>
-          <div class="tramite-buttons-row">
-          <button type="button" class="btn-tramite btn-pdf" id="btnInformePdf"><span class="tram-ico">📄</span><span class="tram-txt"><b>Informe PDF</b><small>Descargar ficha</small></span></button>
-          <button type="button" class="btn-tramite btn-nota" id="btnNotaSimple"><span class="tram-ico">🏛️</span><span class="tram-txt"><b>Nota simple</b><small>Registro Propiedad</small></span></button>
-          </div>
           <div class="cat-links-row" id="catLinks"></div>
           <div class="cat-links-row data-tools-row" id="dataToolsRow">
             <button type="button" class="cat-link-pill cmp-add-pill" id="btnAddCompareFicha">⚖️ Comparar</button>
@@ -3358,7 +3361,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v105"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v106"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
