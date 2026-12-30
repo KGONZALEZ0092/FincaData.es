@@ -1,6 +1,6 @@
 {
  "fuente": "Landerist (landerist.com), anuncios de webs de inmobiliarias. Licencia CC BY 4.0.",
- "fecha": "2026-12-29",
+ "fecha": "2026-12-30",
  "campos": [
   "lat",
   "lng",
@@ -651,6 +651,7 @@
   "Encinasola",
   "Villanueva del Río Segura",
   "Dolores",
+  "Benferri",
   "Higuera la Real",
   "Ricote",
   "Granja de Rocamora",
@@ -2212,7 +2213,6 @@
   "Ejea de los Caballeros",
   "Santa Maria de Besora",
   "Ayoó de Vidriales",
-  "Villavelayo",
   "Santa María del Campo",
   "Valls",
   "Vilademuls",
@@ -2946,7 +2946,6 @@
   "83_-4",
   "83_-5",
   "83_-6",
-  "83_-7",
   "83_-8",
   "83_-9",
   "83_0",
@@ -3027,20 +3026,20 @@
   "87_-16",
   "87_-17"
  ],
- "anuncios": 67230,
- "venta": 57377,
- "alquiler": 9853,
+ "anuncios": 67265,
+ "venta": 57408,
+ "alquiler": 9857,
  "por_tipo": {
-  "home": 54043,
-  "land": 1965,
-  "premise": 5616,
-  "office": 1048,
-  "industrial": 406,
-  "garage": 3345,
-  "building": 479,
-  "storage": 328
+  "home": 54078,
+  "land": 1964,
+  "premise": 5618,
+  "office": 1047,
+  "industrial": 407,
+  "garage": 3346,
+  "building": 476,
+  "storage": 329
  },
- "retirados": 50584,
- "revisados": 184588,
- "duplicados": 3598
+ "retirados": 50704,
+ "revisados": 184824,
+ "duplicados": 3600
 }
