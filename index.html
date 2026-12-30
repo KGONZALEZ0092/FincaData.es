@@ -3327,7 +3327,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v99"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v100"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -9242,6 +9242,40 @@
               }).catch(() => this._tiles.delete(key));
             }
         }
+      });
+      // Obra nueva y VPO por municipio (Generalitat de Catalunya): un círculo por municipio, tamaño según viviendas
+      const ObraNuevaLayer = L.Layer.extend({
+        initialize(kind) { this._kind = kind; this._opacity = thematicOpacity; },
+        getAttribution() { return "Viviendas iniciadas y acabadas © Generalitat de Catalunya (CC BY 4.0)"; },
+        async onAdd(map) {
+          this._group = L.layerGroup().addTo(map);
+          const d = await fetchJsonCached(`${DATA_BASE}obra_nueva_cat.json`, 30000).catch(() => null);
+          if (!d || !this._map) return;
+          const hpo = this._kind === "vpo";
+          const ys = hpo ? d.years.hpo : d.years.total.filter((y) => y !== d.years.parcial);
+          const last = ys.slice(-3), lastY = ys.at(-1);
+          const color = hpo ? "#db2777" : "#ea580c";
+          const fmtY = (o) => Object.keys(o).sort().slice(-6).map((y) => `<tr><td>${esc(y)}${y === d.years.parcial ? "*" : ""}</td><td style="text-align:right">${esc(fmtInt(o[y][0]))}</td><td style="text-align:right">${esc(fmtInt(o[y][1]))}</td></tr>`).join("");
+          const rows = [];
+          for (const [ine, [name, lat, lng, tot, vpo]] of Object.entries(d.m)) {
+            const src = hpo ? vpo : tot;
+            const v = last.reduce((a, y) => a + (src[y]?.[0] || 0), 0);
+            if (!v) continue;
+            const r = Math.max(4, Math.min(34, Math.sqrt(v) * 1.5));
+            const html = `<strong>${esc(name)}</strong><br/>${hpo ? "Viviendas de protección oficial (VPO)" : "Viviendas de obra nueva"}<br/>`
+              + `<b>${esc(fmtInt(v))}</b> iniciadas en ${esc(last[0])}–${esc(lastY)}`
+              + `<table style="margin-top:4px;font-size:11px;border-collapse:collapse"><tr><th style="text-align:left">Año</th><th>Iniciadas</th><th>Acabadas</th></tr>${fmtY(src)}</table>`
+              + (!hpo && d.years.parcial ? `<span style="opacity:.7">* ${esc(d.years.parcial)}: año en curso, datos parciales</span><br/>` : "")
+              + `<span style="opacity:.7">Generalitat de Catalunya</span>`;
+            const c = L.circleMarker([lat, lng], { pane: "thematicPane", radius: r, color, weight: 1, opacity: this._opacity, fillColor: color, fillOpacity: this._opacity * 0.45 });
+            if (CAN_HOVER) c.bindTooltip(html, { sticky: true }); else c.bindPopup(html);
+            rows.push(c);
+          }
+          rows.forEach((c) => c.addTo(this._group));
+          if (!this._told) { this._told = true; showToast(hpo ? "VPO: solo hay datos por municipio en Cataluña" : "Obra nueva: solo hay datos por municipio en Cataluña"); }
+        },
+        onRemove(map) { map.removeLayer(this._group); },
+        setOpacity(o) { this._opacity = o; this._group?.eachLayer((c) => c.setStyle({ opacity: o, fillOpacity: o * 0.45 })); return this; }
       });
       const RentLayer = L.Layer.extend({
         initialize() {
