@@ -2368,7 +2368,10 @@
       margin-right: 4px;
       vertical-align: middle;
     }
-    .layer-check small { display: block; color: var(--tx-mute); font-size: 0.66rem; }
+    .layer-check small { display: none; color: var(--tx-mute); font-size: 0.66rem; }
+    /* La descripción solo al pasar el ratón; en pantallas táctiles, cuando la capa está activada */
+    @media (hover: hover) { .layer-check:hover small { display: block; } }
+    @media (hover: none) { .layer-check input:checked + span small { display: block; } }
     .layers-on-count {
       display: inline-block;
       min-width: 16px;
@@ -3327,7 +3330,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v101"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v102"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -10397,6 +10400,7 @@
   <script src="./oferta.js"></script>
   <script src="./mapa-plus.js"></script>
   <script src="./rutas.js"></script>
+  <script src="./avisos.js"></script>
   <script src="./zona-informe.js"></script>
   <script src="./presentacion.js"></script>
   <script src="./ortofotos.js"></script>
