@@ -2424,7 +2424,16 @@
     input, select, textarea, button { font-family: inherit; }
     /* Ajustes está en el menú de navegación: el engranaje de la cabecera sobra */
     #btnSettings { display: none !important; }
-    @media (max-width: 768px) { body:has(#btnMessages:not([hidden])) .data-top-bar { right: 58px; } }
+    /* Mensajes solo tiene sentido en Anuncios */
+    body.mode-data #btnMessages { display: none !important; }
+    @media (max-width: 768px) {
+      body:not(.mode-data):has(#btnMessages:not([hidden])) .data-top-bar { right: 58px; }
+      /* En FincaData solo el logo a la izquierda: los iconos ocupan el resto de la fila sin taparlo */
+      body.mode-data .brand-word { display: none !important; }
+      body.mode-data .data-top-bar { max-width: calc(100vw - 76px); }
+      body.mode-data .data-mobile-bar { overflow-x: auto; scrollbar-width: none; }
+      body.mode-data .data-mobile-bar::-webkit-scrollbar { display: none; }
+    }
     /* Inicio del portal: sin interruptor Satélite/Mapa ni botón azul de ubicación */
     body:not(.search-map-active):not(.mode-data) .map-floating-controls,
     body:not(.search-map-active):not(.mode-data) .vv-locate-ctl { display: none !important; }
@@ -3349,7 +3358,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v104"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v105"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";

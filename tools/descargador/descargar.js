@@ -131,7 +131,44 @@ function noteError(e) {
   errors.set(msg, (errors.get(msg) || 0) + 1);
   if (errors.get(msg) === 1) { try { fs.appendFileSync(LOG_FILE, `[${new Date().toLocaleString("es-ES")}] Zona sin respuesta: ${msg}\n`); } catch (_) {} }
 }
+// Si la conexión directa del programa no llega al Catastro (algunas redes o el propio Catastro cortan a programas
+// desconocidos), se descarga con el curl.exe que trae Windows 10 y 11, que conecta como el resto del sistema.
+let useCurl = false;
+function curlText(url) {
+  const { execFile } = require("child_process");
+  const args = ["-s", "-S", "-L", "--compressed", "--max-time", "90", "-w", "\n%{http_code}"];
+  for (const [k, v] of Object.entries(BROWSER_HEADERS)) args.push("-H", `${k}: ${v}`);
+  args.push(url);
+  return new Promise((resolve, reject) => {
+    execFile(process.platform === "win32" ? "curl.exe" : "curl", args, { maxBuffer: 200 * 1024 * 1024, windowsHide: true }, (err, out, errOut) => {
+      if (err) return reject(new Error(`curl: ${String(errOut || err.message).trim().slice(0, 160)}`));
+      const i = out.lastIndexOf("\n"); const code = +out.slice(i + 1); const text = out.slice(0, i);
+      if (code >= 400) return reject(new Error(`el Catastro respondió con el error HTTP ${code}`));
+      resolve(text);
+    });
+  });
+}
 async function wfsText(url) {
+  if (useCurl) return checkWfs(await retry(() => curlText(url)));
+  try { return await wfsFetch(url); }
+  catch (e) {
+    if (e.wfs || !/ETIMEDOUT|ECONNRESET|ECONNREFUSED|Unable to connect|fetch failed|certificate|TLS|socket/i.test(`${e.message} ${e.code || ""} ${e.cause?.code || ""}`)) throw e;
+    const text = await curlText(url).catch(() => null);
+    if (text == null) throw e;
+    if (!useCurl) { useCurl = true; log("La conexión directa con el Catastro falla: se sigue descargando con curl de Windows."); }
+    return checkWfs(text);
+  }
+}
+async function retry(fn) { let last; for (let i = 0; i < 3; i++) { try { return await fn(); } catch (e) { last = e; await sleep(2000 * (i + 1)); } } throw last; }
+function checkWfs(text) {
+  if (/^\s*<!doctype html|<html[\s>]/i.test(text) && !/member/i.test(text)) throw new Error("el Catastro devolvió una página web en lugar de datos (posible bloqueo o mantenimiento)");
+  if (/ExceptionReport|ExceptionText/i.test(text) && !/member/i.test(text)) {
+    if (/No records|no se han encontrado/i.test(text)) return "";
+    const e = new Error((text.match(/<(?:[\w-]+:)?ExceptionText>([^<]*)/i) || [])[1] || "El Catastro rechazó la consulta"); e.wfs = true; throw e;
+  }
+  return text;
+}
+async function wfsFetch(url) {
   let last;
   for (let i = 0; i < 3; i++) {
     const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 60000);
