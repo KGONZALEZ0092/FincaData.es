@@ -3327,7 +3327,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v100"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v101"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -7896,15 +7896,36 @@
         }
         const list = document.getElementById("layersOverlayList");
         if (list) {
+          // Capas agrupadas por tipología (mercado primero); entre paréntesis, la cobertura cuando no es toda España
+          const LAYER_GROUPS = [
+            ["Mercado y precios", ["precio", "alquiler", "comps", "rentab"]],
+            ["Edificios y obra nueva", ["antiguedad", "edif_nuevos", "obra_nueva", "vpo"]],
+            ["Urbanismo", ["siu_clases", "muc_clas", "muc_qual"]],
+            ["Población (INE)", ["pob_edad", "pob_menores", "pob_mayores", "pob_mujeres", "pob_extranjeros", "pob_crec"]],
+            ["Renta y hogares (INE)", ["pob_renta", "pob_hogar", "pob_unipersonal", "pob_alquiler", "pob_noprincipal"]],
+            ["Riesgos naturales", ["inund_t10", "inund_t100", "inund_t500", "inund_mar", "radon"]],
+            ["Ruido (mapa europeo, cobertura parcial)", ["ruido_road", "ruido_rail", "ruido_air"]],
+            ["Medio natural", ["natura_es", "natura", "pein", "parcs"]],
+            ["Campo y relieve", ["sigpac", "curvas"]],
+            ["Límites y datos guardados", ["cpostal", "cacheadas"]]
+          ];
+          // la cobertura del grupo antiguo pasa a la nota de cada capa
+          const SCOPE = { natura: "Cataluña", pein: "Cataluña", parcs: "provincia de Barcelona", muc_clas: "provincia de Barcelona", muc_qual: "provincia de Barcelona", siu_clases: "toda España", natura_es: "toda España" };
+          const byKey = new Map(THEMATIC_LAYERS.map((d) => [d.key, d]));
+          const used = new Set();
           let html = "";
+          const ordered = [];
+          LAYER_GROUPS.forEach(([g, keys]) => keys.forEach((k) => { const d = byKey.get(k); if (d) { ordered.push([g, d]); used.add(k); } }));
+          THEMATIC_LAYERS.forEach((d) => { if (!used.has(d.key)) ordered.push([d.group, d]); });
           let lastGroup = "";
-          THEMATIC_LAYERS.forEach((d) => {
-            if (d.group !== lastGroup) {
-              html += `<div class="layers-group-title">${esc(d.group)}</div>`;
-              lastGroup = d.group;
+          ordered.forEach(([group, d]) => {
+            if (group !== lastGroup) {
+              html += `<div class="layers-group-title">${esc(group)}</div>`;
+              lastGroup = group;
             }
+            const label = SCOPE[d.key] && !d.label.includes("(") ? `${d.label} (${SCOPE[d.key]})` : SCOPE[d.key] ? d.label.replace(")", `, ${SCOPE[d.key]})`) : d.label;
             html += `<label class="layer-check"><input type="checkbox" data-thematic="${esc(d.key)}" />
-              <span><span class="layer-swatch" style="background:${esc(d.color)}"></span>${esc(d.label)}<small>${esc(d.note)}</small></span></label>`;
+              <span><span class="layer-swatch" style="background:${esc(d.color)}"></span>${esc(label)}<small>${esc(d.note)}</small></span></label>`;
           });
           list.innerHTML = html;
           list.addEventListener("change", (e) => {
