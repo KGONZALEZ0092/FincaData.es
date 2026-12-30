@@ -2495,7 +2495,7 @@
        fijos y el mapa en el espacio libre. El móvil no cambia.
        ===================================================================== */
     @media (min-width: 1024px) {
-      :root { --hdr: 58px; --dbar: 56px; --side: 460px; --ficha: 640px; }
+      :root { --hdr: 58px; --dbar: 46px; --side: 460px; --ficha: 640px; }
       .top-navbar {
         top: 0; left: 0; right: 0; height: var(--hdr); padding: 0 18px;
         background: rgba(var(--s0-rgb), 0.97); border-bottom: 1px solid var(--accent-border);
@@ -2563,6 +2563,25 @@
       #leftPublicBox .data-cell[style*="grid-column"] { grid-column: 1 / -1; }
       .layers-panel, #techDrawer { top: calc(var(--hdr) + var(--dbar) + 10px); bottom: auto; max-height: calc(100vh - var(--hdr) - var(--dbar) - 24px); }
       .pp-panel { top: calc(var(--hdr) + var(--dbar) + 10px) !important; bottom: 12px !important; }
+
+      /* Barra de herramientas compacta en una fila; el buscador flota sobre el mapa (ver #dataSearchFloat) */
+      .data-top-bar { padding: 6px 14px; backdrop-filter: none; }
+      .data-top-bar .data-collapsible { flex-wrap: nowrap; justify-content: center; }
+      .data-top-bar .data-layers-group { flex-wrap: nowrap; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+      .data-top-bar .data-layers-group::-webkit-scrollbar { display: none; }
+      .data-top-bar .data-layers-group .btn-mini-pill, .data-top-bar .layer-pill { min-width: 0; padding: 4px 9px; font-size: 0.7rem; min-height: 28px; white-space: nowrap; }
+      #dataSearchFloat { position: fixed; z-index: 1150; top: calc(var(--hdr) + var(--dbar) + 12px); left: 16px; width: min(440px, calc(100vw - 120px));
+        display: none; transition: left .2s; }
+      body.mode-data #dataSearchFloat { display: block; }
+      body.mode-data:has(#leftPublicBox:not(.hidden-popup)) #dataSearchFloat { left: calc(var(--ficha) + 16px); width: min(440px, calc(100vw - var(--ficha) - 120px)); }
+      body.ficha-full #dataSearchFloat { display: none !important; }
+      #dataSearchFloat .data-search-box { max-width: none; min-width: 0; padding: 6px; border-radius: 14px; background: var(--bg-glass); backdrop-filter: blur(12px);
+        border: 1px solid var(--accent-border); box-shadow: 0 8px 22px rgba(0, 0, 0, calc(0.35 * var(--sh-k))); }
+    }
+    @media (min-width: 1024px) and (max-width: 1439px) {
+      /* En pantallas medianas, solo el icono (el nombre aparece al pasar el ratón) */
+      .data-top-bar .data-layers-group .btn-mini-pill .lbl { display: none; }
+      .data-top-bar .data-layers-group .btn-mini-pill { padding: 4px 8px; }
     }
     @media (min-width: 1600px) {
       :root { --side: 520px; --ficha: 720px; }
@@ -3330,7 +3349,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v103"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v104"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -10401,6 +10420,36 @@
   <script src="./mapa-plus.js"></script>
   <script src="./rutas.js"></script>
   <script src="./avisos.js"></script>
+  <script>
+    // Escritorio: el buscador de FincaData flota sobre el mapa (por debajo de las ventanas) y los botones de la barra
+    // llevan el nombre en una etiqueta aparte para poder quedarse solo con el icono en pantallas medianas.
+    (function () {
+      const mq = window.matchMedia("(min-width: 1024px)");
+      const box = document.querySelector("#dataTopBar .data-search-box");
+      const home = box?.parentElement;
+      if (!box || !home) return;
+      const float = document.createElement("div");
+      float.id = "dataSearchFloat";
+      document.body.appendChild(float);
+      const place = () => { if (mq.matches) { if (box.parentElement !== float) float.appendChild(box); } else if (box.parentElement !== home) home.prepend(box); };
+      place();
+      mq.addEventListener?.("change", place);
+      const wrap = () => document.querySelectorAll("#dataTopBar .data-layers-group .btn-mini-pill").forEach((b) => {
+        if (b.querySelector(".lbl")) return;
+        [...b.childNodes].forEach((n) => {
+          if (n.nodeType !== 3) return;
+          // El icono (emoji o dibujo) se queda visible; solo el nombre va en la etiqueta
+          const m = n.textContent.match(/^([^\p{L}\p{N}]*)(.*)$/su);
+          if (!m || !m[2].trim()) return;
+          const sp = document.createElement("span"); sp.className = "lbl"; sp.textContent = " " + m[2].trim();
+          if (m[1].trim()) n.replaceWith(document.createTextNode(m[1].trim()), sp); else n.replaceWith(sp);
+          if (!b.title) b.title = m[2].trim();
+        });
+      });
+      wrap();
+      setTimeout(wrap, 1500);
+    })();
+  </script>
   <script src="./zona-informe.js"></script>
   <script src="./presentacion.js"></script>
   <script src="./ortofotos.js"></script>
