@@ -1,6 +1,6 @@
 {
  "fuente": "Landerist (landerist.com), anuncios de webs de inmobiliarias. Licencia CC BY 4.0.",
- "fecha": "2026-12-30",
+ "fecha": "2026-12-31",
  "campos": [
   "lat",
   "lng",
@@ -1886,7 +1886,6 @@
   "Sabadell",
   "Juneda",
   "Montmeló",
-  "La Hiniesta",
   "Vilanova del Vallès",
   "Cadrete",
   "Viladecavalls",
@@ -3026,20 +3025,20 @@
   "87_-16",
   "87_-17"
  ],
- "anuncios": 67265,
- "venta": 57408,
- "alquiler": 9857,
+ "anuncios": 67285,
+ "venta": 57427,
+ "alquiler": 9858,
  "por_tipo": {
-  "home": 54078,
-  "land": 1964,
-  "premise": 5618,
-  "office": 1047,
-  "industrial": 407,
-  "garage": 3346,
-  "building": 476,
-  "storage": 329
+  "home": 54101,
+  "land": 1965,
+  "premise": 5617,
+  "office": 1046,
+  "industrial": 406,
+  "garage": 3347,
+  "building": 475,
+  "storage": 328
  },
- "retirados": 50704,
- "revisados": 184824,
- "duplicados": 3600
+ "retirados": 50727,
+ "revisados": 185020,
+ "duplicados": 3604
 }
