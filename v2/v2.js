@@ -70,6 +70,7 @@
   $("#v2Capt").onclick = (e) => openMenu(e.currentTarget, [
     { label: "Prospección por filtros", sel: "#btnProspect" },
     { label: "Mi panel de captación", fn: () => window.VVCaptacion?.openPanel?.() },
+    { label: "Anuncios nuevos", fn: () => window.VVNovedades?.open?.() },
     { label: "Informe de zona", sel: "#btnZoneReportDesktop" },
   ]);
   $("#v2Reports").onclick = (e) => openMenu(e.currentTarget, [

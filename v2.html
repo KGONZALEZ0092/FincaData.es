@@ -2349,6 +2349,7 @@
       border-bottom: 1px solid var(--accent-border);
       border-radius: 16px 16px 0 0;
     }
+    #btnCloseRuler { width: 30px; height: 30px; min-height: 30px; padding: 0; font-size: .95rem; flex: none; justify-content: center; }
     .layers-panel-head #btnCloseLayersPanel { width: 34px; height: 34px; padding: 0; font-size: 1rem; flex: none; }
     .layers-panel-body { display: flex; flex-direction: column; gap: 6px; }
     .layers-group-title {
@@ -2702,7 +2703,7 @@
     <div class="ruler-hud-card" id="rulerHudCard" aria-live="polite">
       <div class="ruler-hud-header">
         <span id="rulerHudTitle">📏 Medir distancia</span>
-        <span id="rulerPointsBadge">0 pts</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;"><span id="rulerPointsBadge">0 pts</span><button type="button" class="btn-mini-pill" id="btnCloseRuler" aria-label="Cerrar medir">✕</button></span>
       </div>
       <div class="ruler-kind-row" role="group" aria-label="Tipo de medición">
         <button type="button" class="btn-mini-pill ruler-kind active" data-ruler-kind="line">Distancia</button>
@@ -2778,6 +2779,7 @@
       <button type="button" class="pr-tool" id="btnPrDraw" title="Dibuja en el mapa la zona exacta donde buscas">✏️ Dibujar zona</button>
       <button type="button" class="pr-tool" id="btnPrSave" title="Guarda esta búsqueda y te avisamos de los anuncios nuevos">🔔 Guardar búsqueda</button>
       <button type="button" class="pr-tool" id="btnPrFit" title="Dinos qué buscas y te marcamos cuánto encaja cada anuncio">🎯 Lo que busco</button>
+      <button type="button" class="pr-tool" id="btnPrNew" data-novedades title="Anuncios publicados estos días en las webs de inmobiliarias de la zona">🆕 Anuncios nuevos</button>
     </div>
     <form class="pr-adv" id="prAdv" hidden>
       <div class="pr-adv-mob">
@@ -2959,6 +2961,7 @@
         <button type="button" class="btn-mini-pill mb-ico" id="btnDashboardMobile" aria-label="Mi panel" title="Mi panel" onclick="window.VVCaptacion?.openPanel()">🏠</button>
         <button type="button" class="btn-mini-pill mb-ico" id="btnOpen3dMobile" data-open-3d aria-label="Vista 3D" title="Vista 3D">🧊</button>
         <button type="button" class="btn-mini-pill mb-ico" id="btnZoneReportMobile" data-zone-report aria-label="Informe de zona" title="Informe de zona">📊</button>
+        <button type="button" class="btn-mini-pill mb-ico" id="btnNovedadesMobile" data-novedades aria-label="Anuncios nuevos" title="Anuncios nuevos">🆕</button>
         <button type="button" class="btn-mini-pill mb-ico" id="btnToggleRulerMobile" aria-label="Medir" title="Medir">📏</button>
         <button type="button" class="btn-mini-pill mb-ico" id="btnRouteMobile" data-route aria-label="Ruta" title="Ruta">🧭</button>
         <button type="button" class="btn-mini-pill mb-ico" id="btnShowPopupMobile" style="display:none;" aria-label="Mostrar ficha" title="Mostrar ficha">📋</button>
@@ -2985,6 +2988,7 @@
           <button type="button" class="btn-mini-pill" id="btnLayersPanel" aria-expanded="false" aria-controls="layersPanel">🗂 Capas <span class="layers-on-count" id="layersOnCount" hidden></span></button>
           <button type="button" class="btn-mini-pill" id="btnProspect">🎯 Prospección</button>
           <button type="button" class="btn-mini-pill" id="btnZoneReportDesktop" data-zone-report>📊 Informe de zona</button>
+          <button type="button" class="btn-mini-pill" id="btnNovedadesDesktop" data-novedades>🆕 Anuncios nuevos</button>
           <button type="button" class="btn-mini-pill" id="btnOpen3dDesktop" data-open-3d>🧊 Vista 3D</button>
           <button type="button" class="btn-mini-pill" id="btnOrtoDesktop" data-orto>⏳ Fotos antiguas</button>
           <button type="button" class="btn-mini-pill" id="btnToggleRulerDesktop">📏 Medir</button>
@@ -3371,7 +3375,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v112"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v113"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -3820,6 +3824,7 @@
         updateRulerHud();
       }
 
+      document.getElementById("btnCloseRuler")?.addEventListener("click", () => setRulerMode(false));
       function setRulerMode(active) {
         const next = Boolean(active) && state.mode === "data";
         state.rulerActive = next;
@@ -10456,6 +10461,7 @@
   <script src="./mapa-plus.js"></script>
   <script src="./rutas.js"></script>
   <script src="./avisos.js"></script>
+  <script src="./novedades.js"></script>
   <script>
     // Nueva interfaz en prueba: solo en fincadata.es/v2 (v2.html es una copia de esta página)
     if (/\/v2(\.html)?\/?$/.test(location.pathname)) {
