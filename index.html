@@ -3371,7 +3371,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v110"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v111"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -5454,7 +5454,14 @@
           } else if (cat && nUnits > 1) {
             sub.innerHTML = `Edificio con ${esc(fmtInt(nUnits))} inmuebles: elige uno en <button type="button" id="btnGoUnits">«Inmuebles de la parcela»</button> para ver su referencia.`;
             sub.hidden = false;
-            document.getElementById("btnGoUnits")?.addEventListener("click", () => document.getElementById("catUnitsBlock")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+            document.getElementById("btnGoUnits")?.addEventListener("click", () => {
+              // Lleva a la lista de inmuebles aunque su apartado esté plegado o en otra pestaña (v2)
+              const blk = document.getElementById("catUnitsBlock");
+              if (!blk || blk.hidden) { showToast("La lista de inmuebles aún se está cargando"); return; }
+              document.dispatchEvent(new CustomEvent("vv:reveal", { detail: { id: "catUnitsBlock" } }));
+              if (blk.classList.contains("folded")) blk.querySelector(".fold-head")?.click();
+              requestAnimationFrame(() => blk.scrollIntoView({ behavior: "smooth", block: "start" }));
+            });
           } else {
             sub.hidden = true;
             sub.innerHTML = "";
@@ -7807,7 +7814,7 @@
         { key: "precio", group: "Mercado", label: "Precio de la vivienda (€/m²)", note: "Valor tasado oficial (> 25.000 hab.) y estimación para el resto", color: "#f97316", make: () => new PriceLayer() },
         { key: "alquiler", group: "Mercado", label: "Precio del alquiler (€/m²/mes)", note: "Índice del Ministerio por sección censal · visible al acercarte", color: "#0ea5e9", make: () => new RentLayer() },
         { key: "comps", group: "Mercado", label: "Precio real de los anuncios (€/m²)", note: "Mediana de los anuncios de venta por cuadrícula · verde, más barato que la media de la vista; rojo, más caro · visible al acercarte", color: "#e11d48", make: () => new CompsHeatLayer() },
-        { key: "rentab", group: "Mercado", label: "Rentabilidad del alquiler (%)", note: "Rentabilidad bruta: alquiler oficial frente a valor tasado · municipios > 25.000 hab.", color: "#16a34a", make: () => new YieldLayer() },
+        { key: "rentab", group: "Mercado", label: "Rentabilidad del alquiler (%)", note: "Rentabilidad bruta: alquiler oficial frente a valor tasado (municipios > 25.000 hab.) o, si no hay, al precio pedido en los anuncios de la zona", color: "#16a34a", make: () => new YieldLayer() },
         { key: "cacheadas", group: "Datos guardados", label: "Parcelas guardadas (abren al instante)", note: "Azul: municipios descargados del Catastro y sus parcelas (al acercarte) · verde: fichas completas guardadas en este dispositivo", color: "#0891b2", make: () => new CachedParcelsLayer() },
         { key: "cpostal", group: "Mercado", label: "Códigos postales", note: "Límites y número de cada código postal · CartoCiudad (IGN, datos de Correos) · visible al acercarte", color: "#059669", make: () => wmsOverlay("https://www.cartociudad.es/wms-inspire/direcciones-ccpp", "codigo-postal", { minZoom: 12, attribution: "Códigos postales © CartoCiudad (IGN)" }) },
         { key: "pob_edad", group: "Población (INE, por sección censal)", label: "Edad media", note: "Padrón 2024 · visible al acercarte", color: "#eab308", make: () => new PadronLayer("edad") },
@@ -8799,13 +8806,19 @@
       const yieldColor = (v) => (YIELD_BINS.find(([max]) => v < max) || YIELD_BINS[YIELD_BINS.length - 1])[1];
       const fmtYield = (v) => `${v.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
       async function yieldData() {
-        const [geo, alq] = await Promise.all([fetchJsonCached(`${DATA_BASE}precios_mapa.json`, 30000), fetchJsonCached(`${DATA_BASE}alquiler.json`)]);
+        const [geo, alq, ofm] = await Promise.all([fetchJsonCached(`${DATA_BASE}precios_mapa.json`, 30000), fetchJsonCached(`${DATA_BASE}alquiler.json`), fetchJsonCached(`${DATA_BASE}oferta_muni.json`).catch(() => null)]);
         const feats = [];
         for (const f of geo.features || []) {
           const p = f.properties;
           const r = alq?.muni?.[p.c];
-          if (p.k !== "o" || !r?.vc || !p.v) continue;
-          feats.push({ type: "Feature", geometry: f.geometry, properties: { c: p.c, n: p.n, v: p.v, vc: r.vc, y: (r.vc * 12 * 100) / p.v, ry: r.y } });
+          if (!r?.vc) continue;
+          // Valor tasado oficial (municipios > 25.000 hab.); si no hay, el precio pedido mediano de los anuncios
+          // de la zona (Landerist). La estimación del mapa de precios («e») sale del propio alquiler: no sirve aquí.
+          const a = ofm?.muni?.[p.c];
+          const src = p.k === "o" && p.v ? "o" : a?.pm2 ? "a" : null;
+          if (!src) continue;
+          const v = src === "o" ? p.v : a.pm2;
+          feats.push({ type: "Feature", geometry: f.geometry, properties: { c: p.c, n: p.n, v, vc: r.vc, y: (r.vc * 12 * 100) / v, ry: r.y, src, num: a?.num || 0 } });
         }
         return { type: "FeatureCollection", features: feats };
       }
@@ -8904,7 +8917,8 @@
               style: (f) => this._style(f),
               onEachFeature: (f, l) => {
                 const p = f.properties;
-                if (CAN_HOVER) l.bindTooltip(`<strong>${esc(p.n)}</strong><br/>Rentabilidad bruta ≈ <b>${esc(fmtYield(p.y))}</b><br/>Alquiler ${esc(p.vc.toLocaleString("es-ES", { maximumFractionDigits: 2 }))} €/m²/mes · valor ${esc(fmtEur(p.v))}/m²<br/><span style="opacity:.75">Un piso de 80 m²: ≈ ${esc(fmtEur(p.vc * 80))}/mes de alquiler y ≈ ${esc(fmtEur(p.v * 80))} de valor</span>`, { sticky: true });
+                const tip = `<strong>${esc(p.n)}</strong><br/>Rentabilidad bruta ≈ <b>${esc(fmtYield(p.y))}</b><br/>Alquiler ${esc(p.vc.toLocaleString("es-ES", { maximumFractionDigits: 2 }))} €/m²/mes · ${p.src === "a" ? "precio pedido" : "valor tasado"} ${esc(fmtEur(p.v))}/m²${p.src === "a" ? `<br/><span style="opacity:.75">Precio pedido: mediana de ${esc(String(p.num))} anuncios del último año</span>` : ""}<br/><span style="opacity:.75">Un piso de 80 m²: ≈ ${esc(fmtEur(p.vc * 80))}/mes de alquiler y ≈ ${esc(fmtEur(p.v * 80))} de valor</span>`;
+                if (CAN_HOVER) l.bindTooltip(tip, { sticky: true }); else l.bindPopup(tip);
               }
             }).addTo(this._group);
             if (!data.features.length) showToast("No hay datos de rentabilidad");
@@ -8921,9 +8935,9 @@
           const map = this._map;
           if (!map || !this._geo) return;
           if (map.getZoom() < 8) { this._labels.clearLayers(); return; }
-          renderAreaLabels(map, this._labels, this._geo.getLayers(), (p) => esc(fmtYield(p.y)), "lbl-yield", 46, 18);
+          renderAreaLabels(map, this._labels, this._geo.getLayers(), (p) => `${p.src === "a" ? "≈" : ""}${esc(fmtYield(p.y))}`, "lbl-yield", 46, 18);
         },
-        getAttribution() { return "Rentabilidad: FincaData con datos del Ministerio de Vivienda (SERPAVI y valor tasado)"; },
+        getAttribution() { return "Rentabilidad: FincaData con datos del Ministerio de Vivienda (SERPAVI y valor tasado) y anuncios de Landerist (CC BY 4.0)"; },
         _style(f) {
           return { color: "#f8fafc", weight: 1, opacity: this._opacity * 0.7, fillColor: yieldColor(f.properties.y), fillOpacity: this._opacity * 0.75 };
         },
@@ -9620,7 +9634,7 @@
         }
         const my = codes?.muni ? await yieldAt(codes.muni).catch(() => null) : null;
         if (my) {
-          html += afRow("Rentabilidad media del municipio", `${esc(fmtYield(my.y))} anual · ${esc(my.n)} (alquiler oficial / valor tasado)`);
+          html += afRow("Rentabilidad media del municipio", `${my.src === "a" ? "≈ " : ""}${esc(fmtYield(my.y))} anual · ${esc(my.n)} (${my.src === "a" ? `alquiler oficial / precio pedido en ${esc(String(my.num))} anuncios` : "alquiler oficial / valor tasado"})`);
           report.push(["Rentabilidad media del municipio", fmtYield(my.y)]);
         }
         html += `<div class="afeccion-row muted">Alquiler: índice de referencia del Ministerio de Vivienda (SERPAVI), mediana de los contratos de vivienda habitual declarados a Hacienda en ${esc(String(d.y))}.</div>`;

@@ -261,6 +261,13 @@
   }
   if (!mount()) { const t = setInterval(() => { if (mount()) clearInterval(t); }, 400); }
 
+  // Otro apartado pide mostrarse (p. ej. «Inmuebles de la parcela»): se abre su pestaña
+  document.addEventListener("vv:reveal", (e) => {
+    const el = document.getElementById(e.detail?.id || ""); if (!el || !tabsEl) return;
+    if (!el.dataset.v2tab) el.dataset.v2tab = tabOf(el);
+    select(el.dataset.v2tab);
+  });
+
   // Al abrir otra parcela se vuelve al Resumen
   let lastRc = "";
   setInterval(() => { const rc = txt("#pubRc"); if (rc && rc !== lastRc) { lastRc = rc; if (tabsEl) select("resumen"); } }, 700);
