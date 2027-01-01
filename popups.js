@@ -2,7 +2,7 @@
 (function () {
   // Todos los botones de cerrar de las ventanas (index.html y pro.js)
   const CLOSE_SEL = [
-    "#btnCloseLayersPanel", "#btnCloseTech", "#btnCloseListingModal", "#btnCloseFavModal", "#btnCloseLogin",
+    "#btnCloseLayersPanel", "#btnCloseRuler", "#btnCloseTech", "#btnCloseListingModal", "#btnCloseFavModal", "#btnCloseLogin",
     "#btnCloseCreateAd", "#btnCloseReport", "#btnSettingsClose", "#btnTogglePopupBody", "#btnPopupFull", "[data-close-modal]", "[data-pro-close]"
   ];
   // Ventanas que se pueden mover y la zona por la que se agarran

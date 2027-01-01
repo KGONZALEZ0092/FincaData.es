@@ -2349,6 +2349,7 @@
       border-bottom: 1px solid var(--accent-border);
       border-radius: 16px 16px 0 0;
     }
+    #btnCloseRuler { width: 30px; height: 30px; min-height: 30px; padding: 0; font-size: .95rem; flex: none; justify-content: center; }
     .layers-panel-head #btnCloseLayersPanel { width: 34px; height: 34px; padding: 0; font-size: 1rem; flex: none; }
     .layers-panel-body { display: flex; flex-direction: column; gap: 6px; }
     .layers-group-title {
@@ -2702,7 +2703,7 @@
     <div class="ruler-hud-card" id="rulerHudCard" aria-live="polite">
       <div class="ruler-hud-header">
         <span id="rulerHudTitle">📏 Medir distancia</span>
-        <span id="rulerPointsBadge">0 pts</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;"><span id="rulerPointsBadge">0 pts</span><button type="button" class="btn-mini-pill" id="btnCloseRuler" aria-label="Cerrar medir">✕</button></span>
       </div>
       <div class="ruler-kind-row" role="group" aria-label="Tipo de medición">
         <button type="button" class="btn-mini-pill ruler-kind active" data-ruler-kind="line">Distancia</button>
@@ -3371,7 +3372,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v111"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v112"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -3820,6 +3821,7 @@
         updateRulerHud();
       }
 
+      document.getElementById("btnCloseRuler")?.addEventListener("click", () => setRulerMode(false));
       function setRulerMode(active) {
         const next = Boolean(active) && state.mode === "data";
         state.rulerActive = next;
