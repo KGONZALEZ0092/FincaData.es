@@ -18,7 +18,8 @@
     estancado: { label: "Anuncios estancados (más de 120 días)", icon: "⏳" },
     parcela: { label: "Cambios en parcelas que sigues", icon: "👁" },
     comprador: { label: "Anuncios para tus compradores", icon: "🤝" },
-    agenda: { label: "Agenda de hoy y mañana", icon: "📅" }
+    agenda: { label: "Agenda de hoy y mañana", icon: "📅" },
+    propietario: { label: "Informes al propietario pendientes", icon: "📧" }
   };
   const LS = {
     get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } },
@@ -30,7 +31,7 @@
   const int = (n) => Number(n).toLocaleString("es-ES", { useGrouping: "always", maximumFractionDigits: 0 });
   const eur = (n) => `${int(n)} €`;
   const icons = (h) => (window.VVIconsInline ? window.VVIconsInline(h) : h);
-  const cfg = () => ({ nuevo: true, retirado: true, bajada: true, estancado: true, parcela: true, comprador: true, agenda: true, sistema: false, ...LS.get(CFG, {}) });
+  const cfg = () => ({ nuevo: true, retirado: true, bajada: true, estancado: true, parcela: true, comprador: true, agenda: true, propietario: true, sistema: false, ...LS.get(CFG, {}) });
 
   let items = [], box = null, busy = false, lastNotified = new Set(LS.get("fincadata_avisos_notified_v1", []));
 
@@ -90,6 +91,13 @@
         const day = t < start + DAY ? "Hoy" : "Mañana";
         const hh = new Date(t).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
         out.push({ id: `agenda:${e.id}:${e.at}`, type: "agenda", at: t, title: `${day} a las ${hh}: ${e.title || e.kind}`, text: e.text || "", go: { office: "agenda" } });
+      }
+    }
+    if (c.propietario && window.VVPropietario) {
+      const [props, evs] = await Promise.all([Store.list("crm_properties").catch(() => []), Store.list("crm_events").catch(() => [])]);
+      const mes = new Date().toISOString().slice(0, 7);
+      for (const p of window.VVPropietario.pendientes(props, evs)) {
+        out.push({ id: `propietario:${p.id}:${mes}`, type: "propietario", at: Date.now(), title: `Envía el informe mensual a ${p.owner_name || "la propiedad"}`, text: `${p.address || "Inmueble de tu cartera"}: hace más de 30 días que no le envías un informe`, go: { office: "cartera" } });
       }
     }
     return out;

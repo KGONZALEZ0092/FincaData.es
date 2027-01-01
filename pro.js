@@ -2030,6 +2030,7 @@
             <div class="of-item-actions">
               <select class="pro-input" data-st style="max-width:170px;min-height:30px;padding:4px 8px;font-size:0.76rem;">${STATUS.map(([k, l]) => `<option value="${k}" ${p.status === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
               ${Number.isFinite(+p.lat) && p.lat ? `<button type="button" class="pro-btn sm" data-go>📍 Mapa</button>${p.rc ? `<button type="button" class="pro-btn sm ghost" data-saved title="Copia guardada en este dispositivo, también sin conexión">💾 Ficha guardada</button>` : ""}<button type="button" class="pro-btn sm" data-rep>📄 Informe</button><button type="button" class="pro-btn sm" data-share>📤 Compartir</button>` : ""}
+              ${["encargo", "en_venta", "reservado"].includes(p.status) ? `<button type="button" class="pro-btn sm" data-ow>📧 Informe al propietario</button>` : ""}
               <button type="button" class="pro-btn sm ghost" data-hv-p>✍️ Hoja de visita</button>
               <button type="button" class="pro-btn sm ghost" data-doc-p>📑 Documentos</button>
               <button type="button" class="pro-btn sm ghost" data-hist-btn>🕘 Historial (${cache.events.filter((e) => e.property_id === p.id).length})</button>
@@ -2054,6 +2055,7 @@
         });
         $("[data-hist-btn]", el)?.addEventListener("click", () => toggleHistory(el, (x) => x.property_id === p.id, rerender, body, { property_id: p.id }));
         $("[data-hv-p]", el)?.addEventListener("click", () => openVisitSheet({ property_id: p.id }));
+        $("[data-ow]", el)?.addEventListener("click", () => window.VVPropietario?.open(p, cache.events));
         $("[data-doc-p]", el)?.addEventListener("click", () => chooseDocument({ property_id: p.id }));
         $("[data-go]", el)?.addEventListener("click", () => { closeModal(); window.VVFichas ? window.VVFichas.openSmart(p.lat, p.lng, p.rc) : goToParcel(p.lat, p.lng, p.rc); });
         $("[data-saved]", el)?.addEventListener("click", () => window.VVFichas?.open(p.rc));
