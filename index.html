@@ -2879,6 +2879,7 @@
         </div>
         <div class="set-row">
           <label class="set-switch"><span>Mostrar la pantalla de bienvenida al entrar</span><input type="checkbox" id="setSplash" /></label>
+          <label class="set-switch"><span>Usar la interfaz clásica (la anterior al rediseño)</span><input type="checkbox" id="setUiClassic" /></label>
         </div>
         <div class="set-row" id="setInstallRow">
           <b>📲 Instalar FincaData como app</b>
@@ -3377,7 +3378,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v118"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v119"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -10514,8 +10515,18 @@
   <script src="./captacion-card.js"></script>
   <script src="./propietario.js"></script>
   <script>
-    // Nueva interfaz en prueba: solo en fincadata.es/v2 (v2.html es una copia de esta página)
-    if (/\/v2(\.html)?\/?$/.test(location.pathname)) {
+    // Interfaz nueva para todos; la clásica queda en Ajustes (o con ?clasica). En /v2 siempre la nueva.
+    (function () {
+      const sw = document.getElementById("setUiClassic");
+      const q = new URLSearchParams(location.search);
+      if (q.has("clasica")) localStorage.setItem("fincadata_ui", "clasica");
+      if (q.has("nueva")) localStorage.removeItem("fincadata_ui");
+      if (sw) {
+        sw.checked = localStorage.getItem("fincadata_ui") === "clasica";
+        sw.addEventListener("change", () => { if (sw.checked) localStorage.setItem("fincadata_ui", "clasica"); else localStorage.removeItem("fincadata_ui"); location.reload(); });
+      }
+    })();
+    if (/\/v2(\.html)?\/?$/.test(location.pathname) || localStorage.getItem("fincadata_ui") !== "clasica") {
       const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "./v2/v2.css"; document.head.appendChild(l);
       const s = document.createElement("script"); s.src = "./v2/v2.js"; document.body.appendChild(s);
     }

@@ -1,4 +1,4 @@
-// FincaData v2 (en prueba en /v2): menú lateral, ficha con resumen y pestañas, capas rápidas.
+// FincaData · interfaz nueva (por defecto): menú lateral, ficha con resumen y pestañas, capas rápidas.
 // Reutiliza la web actual: los botones del menú pulsan los botones que ya existen.
 (function () {
   "use strict";
@@ -11,9 +11,10 @@
   // ---- Aviso de versión de prueba ----
   const flag = document.createElement("div");
   flag.className = "v2-flag";
-  flag.innerHTML = `Interfaz en prueba <a href="./">Volver a la actual</a><button type="button" aria-label="Ocultar este aviso">✕</button>`;
+  flag.innerHTML = `Nueva interfaz <a href="./?clasica">Usar la clásica</a><button type="button" aria-label="Ocultar este aviso">✕</button>`;
   flag.querySelector("button").onclick = () => { flag.remove(); sessionStorage.setItem("fincadata_v2_flag_off", "1"); };
-  if (!sessionStorage.getItem("fincadata_v2_flag_off")) document.body.appendChild(flag);
+  // Ya no es una prueba: el aviso solo sale en /v2 y la interfaz clásica está en Ajustes
+  if (/\/v2(\.html)?\/?$/.test(location.pathname) && !sessionStorage.getItem("fincadata_v2_flag_off")) document.body.appendChild(flag);
 
   // ---- Iconos de línea ----
   const I = {
