@@ -3361,7 +3361,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v108"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v109"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -10432,6 +10432,13 @@
   <script src="./mapa-plus.js"></script>
   <script src="./rutas.js"></script>
   <script src="./avisos.js"></script>
+  <script>
+    // Nueva interfaz en prueba: solo en fincadata.es/v2 (v2.html es una copia de esta página)
+    if (/\/v2(\.html)?\/?$/.test(location.pathname)) {
+      const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "./v2/v2.css"; document.head.appendChild(l);
+      const s = document.createElement("script"); s.src = "./v2/v2.js"; document.body.appendChild(s);
+    }
+  </script>
   <script>
     // Escritorio: el buscador de FincaData flota sobre el mapa (por debajo de las ventanas) y los botones de la barra
     // llevan el nombre en una etiqueta aparte para poder quedarse solo con el icono en pantallas medianas.

@@ -1,0 +1,93 @@
+/* FincaData v2 (en prueba en /v2): menú lateral, ficha a la derecha con pestañas y capas rápidas.
+   Solo se carga en fincadata.es/v2; la página principal no cambia. */
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&display=swap");
+
+body.ui-v2 { --v2-rail: 76px; --v2-ficha: 444px; --v2-bg: #0C1417; --v2-panel: #0F181C; --v2-line: #22323A; --v2-soft: #131F24; --v2-tx: #E6EEF0; --v2-mute: #9FB0B7; --v2-green: #4ADE80; --v2-lila: #C4B5FD; --v2-warn: #FB923C; }
+
+/* Aviso de versión de prueba */
+.v2-flag { position: fixed; z-index: 5000; left: 12px; top: calc(env(safe-area-inset-top) + 64px); white-space: nowrap; display: flex; gap: 10px; align-items: center; padding: 6px 8px 6px 14px; border-radius: 999px; background: #1E1B4B; border: 1px solid #6D28D9; color: #EDE9FE; font: 600 12px Inter, system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.v2-flag button { width: 24px; height: 24px; border: 0; border-radius: 12px; background: transparent; color: #EDE9FE; font-size: 14px; cursor: pointer; }
+@media (min-width: 1024px) { .v2-flag { top: 12px; left: auto; right: 16px; } }
+.v2-flag a { color: #0B0A1A; background: #C4B5FD; border-radius: 999px; padding: 4px 10px; text-decoration: none; font-weight: 700; }
+
+/* La referencia catastral en monoespaciada lila */
+body.ui-v2 .rc-link-green { font-family: "JetBrains Mono", ui-monospace, monospace; color: var(--v2-lila); font-weight: 600; letter-spacing: .01em; }
+
+.v2-rail, .v2-menu { display: none; }
+@media (min-width: 1024px) {
+  /* ---- Menú lateral ---- */
+  body.ui-v2.mode-data .v2-rail { position: fixed; z-index: 1240; left: 0; top: var(--hdr); bottom: 0; width: var(--v2-rail); box-sizing: border-box; padding: 10px 0; display: flex; flex-direction: column; align-items: center; gap: 4px; background: #0A1013; border-right: 1px solid #1F2D34; }
+  .v2-rail button { position: relative; width: 62px; min-height: 56px; border: 0; border-radius: 12px; background: transparent; color: var(--v2-mute); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 600 11px Inter, system-ui, sans-serif; cursor: pointer; transition: background .15s, color .15s; }
+  .v2-rail button:hover { background: #121D22; color: var(--v2-tx); }
+  .v2-rail button.on { background: #15261D; color: var(--v2-green); }
+  .v2-rail button:focus-visible { outline: 2px solid var(--v2-green); outline-offset: 2px; }
+  .v2-rail svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .v2-rail .v2-sp { flex: 1; }
+  .v2-rail .v2-badge { position: absolute; top: 5px; right: 11px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #F97316; color: #0A1013; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .v2-rail .v2-badge[hidden] { display: none; }
+  .v2-menu { position: fixed; z-index: 1300; left: calc(var(--v2-rail) + 8px); min-width: 220px; padding: 6px; border-radius: 12px; background: var(--v2-panel); border: 1px solid var(--v2-line); box-shadow: 0 16px 40px rgba(0,0,0,.45); display: flex; flex-direction: column; }
+  .v2-menu[hidden] { display: none; }
+  .v2-menu button { text-align: left; height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--v2-tx); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+  .v2-menu button:hover, .v2-menu button:focus-visible { background: #15232A; outline: none; }
+
+  /* Fuera la barra de botones y la campana antigua: todo está en el menú lateral */
+  body.ui-v2.mode-data { --dbar: 0px; }
+  body.ui-v2.mode-data .data-top-bar { display: none !important; }
+  body.ui-v2.mode-data #btnBell { display: none !important; }
+
+  /* Mapa junto al menú y, con la ficha abierta, a su izquierda */
+  body.ui-v2.mode-data #mainMap { top: var(--hdr) !important; left: var(--v2-rail) !important; right: 0 !important; width: auto !important; }
+  body.ui-v2.mode-data.ficha-open #mainMap { left: var(--v2-rail) !important; right: calc(var(--v2-ficha) + 24px) !important; }
+
+  /* Buscador flotante junto al menú */
+  body.ui-v2.mode-data #dataSearchFloat, body.ui-v2.mode-data:has(#leftPublicBox:not(.hidden-popup)) #dataSearchFloat { top: calc(var(--hdr) + 14px) !important; left: calc(var(--v2-rail) + 16px) !important; width: min(460px, calc(100vw - var(--v2-rail) - var(--v2-ficha) - 80px)) !important; }
+  body.ui-v2.mode-data .map-floating-controls { top: calc(var(--hdr) + 14px) !important; }
+  body.ui-v2.mode-data.ficha-open .map-floating-controls { right: calc(var(--v2-ficha) + 38px) !important; }
+  body.ui-v2.mode-data .layers-panel { left: calc(var(--v2-rail) + 12px) !important; top: calc(var(--hdr) + 12px) !important; }
+
+  /* ---- Ficha: panel a la derecha ---- */
+  body.ui-v2.mode-data #leftPublicBox { left: auto !important; right: 12px !important; top: calc(var(--hdr) + 12px) !important; bottom: 12px !important; width: var(--v2-ficha) !important; max-width: none !important; height: auto !important; max-height: none !important; border-radius: 16px !important; box-shadow: 0 16px 48px rgba(0,0,0,.45) !important; }
+  body.ui-v2.mode-data.ficha-full #leftPublicBox { left: calc(var(--v2-rail) + 12px) !important; width: auto !important; }
+
+  /* Capas rápidas sobre el mapa */
+  body.ui-v2.mode-data .v2-chips { position: fixed; z-index: 1150; left: calc(var(--v2-rail) + 16px); bottom: 18px; display: flex; flex-wrap: wrap; gap: 8px; max-width: calc(100vw - var(--v2-rail) - 60px); }
+  body.ui-v2.mode-data.ficha-open .v2-chips { max-width: calc(100vw - var(--v2-rail) - var(--v2-ficha) - 80px); }
+}
+.v2-chips { display: none; }
+.v2-chips button { height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #2C3D45; background: rgba(15,24,28,.94); color: #C9D5DA; font: 600 13px Inter, system-ui, sans-serif; cursor: pointer; }
+.v2-chips button.on { border-color: var(--v2-green); background: #13261B; color: #BBF7D0; }
+.v2-chips button.more { border-style: dashed; background: transparent; color: var(--v2-mute); }
+body.ui-v2.mode-data:not(.mode-portal) .v2-chips { display: flex; }
+@media (max-width: 1023px) { body.ui-v2 .v2-chips { display: none !important; } }
+
+/* ---- Cabecera de la ficha: resumen y pestañas ---- */
+.v2-sum { display: flex; flex-direction: column; gap: 10px; }
+.v2-sum[hidden] { display: none; }
+.v2-addr { font: 600 18px "Space Grotesk", Inter, sans-serif; color: var(--tx-1); }
+.v2-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.v2-tags span { font: 600 12px Inter, sans-serif; padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--tx-1) 9%, transparent); color: var(--tx-1); }
+.v2-val { padding: 14px 16px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 11%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent); }
+.v2-val[hidden] { display: none; }
+.v2-val .l { display: flex; justify-content: space-between; font: 600 12px Inter, sans-serif; color: var(--tx-mute); }
+.v2-val .n { font: 700 30px "Space Grotesk", Inter, sans-serif; color: var(--tx-1); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.v2-val .r { font: 500 12px Inter, sans-serif; color: var(--tx-mute); margin-top: 4px; }
+.v2-tabs { display: flex; gap: 0; margin: 4px -4px 0; border-bottom: 1px solid color-mix(in srgb, var(--tx-1) 14%, transparent); overflow-x: auto; scrollbar-width: none; position: sticky; top: -8px; z-index: 5; background: var(--bg-card); }
+.v2-tabs::-webkit-scrollbar { display: none; }
+.v2-tabs button { flex: none; height: 44px; padding: 0 8px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--tx-mute); font: 600 13px Inter, sans-serif; cursor: pointer; }
+.v2-tabs button[aria-selected="true"] { color: var(--tx-1); border-bottom-color: var(--accent); font-weight: 700; }
+.v2-tabs button:focus-visible { outline: 2px solid var(--v2-green, #4ADE80); outline-offset: -2px; }
+body.ui-v2 #popupBodyContent [data-v2tab].v2-off { display: none !important; }
+body.ui-v2 #catBasicBlock > .data-extra-heading { display: flex; }
+
+/* Tema claro (día) */
+html[data-theme="light"] body.ui-v2 .v2-rail { background: #F4F7F6; border-right-color: #DCE4E1; }
+html[data-theme="light"] .v2-rail button { color: #4B5D58; }
+html[data-theme="light"] .v2-rail button:hover { background: #E6EEEB; color: #10201A; }
+html[data-theme="light"] .v2-rail button.on { background: #DCF5E5; color: #166534; }
+html[data-theme="light"] .v2-menu { background: #FFFFFF; border-color: #DCE4E1; }
+html[data-theme="light"] .v2-menu button { color: #10201A; }
+html[data-theme="light"] .v2-menu button:hover, html[data-theme="light"] .v2-menu button:focus-visible { background: #EEF3F1; }
+html[data-theme="light"] .v2-chips button { background: rgba(255,255,255,.95); border-color: #CBD6D2; color: #23352F; }
+html[data-theme="light"] .v2-chips button.on { background: #DCF5E5; border-color: #16A34A; color: #14532D; }
+html[data-theme="light"] .v2-chips button.more { background: rgba(255,255,255,.8); color: #4B5D58; }
+html[data-theme="light"] body.ui-v2 .rc-link-green { color: #6D28D9; }
