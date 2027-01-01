@@ -20,3 +20,6 @@ python3 renta_secciones.py work/ine   # renta por sección censal -> data/renta_
 cd ../..
 python3 tools/datos/paginas_municipio.py
 echo "Datos actualizados: $(python3 -c "import json;print(json.load(open('data/precios.json'))['periodo'])")"
+
+# Viviendas de uso turístico de Barcelona (Ajuntament, cada trimestre)
+python3 tools/datos/bcn_hut.py --out data/bcn_hut.json || echo "Aviso: no se pudieron actualizar las viviendas turísticas de Barcelona"

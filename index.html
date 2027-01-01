@@ -3041,7 +3041,7 @@
           <span>Opacidad de las capas</span>
           <input type="range" id="rngLayersOpacity" min="20" max="100" step="5" value="70" />
         </label>
-        <div class="layers-hint">Fuentes: IGN, MITECO/IDEE (SNCZI), CSN (radón), Ministerio de Vivienda (valor tasado y alquiler), Agencia Europea de Medio Ambiente (ruido), FEGA (SIGPAC), Ministerio de Vivienda (SIU, urbanismo) y Diputació de Barcelona (MUC y espacios protegidos de Cataluña).</div>
+        <div class="layers-hint">Fuentes: IGN, MITECO/IDEE (SNCZI), CSN (radón), Ministerio de Vivienda (valor tasado y alquiler), Agencia Europea de Medio Ambiente (ruido), Ajuntament de Barcelona (viviendas turísticas), FEGA (SIGPAC), Ministerio de Vivienda (SIU, urbanismo) y Diputació de Barcelona (MUC y espacios protegidos de Cataluña).</div>
       </div>
     </aside>
 
@@ -3377,7 +3377,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v116"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v117"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -7856,6 +7856,7 @@
         { key: "muc_qual", group: "Urbanismo (provincia de Barcelona)", label: "Calificación del suelo", note: "Zonas y sistemas", color: "#f97316", make: () => new ArcGisExportLayer(DIBA_SITAC, "5", { pane: "thematicPane", maxZoom: 20, attribution: "© Generalitat (MUC) · Diputació de Barcelona" }) },
         { key: "edif_nuevos", group: "Obra nueva y VPO", label: "Edificios nuevos (desde 2015)", note: `Año de construcción del Catastro · ${NEW_BANDS.map((b) => b[2]).join(", ")} · visible al acercarte`, color: "#d946ef", make: () => new AgeLayer(2015) },
         { key: "obra_nueva", group: "Obra nueva y VPO", label: "Obra nueva iniciada por municipio", note: "Viviendas iniciadas en los últimos 3 años · círculo más grande, más obra · Cataluña (Generalitat)", color: "#ea580c", make: () => new ObraNuevaLayer("total") },
+        { key: "hut_bcn", group: "Barcelona ciudad", label: "Viviendas de uso turístico (HUT)", note: "Pisos turísticos con licencia por portal · círculo más grande, más pisos · Ajuntament de Barcelona, actualizado cada trimestre", color: "#0d9488", make: () => new HutLayer() },
         { key: "vpo", group: "Obra nueva y VPO", label: "Vivienda de protección oficial (VPO)", note: "VPO iniciadas en los últimos 3 años por municipio · Cataluña (Generalitat)", color: "#db2777", make: () => new ObraNuevaLayer("vpo") },
         { key: "antiguedad", group: "Edificios", label: "Antigüedad de los edificios", note: `Año de construcción del Catastro · visible al acercarte · ${AGE_BANDS.map((b) => b[2]).join(", ")}`, color: "#ea580c", make: () => new AgeLayer() },
         { key: "sigpac", group: "Campo y relieve", label: "SIGPAC · recintos", note: "Visible al acercarte", color: "#eab308", make: () => wmsOverlay(SIGPAC_WMS, "AU.Sigpac:recinto", { minZoom: 15, attribution: "© FEGA SIGPAC" }) },
@@ -7967,6 +7968,7 @@
             ["Renta y hogares (INE)", ["pob_renta", "pob_hogar", "pob_unipersonal", "pob_alquiler", "pob_noprincipal"]],
             ["Riesgos naturales", ["inund_t10", "inund_t100", "inund_t500", "inund_mar", "radon"]],
             ["Ruido (mapa europeo, cobertura parcial)", ["ruido_road", "ruido_rail", "ruido_air"]],
+            ["Barcelona ciudad", ["hut_bcn"]],
             ["Medio natural", ["natura_es", "natura", "pein", "parcs"]],
             ["Campo y relieve", ["sigpac", "curvas"]],
             ["Límites y datos guardados", ["cpostal", "cacheadas"]]
@@ -8244,6 +8246,22 @@
             html += afRow("Ruido (Lden)", "Por debajo de 55 dB o sin datos en el mapa europeo (en España solo cubre algunas ciudades y grandes ejes)", "na");
           }
         } else html += afRow("Ruido (Lden)", na, "na");
+
+        // Pisos turísticos con licencia (solo Barcelona ciudad)
+        if (lat > 41.31 && lat < 41.47 && lng > 2.05 && lng < 2.23) {
+          const hd = await loadHut();
+          if (hd) {
+            const dm = (a, b) => 111320 * Math.hypot(a[0] - lat, (a[1] - lng) * Math.cos(lat * Math.PI / 180));
+            const near = hd.d.filter((x) => dm(x) <= 250);
+            const aqui = near.filter((x) => dm(x) <= 20).reduce((a, x) => a + x[2], 0);
+            const zona = near.reduce((a, x) => a + x[2], 0);
+            if (near.length || hd.d.some((x) => dm(x) <= 1500)) {
+              const txt = `${aqui ? `${fmtInt(aqui)} en este edificio · ` : "Ninguno en este edificio · "}${fmtInt(zona)} a menos de 250 m (Ajuntament de Barcelona, ${hd.actualizado})`;
+              html += afRow("Pisos turísticos con licencia", esc(txt), aqui ? "yes" : "");
+              summary.rows.push(["Pisos turísticos con licencia", txt]);
+            }
+          }
+        }
 
         {
           // Red Natura 2000 de toda España (EEA) y, en Cataluña, además PEIN y parques
@@ -9366,6 +9384,30 @@
         },
         onRemove(map) { map.removeLayer(this._group); },
         setOpacity(o) { this._opacity = o; this._group?.eachLayer((c) => c.setStyle({ opacity: o, fillOpacity: o * 0.45 })); return this; }
+      });
+      // Viviendas de uso turístico (HUT) con licencia en Barcelona, agrupadas por portal
+      let hutData = null;
+      const loadHut = () => (hutData ||= fetchJsonCached(`${DATA_BASE}bcn_hut.json`, 30000).catch(() => { hutData = null; return null; }));
+      const HutLayer = L.Layer.extend({
+        initialize() { this._opacity = thematicOpacity; this._renderer = L.canvas({ pane: "thematicPane", padding: 0.3 }); },
+        getAttribution() { return "Viviendas de uso turístico © Ajuntament de Barcelona · Open Data BCN (CC BY 4.0)"; },
+        async onAdd(map) {
+          this._group = L.layerGroup().addTo(map);
+          const d = await loadHut();
+          if (!d || !this._map) return;
+          const color = "#0d9488";
+          for (const [lat, lng, n, pl, b, dir] of d.d) {
+            const r = Math.max(3, Math.min(16, 2.5 + Math.sqrt(n) * 2.2));
+            const html = `<strong>${esc(dir)}</strong><br/><b>${esc(fmtInt(n))}</b> ${n === 1 ? "vivienda turística" : "viviendas turísticas"} con licencia · ${esc(fmtInt(pl))} plazas<br/>`
+              + `<span style="opacity:.7">${esc(d.barrios[b] || "")} · Ajuntament de Barcelona, ${esc(d.actualizado)}</span>`;
+            const c = L.circleMarker([lat, lng], { renderer: this._renderer, radius: r, color, weight: 1, opacity: this._opacity, fillColor: color, fillOpacity: this._opacity * 0.5 });
+            if (CAN_HOVER) c.bindTooltip(html, { sticky: true }); else c.bindPopup(html);
+            c.addTo(this._group);
+          }
+          if (!this._told) { this._told = true; showToast(`${fmtInt(d.viviendas)} viviendas turísticas con licencia en Barcelona ciudad`); }
+        },
+        onRemove(map) { map.removeLayer(this._group); },
+        setOpacity(o) { this._opacity = o; this._group?.eachLayer((c) => c.setStyle({ opacity: o, fillOpacity: o * 0.5 })); return this; }
       });
       const RentLayer = L.Layer.extend({
         initialize() {
