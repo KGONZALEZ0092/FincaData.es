@@ -3377,7 +3377,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v114"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v115"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -6378,8 +6378,12 @@
           { href: cat.igraf || `https://www1.sedecatastro.gob.es/Cartografia/mapa.aspx?refcat=${encodeURIComponent(cat.rc14)}`, text: "Cartografía ↗" },
           { href: `https://www1.sedecatastro.gob.es/CYCBienInmueble/OVCConCiud.aspx?del=${encodeURIComponent(cat.del)}&mun=${encodeURIComponent(cat.mun)}&UrbRus=${cat.clase === "RU" ? "R" : "U"}&RefC=${encodeURIComponent(cat.rc14)}`, text: "Consulta descriptiva ↗" }
         ];
+        // Subastas públicas (judiciales, notariales y de la Administración): el Portal de Subastas del BOE
+        // no permite enlazar una búsqueda ya filtrada, así que se abre el buscador con la localidad a mano
+        links.push({ href: "https://subastas.boe.es/subastas_ava.php", text: "Subastas del BOE ↗",
+          title: `Busca si hay subastas públicas de inmuebles en ${titleCase(cat.municipio || "este municipio")}: elige «Inmuebles» y la provincia y localidad en el buscador` });
         document.getElementById("catLinks").innerHTML = links.map((l) =>
-          `<a class="cat-link-pill" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.text)}</a>`
+          `<a class="cat-link-pill" href="${esc(l.href)}" target="_blank" rel="noopener"${l.title ? ` title="${esc(l.title)}"` : ""}>${esc(l.text)}</a>`
         ).join("");
       }
 
