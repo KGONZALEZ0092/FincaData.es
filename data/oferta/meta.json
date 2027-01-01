@@ -1,6 +1,6 @@
 {
  "fuente": "Landerist (landerist.com), anuncios de webs de inmobiliarias. Licencia CC BY 4.0.",
- "fecha": "2026-12-31",
+ "fecha": "2027-01-01",
  "campos": [
   "lat",
   "lng",
@@ -994,7 +994,6 @@
   "Mislata",
   "Quart de Poblet",
   "Arroyo de la Luz",
-  "Venta del Moro",
   "Requena",
   "Loriguilla",
   "Llucmajor",
@@ -2564,6 +2563,7 @@
   "Pesaguero",
   "Espinosa de los Monteros",
   "Leitza",
+  "Legorreta",
   "Pola de Somiedo",
   "Urretxu",
   "Plaza",
@@ -2721,7 +2721,6 @@
   "Miengo",
   "Posada",
   "Santa Cruz de Bezana",
-  "Santoña",
   "As Pontes de García Rodríguez",
   "Argoños",
   "Mugardos",
@@ -2945,6 +2944,7 @@
   "83_-4",
   "83_-5",
   "83_-6",
+  "83_-7",
   "83_-8",
   "83_-9",
   "83_0",
@@ -3025,20 +3025,20 @@
   "87_-16",
   "87_-17"
  ],
- "anuncios": 67285,
- "venta": 57427,
- "alquiler": 9858,
+ "anuncios": 67289,
+ "venta": 57430,
+ "alquiler": 9859,
  "por_tipo": {
-  "home": 54101,
-  "land": 1965,
-  "premise": 5617,
-  "office": 1046,
-  "industrial": 406,
-  "garage": 3347,
-  "building": 475,
-  "storage": 328
+  "home": 54098,
+  "land": 1964,
+  "premise": 5618,
+  "office": 1047,
+  "industrial": 405,
+  "garage": 3353,
+  "building": 478,
+  "storage": 326
  },
- "retirados": 50727,
- "revisados": 185020,
- "duplicados": 3604
+ "retirados": 50736,
+ "revisados": 185155,
+ "duplicados": 3601
 }
