@@ -411,6 +411,16 @@
 
     .brand-word .bw-data { color: #4ade80; } /* como en el logo original: siempre verde */
     html[data-theme="light"] .brand-word .bw-data { color: #15803d; }
+    /* En Anuncios, «Data» y el botón de buscar en lila, el color de esa sección */
+    body:not(.mode-data) .brand-word .bw-data { color: #c084fc; }
+    html[data-theme="light"] body:not(.mode-data) .brand-word .bw-data { color: #7e22ce; }
+    body:not(.mode-data) .btn-primary-search { border-color: #d8b4fe; background: linear-gradient(135deg, #c084fc, #a855f7); color: #1e0736; box-shadow: 0 6px 22px rgba(168, 85, 247, 0.38), 0 0 16px rgba(168, 85, 247, 0.22); }
+    body:not(.mode-data) .btn-primary-search:hover { box-shadow: 0 8px 28px rgba(168, 85, 247, 0.55); }
+    html[data-theme="light"] body:not(.mode-data) .btn-primary-search { background: linear-gradient(135deg, #9333ea, #7e22ce); border-color: #7e22ce; color: #fff; }
+    body:not(.mode-data) .seg-op-btn.active { background: rgba(168, 85, 247, 0.16) !important; border-color: #a855f7 !important; color: var(--tx-purple-l) !important; }
+    /* Botones de la ficha junto a la referencia: cuadrícula de 2×2 del mismo ancho */
+    .rc-actions { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; margin-left: 0 !important; gap: 6px; }
+    .rc-actions > .btn-copy-rc { width: 100%; justify-content: center; min-height: 38px; }
     .brand-tile { border-radius: 22%; filter: drop-shadow(0 0 6px rgba(74, 222, 128, 0.35)); }
     .splash-brand-title .bw-data { color: #4ade80; }
     .brand-gp-icon .gp-stroke {
@@ -3361,7 +3371,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v109"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v110"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";

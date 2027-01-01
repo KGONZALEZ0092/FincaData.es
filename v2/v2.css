@@ -91,3 +91,24 @@ html[data-theme="light"] .v2-chips button { background: rgba(255,255,255,.95); b
 html[data-theme="light"] .v2-chips button.on { background: #DCF5E5; border-color: #16A34A; color: #14532D; }
 html[data-theme="light"] .v2-chips button.more { background: rgba(255,255,255,.8); color: #4B5D58; }
 html[data-theme="light"] body.ui-v2 .rc-link-green { color: #6D28D9; }
+
+/* Panel para elegir las capas rápidas */
+.v2-pick { position: fixed; z-index: 1320; left: calc(var(--v2-rail, 0px) + 16px); bottom: 64px; width: 320px; max-height: min(460px, 60vh); display: flex; flex-direction: column; border-radius: 14px; background: #0F181C; border: 1px solid #22323A; box-shadow: 0 16px 40px rgba(0,0,0,.45); color: #E6EEF0; font: 500 13px Inter, system-ui, sans-serif; }
+.v2-pick[hidden] { display: none; }
+.v2-pick-h { padding: 12px 14px 8px; display: flex; flex-direction: column; gap: 2px; }
+.v2-pick-h span { font-size: 12px; color: #9FB0B7; }
+.v2-pick-l { overflow: auto; padding: 0 8px; display: flex; flex-direction: column; }
+.v2-pick-l label { display: flex; gap: 10px; align-items: center; min-height: 36px; padding: 0 6px; border-radius: 8px; cursor: pointer; }
+.v2-pick-l label:hover { background: #15232A; }
+.v2-pick-l input { accent-color: #4ADE80; width: 16px; height: 16px; }
+.v2-pick-f { display: flex; justify-content: space-between; padding: 10px 14px; border-top: 1px solid #22323A; }
+.v2-pick-f button { height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid #2C3D45; background: transparent; color: #E6EEF0; font: 600 13px Inter, sans-serif; cursor: pointer; }
+.v2-pick-f button.ok { background: #4ADE80; border-color: #4ADE80; color: #06210F; }
+html[data-theme="light"] .v2-pick { background: #fff; border-color: #DCE4E1; color: #10201A; }
+html[data-theme="light"] .v2-pick-h span { color: #4B5D58; }
+html[data-theme="light"] .v2-pick-l label:hover { background: #EEF3F1; }
+html[data-theme="light"] .v2-pick-l input { accent-color: #16A34A; }
+html[data-theme="light"] .v2-pick-f { border-top-color: #DCE4E1; }
+html[data-theme="light"] .v2-pick-f button { border-color: #CBD6D2; color: #10201A; }
+html[data-theme="light"] .v2-pick-f button.ok { background: #16A34A; border-color: #16A34A; color: #fff; }
+@media (max-width: 1023px) { .v2-pick { display: none !important; } }

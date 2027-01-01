@@ -90,28 +90,79 @@
   $("#v2Bell").onclick = () => { closeMenu(); window.VVAvisos?.open?.(); };
   $("#v2Settings").onclick = () => { closeMenu(); click("#btnSettings"); };
 
-  // ---- Capas rápidas ----
-  const QUICK = [["precio", "Precio €/m²"], ["antiguedad", "Antigüedad"], ["inund_t100", "Inundable"], ["cacheadas", "Descargadas"]];
+  // ---- Capas rápidas (personalizables) ----
+  // «catastro» es la capa de parcelas del Catastro (su botón estaba en la barra de arriba); el resto, las del panel de capas.
+  const QKEY = "fincadata_v2_quick_v1";
+  const DEF = ["catastro", "precio", "antiguedad", "inund_t100", "cacheadas"];
+  let quick = (() => { try { const v = JSON.parse(localStorage.getItem(QKEY)); return Array.isArray(v) && v.length ? v : DEF; } catch (_) { return DEF; } })();
+  const catPill = () => document.querySelector('.layer-pill[data-layer="catastro"]');
+  const layerCb = (k) => document.querySelector(`[data-thematic="${k}"]`);
+  const SHORT = { precio: "Precio €/m²", alquiler: "Alquiler €/m²", comps: "Comparables", rentab: "Rentabilidad", antiguedad: "Antigüedad", edif_nuevos: "Edificios nuevos", obra_nueva: "Obra nueva", vpo: "VPO", siu_clases: "Clase de suelo", inund_t10: "Inundable 10 años", inund_t100: "Inundable 100 años", inund_t500: "Inundable 500 años", inund_mar: "Inundable costa", radon: "Radón", ruido_road: "Ruido carreteras", ruido_rail: "Ruido tren", ruido_air: "Ruido aviones", pob_renta: "Renta", pob_edad: "Edad media", cpostal: "Códigos postales", cacheadas: "Descargadas", sigpac: "SIGPAC", curvas: "Curvas de nivel" };
+  const fullLabel = (k) => {
+    if (k === "catastro") return "Catastro (parcelas)";
+    const span = layerCb(k)?.nextElementSibling; if (!span) return k;
+    let t = ""; span.childNodes.forEach((n) => { if (n.nodeType === 3) t += n.textContent; });
+    return t.trim() || k;
+  };
+  const shortLabel = (k) => {
+    if (SHORT[k]) return SHORT[k];
+    if (k === "catastro") return "Catastro";
+    const span = layerCb(k)?.nextElementSibling; if (!span) return k;
+    let t = ""; span.childNodes.forEach((n) => { if (n.nodeType === 3) t += n.textContent; });
+    return t.replace(/\s*\([^)]*\)\s*$/, "").trim() || k;
+  };
+  const isOn = (k) => k === "catastro" ? !!catPill()?.classList.contains("active") : !!layerCb(k)?.checked;
+  const exists = (k) => k === "catastro" ? !!catPill() : !!layerCb(k);
   const chips = document.createElement("div");
   chips.className = "v2-chips"; chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Capas rápidas");
-  chips.innerHTML = QUICK.map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="false">${esc(l)}</button>`).join("") + `<button type="button" class="more">+ Más capas</button>`;
   document.body.appendChild(chips);
-  function syncChips() {
-    $$("[data-k]", chips).forEach((b) => {
-      const cb = document.querySelector(`[data-thematic="${b.dataset.k}"]`);
-      b.hidden = !cb;
-      const on = !!cb?.checked; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
-    });
+  function renderChips() {
+    chips.innerHTML = quick.filter(exists).map((k) => `<button type="button" data-k="${esc(k)}" aria-pressed="false">${esc(shortLabel(k))}</button>`).join("")
+      + `<button type="button" class="more" data-edit title="Elegir qué capas salen aquí">Personalizar</button>`
+      + `<button type="button" class="more" data-all>+ Todas las capas</button>`;
+    syncChips();
   }
+  function syncChips() {
+    chips.querySelectorAll("[data-k]").forEach((b) => { const on = isOn(b.dataset.k); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+  }
+  function toggleLayer(k) {
+    if (k === "catastro") { catPill()?.click(); }
+    else { const cb = layerCb(k); if (!cb) return; cb.checked = !cb.checked; cb.dispatchEvent(new Event("change", { bubbles: true })); }
+    setTimeout(syncChips, 50);
+  }
+  // Panel para elegir las capas rápidas
+  const pick = document.createElement("div");
+  pick.className = "v2-pick"; pick.hidden = true; pick.setAttribute("role", "dialog"); pick.setAttribute("aria-label", "Capas rápidas");
+  document.body.appendChild(pick);
+  function openPick() {
+    const keys = ["catastro", ...Array.from(document.querySelectorAll("[data-thematic]")).map((c) => c.dataset.thematic)];
+    pick.innerHTML = `<div class="v2-pick-h"><strong>Capas rápidas</strong><span>Marca las que quieras tener siempre a mano sobre el mapa</span></div>
+      <div class="v2-pick-l">${keys.map((k) => `<label><input type="checkbox" value="${esc(k)}" ${quick.includes(k) ? "checked" : ""}> ${esc(fullLabel(k))}</label>`).join("")}</div>
+      <div class="v2-pick-f"><button type="button" data-reset>Restablecer</button><button type="button" data-ok class="ok">Hecho</button></div>`;
+    pick.hidden = false;
+    pick.querySelector("input")?.focus();
+  }
+  pick.addEventListener("change", (e) => {
+    if (!e.target.matches("input[type=checkbox]")) return;
+    const k = e.target.value;
+    quick = e.target.checked ? [...quick.filter((x) => x !== k), k] : quick.filter((x) => x !== k);
+    localStorage.setItem(QKEY, JSON.stringify(quick)); renderChips();
+  });
+  pick.addEventListener("click", (e) => {
+    if (e.target.closest("[data-ok]")) { pick.hidden = true; chips.querySelector("[data-edit]")?.focus(); }
+    if (e.target.closest("[data-reset]")) { quick = DEF.slice(); localStorage.setItem(QKEY, JSON.stringify(quick)); renderChips(); openPick(); }
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !pick.hidden) pick.hidden = true; });
+  document.addEventListener("click", (e) => { if (!pick.hidden && !pick.contains(e.target) && !e.target.closest("[data-edit]")) pick.hidden = true; });
   chips.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.classList.contains("more")) { click("#btnLayersPanel"); return; }
-    const cb = document.querySelector(`[data-thematic="${b.dataset.k}"]`); if (!cb) return;
-    cb.checked = !cb.checked; cb.dispatchEvent(new Event("change", { bubbles: true }));
-    setTimeout(syncChips, 50);
+    if (b.hasAttribute("data-all")) { click("#btnLayersPanel"); return; }
+    if (b.hasAttribute("data-edit")) { pick.hidden ? openPick() : (pick.hidden = true); return; }
+    toggleLayer(b.dataset.k);
   });
   document.addEventListener("change", (e) => { if (e.target?.matches?.("[data-thematic]")) syncChips(); });
-  setTimeout(syncChips, 800);
+  document.addEventListener("click", (e) => { if (e.target.closest?.('.layer-pill[data-layer="catastro"]')) setTimeout(syncChips, 50); });
+  setTimeout(renderChips, 800);
 
   // ---- Ficha: resumen y pestañas ----
   const TABS = [["resumen", "Resumen"], ["valor", "Valor"], ["entorno", "Entorno"], ["riesgos", "Riesgos"], ["urbanismo", "Urbanismo"], ["catastro", "Catastro"]];
