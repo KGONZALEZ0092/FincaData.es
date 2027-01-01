@@ -152,13 +152,68 @@
           <div class="av-main"><b>${esc(x.title)}</b>${x.text ? `<div class="av-sub">${esc(x.text)}</div>` : ""}<div class="av-when">${esc(TYPES[x.type].label)}${x.type !== "agenda" ? ` · ${esc(new Date(x.at).toLocaleDateString("es-ES"))}` : ""}</div></div>
           <div class="av-acts">${x.go?.url ? `<a class="pro-btn sm ghost" href="${esc(x.go.url)}" target="_blank" rel="noopener" data-av-ext>Anuncio ↗</a>` : ""}<button type="button" class="pro-btn sm" data-av-go>${x.go?.office ? "Abrir" : "Ver en el mapa"}</button></div>
         </div>`).join("") : `<div class="of-empty">${filter === "unread" ? "No tienes avisos sin leer." : "Sin avisos por ahora. Se comprueban solos cada 15 minutos."}</div>`}</div>
+      <div class="av-dg" id="avDigest"></div>
       <details class="av-cfg"><summary>Qué avisos quiero recibir</summary>
         ${Object.entries(TYPES).map(([k, t]) => `<label class="set-switch"><span>${t.icon} ${esc(t.label)}</span><input type="checkbox" data-avc="${k}" ${c[k] ? "checked" : ""}/></label>`).join("")}
         <label class="set-switch"><span>🔔 Avisar también con notificaciones del sistema (con la web abierta o la app instalada)</span><input type="checkbox" data-avc="sistema" ${c.sistema ? "checked" : ""}/></label>
       </details>`);
+    renderDigest();
+  }
+
+  // ------------------------------------------------------------------ resumen diario por email (Supabase)
+  let digest = null;
+  async function loadDigest() {
+    const sb = V().sb, u = V().user;
+    if (!sb || !u) return null;
+    const { data } = await sb.from("digest_prefs").select("enabled, hour, zone_name, include_new, include_drops, include_buyers, include_agenda, include_market, last_sent_at").eq("user_id", u.id).maybeSingle();
+    return data || { enabled: false, hour: 8, include_new: true, include_drops: true, include_buyers: true, include_agenda: true, include_market: true };
+  }
+  async function saveDigest(patch) {
+    const sb = V().sb, u = V().user, z = LS.get(ZONE, null);
+    if (!sb || !u) return false;
+    digest = { ...digest, ...patch };
+    const row = { user_id: u.id, enabled: !!digest.enabled, hour: digest.hour || 8,
+      include_new: digest.include_new !== false, include_drops: digest.include_drops !== false, include_buyers: digest.include_buyers !== false,
+      include_agenda: digest.include_agenda !== false, include_market: digest.include_market !== false,
+      ...(z ? { zone_lat: z.lat, zone_lng: z.lng, zone_km: z.km || 2, zone_name: String(z.name || "").slice(0, 120) } : {}) };
+    const { error } = await sb.from("digest_prefs").upsert(row, { onConflict: "user_id" });
+    if (error) { V().showToast?.(/relation|does not exist|schema cache/i.test(error.message) ? "Falta preparar la base de datos del resumen diario (supabase/resumen_diario.sql)." : "No se han podido guardar las preferencias del resumen."); return false; }
+    return true;
+  }
+  async function renderDigest() {
+    const el = box?.querySelector("#avDigest");
+    if (!el) return;
+    if (!V().user) { el.innerHTML = icons(`<b>📧 Resumen diario por email</b><p>Inicia sesión para recibir cada mañana un email con lo nuevo de tu zona.</p>`); return; }
+    if (!digest) {
+      digest = await loadDigest().catch(() => null) || { enabled: false, hour: 8 };
+      // Si la zona de captación ha cambiado en este dispositivo, se actualiza también la del resumen
+      if (digest.enabled && LS.get(ZONE, null)) saveDigest({});
+    }
+    const z = LS.get(ZONE, null), live = !!(window.FINCADATA_CONFIG || {}).alertsEnabled;
+    const chk = (k, l) => `<label><input type="checkbox" data-dgi="${k}" ${digest[k] !== false ? "checked" : ""}/> ${l}</label>`;
+    el.innerHTML = icons(`
+      <label class="set-switch"><span><b>📧 Resumen diario por email</b><br><small>Cada mañana: anuncios nuevos y bajadas de precio de tu zona, compradores que encajan, tu agenda y el termómetro de la zona.</small></span><input type="checkbox" data-dg="enabled" ${digest.enabled ? "checked" : ""}/></label>
+      <div class="av-dg-opts" ${digest.enabled ? "" : "hidden"}>
+        <label>Hora de envío <select data-dg="hour">${[7, 8, 9, 10, 11].map((h) => `<option value="${h}" ${+digest.hour === h ? "selected" : ""}>${h}:00</option>`).join("")}</select></label>
+        <div class="av-dg-inc">${chk("include_new", "Anuncios nuevos")}${chk("include_drops", "Bajadas de precio")}${chk("include_buyers", "Compradores")}${chk("include_agenda", "Agenda")}${chk("include_market", "Termómetro")}</div>
+        <p>Zona: ${z ? `${esc(z.name || "la que elegiste en captación")} · ${int((z.km || 2) * 1000)} m a la redonda` : `<b>sin elegir</b>`} <button type="button" class="pro-btn sm ghost" data-av="zone">${z ? "Cambiar zona" : "Elegir zona"}</button></p>
+        <p><button type="button" class="pro-btn sm ghost" data-av="dgtest">Enviarme uno de prueba ahora</button>${digest.last_sent_at ? ` <small>Último enviado: ${esc(new Date(digest.last_sent_at).toLocaleString("es-ES"))}</small>` : ""}</p>
+        ${live ? "" : `<p class="av-dg-warn">Los envíos automáticos se activarán cuando se configure el servidor de correo. Tus preferencias ya quedan guardadas.</p>`}
+      </div>`);
+  }
+  async function digestTest() {
+    const sb = V().sb;
+    const { data: ses } = await sb.auth.getSession();
+    const base = String(window.FINCADATA_CONFIG?.supabaseUrl || "").replace(/\/$/, "");
+    V().showToast?.("Enviando el email de prueba…");
+    try {
+      const r = await fetch(`${base}/functions/v1/daily-digest?test=1`, { method: "POST", headers: { Authorization: `Bearer ${ses?.session?.access_token || ""}`, apikey: window.FINCADATA_CONFIG?.supabaseAnonKey || "" } });
+      V().showToast?.(r.ok ? "Email de prueba enviado. Revisa tu bandeja de entrada (y el spam)." : r.status === 404 ? "El envío de emails aún no está activado en el servidor." : `No se ha podido enviar: ${(await r.text()).slice(0, 120)}`);
+    } catch (_) { V().showToast?.("El envío de emails aún no está activado en el servidor."); }
   }
 
   async function openPanel() {
+    digest = null;
     const ui = UI();
     if (!ui) return;
     box = ui.openModal(icons(`${ui.head("🔔 Avisos", "Captación, parcelas que sigues, compradores y agenda")}
@@ -176,6 +231,7 @@
     const a = t.closest("[data-av]")?.dataset.av;
     if (a === "refresh") { refresh({ notifySystem: false }); V().showToast?.("Comprobando avisos…"); return; }
     if (a === "readall") { markRead(items.map((x) => x.id)); render(); return; }
+    if (a === "dgtest") { saveDigest({}).then((ok) => ok && digestTest()); return; }
     if (a === "zone") { UI()?.closeModal?.(); window.VVCaptacion?.open?.(); return; }
     const row = t.closest("[data-avid]");
     if (!row) return;
@@ -195,6 +251,12 @@
   }
 
   function onChange(e) {
+    const dg = e.target?.dataset?.dg, dgi = e.target?.dataset?.dgi;
+    if (dg || dgi) {
+      const patch = dg === "enabled" ? { enabled: e.target.checked } : dg === "hour" ? { hour: +e.target.value } : { [dgi]: e.target.checked };
+      saveDigest(patch).then((ok) => { if (ok) { renderDigest(); if (dg === "enabled") V().showToast?.(e.target.checked ? "Resumen diario activado" : "Resumen diario desactivado"); } });
+      return;
+    }
     const k = e.target?.dataset?.avc;
     if (!k) return;
     const c = cfg();
@@ -211,6 +273,15 @@
     const st = document.createElement("style");
     st.textContent = `
       .bell-btn { position: relative; }
+      .av-dg { border: 1px solid rgba(148,163,184,.3); border-radius: 12px; padding: 10px 12px; margin: 10px 0; display: flex; flex-direction: column; gap: 6px; }
+      .av-dg p { margin: 0; font-size: .82rem; color: var(--tx-2); }
+      .av-dg small { color: var(--tx-mute); font-size: .76rem; }
+      .av-dg-opts { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+      .av-dg-opts[hidden] { display: none; }
+      .av-dg-opts select { min-height: 32px; border-radius: 8px; margin-left: 6px; background: var(--bg-card); color: var(--tx-1); border: 1px solid rgba(148,163,184,.35); font: inherit; }
+      .av-dg-inc { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .82rem; color: var(--tx-2); }
+      .av-dg-inc input { accent-color: var(--accent); }
+      .av-dg-warn { color: #f59e0b !important; }
       .bell-count { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #ef4444; color: #fff;
         font: 800 10.5px/18px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px rgba(var(--s0-rgb, 15,23,42), 1); pointer-events: none; }
       .bell-count[hidden] { display: none; }

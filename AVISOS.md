@@ -67,3 +67,39 @@ En `config.js` pon `alertsEnabled: true`. Así desaparece la nota que dice que l
 ## Avisos de bajada de precio
 
 Cualquier usuario con sesión puede pulsar «🔔 Avisarme si baja» en un anuncio. La misma función `buyer-alerts` comprueba cada día los anuncios seguidos (tabla `price_watches`) y envía un email con los que han bajado. El enlace de baja del email (`baja.html?w=…`) deja de seguir ese anuncio. Vuelve a ejecutar `supabase/schema_pro.sql` y a publicar la función para activarlo. Sin sesión, el aviso aparece en la propia web al volver a entrar.
+
+## Resumen diario por email para agentes
+
+Cada agente puede activar en **Avisos → 📧 Resumen diario por email** un email por la mañana con:
+
+- los anuncios nuevos de su zona de captación (webs de inmobiliarias, Landerist);
+- las bajadas de precio de la zona que aún no se le han enviado;
+- los anuncios nuevos que encajan con sus compradores;
+- su agenda del día;
+- el termómetro de la zona (oferta, nuevos de la semana, días publicados y precio pedido).
+
+Elige la hora (de 7:00 a 11:00) y qué apartados quiere. Si un día no hay nada nuevo, no se envía. El botón «Enviarme uno de prueba ahora» se lo manda al momento.
+
+Para activarlo (usa los mismos secretos que `buyer-alerts`):
+
+1. En **SQL Editor** ejecuta `supabase/resumen_diario.sql`.
+2. Publica la función:
+
+   ```bash
+   supabase functions deploy daily-digest --no-verify-jwt
+   ```
+
+3. Prográmala **cada hora** (ella decide a quién le toca según la hora de Madrid):
+
+   ```sql
+   select cron.schedule('resumen-diario', '5 * * * *', $$
+     select net.http_post(
+       url := 'https://fcgxrvohfaofrzvqtsbc.supabase.co/functions/v1/daily-digest',
+       headers := '{"Content-Type": "application/json", "x-cron-secret": "una-contraseña-larga-inventada"}'::jsonb
+     );
+   $$);
+   ```
+
+4. Con `alertsEnabled: true` en `config.js` desaparece el aviso de que los envíos aún no están activos.
+
+El enlace «Darme de baja» del email (`baja.html?d=…`) desactiva el resumen al momento.

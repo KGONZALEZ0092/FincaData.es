@@ -2962,6 +2962,7 @@
         <button type="button" class="btn-mini-pill mb-ico" id="btnOpen3dMobile" data-open-3d aria-label="Vista 3D" title="Vista 3D">🧊</button>
         <button type="button" class="btn-mini-pill mb-ico" id="btnZoneReportMobile" data-zone-report aria-label="Informe de zona" title="Informe de zona">📊</button>
         <button type="button" class="btn-mini-pill mb-ico" id="btnNovedadesMobile" data-novedades aria-label="Anuncios nuevos" title="Anuncios nuevos">🆕</button>
+        <button type="button" class="btn-mini-pill mb-ico" id="btnTermometroMobile" data-termometro aria-label="Termómetro del mercado" title="Termómetro del mercado">🌡</button>
         <button type="button" class="btn-mini-pill mb-ico" id="btnToggleRulerMobile" aria-label="Medir" title="Medir">📏</button>
         <button type="button" class="btn-mini-pill mb-ico" id="btnRouteMobile" data-route aria-label="Ruta" title="Ruta">🧭</button>
         <button type="button" class="btn-mini-pill mb-ico" id="btnShowPopupMobile" style="display:none;" aria-label="Mostrar ficha" title="Mostrar ficha">📋</button>
@@ -2989,6 +2990,7 @@
           <button type="button" class="btn-mini-pill" id="btnProspect">🎯 Prospección</button>
           <button type="button" class="btn-mini-pill" id="btnZoneReportDesktop" data-zone-report>📊 Informe de zona</button>
           <button type="button" class="btn-mini-pill" id="btnNovedadesDesktop" data-novedades>🆕 Anuncios nuevos</button>
+          <button type="button" class="btn-mini-pill" id="btnTermometroDesktop" data-termometro>🌡 Termómetro</button>
           <button type="button" class="btn-mini-pill" id="btnOpen3dDesktop" data-open-3d>🧊 Vista 3D</button>
           <button type="button" class="btn-mini-pill" id="btnOrtoDesktop" data-orto>⏳ Fotos antiguas</button>
           <button type="button" class="btn-mini-pill" id="btnToggleRulerDesktop">📏 Medir</button>
@@ -3375,7 +3377,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v113"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v114"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -10462,6 +10464,7 @@
   <script src="./rutas.js"></script>
   <script src="./avisos.js"></script>
   <script src="./novedades.js"></script>
+  <script src="./termometro.js"></script>
   <script>
     // Nueva interfaz en prueba: solo en fincadata.es/v2 (v2.html es una copia de esta página)
     if (/\/v2(\.html)?\/?$/.test(location.pathname)) {

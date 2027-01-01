@@ -71,6 +71,7 @@
     { label: "Prospección por filtros", sel: "#btnProspect" },
     { label: "Mi panel de captación", fn: () => window.VVCaptacion?.openPanel?.() },
     { label: "Anuncios nuevos", fn: () => window.VVNovedades?.open?.() },
+    { label: "Termómetro del mercado", fn: () => window.VVTermometro?.open?.() },
     { label: "Informe de zona", sel: "#btnZoneReportDesktop" },
   ]);
   $("#v2Reports").onclick = (e) => openMenu(e.currentTarget, [

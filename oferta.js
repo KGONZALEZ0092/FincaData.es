@@ -112,14 +112,14 @@
     await Promise.all(keys.map(loadCell));
     return fresh;
   }
-  function inBounds(s, w, n, e, { op = "comprar", kind = "all" } = {}) {
+  function inBounds(s, w, n, e, { op = "comprar", kind = "all", retired = false } = {}) {
     if (!meta || n - s > 1.2 || e - w > 1.6) return null;
     const out = [], cl = (s + n) / 2, cg = (w + e) / 2;
     for (let a = Math.floor(s * 2); a <= Math.floor(n * 2); a++) for (let b = Math.floor(w * 2); b <= Math.floor(e * 2); b++) {
       const rows = cells.get(`${a}_${b}`);
       if (!Array.isArray(rows)) continue;
       for (const r of rows) {
-        if (r.until || (r.op ? "alquilar" : "comprar") !== op) continue;
+        if ((r.until && !retired) || (r.op ? "alquilar" : "comprar") !== op) continue;
         if (kind !== "all" && kindOf(r) !== kind) continue;
         if (r.lat < s || r.lat > n || r.lng < w || r.lng > e) continue;
         if (r.approx && r.t == null && meta.municipios) continue;
