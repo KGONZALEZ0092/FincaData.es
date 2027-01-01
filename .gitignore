@@ -3,3 +3,9 @@ node_modules
 .dev.vars
 tools/datos/work
 tools/datos/__pycache__
+
+# Claves del motor
+motor/.env
+motor/**/__pycache__/
+motor/.pytest_cache/
+motor/.ruff_cache/

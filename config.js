@@ -34,6 +34,11 @@ window.FINCADATA_CONFIG = {
   // Ponlo a true cuando hayas publicado la función buyer-alerts y su programación.
   alertsEnabled: false,
 
+  // ---- Motor de anuncios (carpeta motor/ del repositorio) ----
+  // Dirección de su API cuando esté desplegada (por ejemplo "https://api.fincadata.es"). Vacío: la tarjeta
+  // de captación usa solo los anuncios de Landerist que ya tiene la web, sin particulares ni teléfonos.
+  motorApiUrl: "",
+
   // Email al que llegan los comentarios si la tabla feedback de Supabase no está creada
   // (si lo dejas vacío se usa legal.email). Ver supabase/feedback.sql.
   feedbackEmail: "",

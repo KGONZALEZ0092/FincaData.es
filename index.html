@@ -3377,7 +3377,7 @@
   <script>
     (function () {
       const CURRENT_YEAR = new Date().getFullYear() || 2026;
-      const APP_VERSION = "v115"; // se sube junto con la caché del service worker
+      const APP_VERSION = "v116"; // se sube junto con la caché del service worker
       // ---------- Secciones plegables de la ficha (se recuerda cuáles están cerradas) ----------
       (function initFoldSections() {
         const KEY = "fincadata_folded_v1";
@@ -10469,6 +10469,7 @@
   <script src="./avisos.js"></script>
   <script src="./novedades.js"></script>
   <script src="./termometro.js"></script>
+  <script src="./captacion-card.js"></script>
   <script>
     // Nueva interfaz en prueba: solo en fincadata.es/v2 (v2.html es una copia de esta página)
     if (/\/v2(\.html)?\/?$/.test(location.pathname)) {

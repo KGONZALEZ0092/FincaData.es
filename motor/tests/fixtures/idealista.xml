@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ads xmlns="http://example.test/ns">
+  <ad>
+    <propertyCode>ID-9</propertyCode>
+    <operation><type>sale</type><price>299.000</price></operation>
+    <typology>flat</typology>
+    <address><postalCode>08012</postalCode><town>Barcelona</town><latitude>41.4012</latitude><longitude>2.1571</longitude><visibility>full</visibility><floor>4</floor></address>
+    <features><areaConstructed>71</areaConstructed><rooms>2</rooms><bathroomNumber>1</bathroomNumber></features>
+    <descriptions><description><text>Vendo mi piso en Gràcia sin intermediarios.</text></description></descriptions>
+  </ad>
+</ads>

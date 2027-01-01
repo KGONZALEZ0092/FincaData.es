@@ -1,0 +1,17 @@
+# Un servidor pequeño (2 vCPU, 4 GB, ~5 €/mes) basta para el AMB. Las claves van en .env (no se sube al repositorio).
+services:
+  api:
+    build: .
+    env_file: .env
+    restart: unless-stopped
+    ports: ["127.0.0.1:8080:8080"]      # detrás de Caddy/Nginx con HTTPS (api.fincadata.es)
+  monitor:                              # novedades cada 20 minutos
+    build: .
+    env_file: .env
+    restart: unless-stopped
+    command: ["python", "-m", "fincadata_motor.ingesta.monitor"]
+  tareas:                               # feeds XML cada 6 h, quemados cada hora, retención diaria
+    build: .
+    env_file: .env
+    restart: unless-stopped
+    command: ["sh", "-c", "while true; do python -m fincadata_motor.alertas; [ $(date +%H) = 04 ] && python -m fincadata_motor.privacidad.retencion; case $(date +%H) in 00|06|12|18) python -m fincadata_motor.ingesta.xml_feeds;; esac; sleep 3600; done"]

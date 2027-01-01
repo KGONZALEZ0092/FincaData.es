@@ -326,6 +326,7 @@
       ["mercado", "Mercado de la zona (venta y alquiler)", true],
       ["evolucion", "Gráfico de evolución del precio", true],
       ["cee", "Certificado energético", true],
+      ["ite", "Estado del edificio (ITE)", true],
       ["afecciones", "Afecciones y terreno", false],
       ["urbanismo", "Urbanismo", false],
       ["suelo", "Valor del suelo y edificabilidad", false],
@@ -347,6 +348,9 @@
     const BASIC = ["ident", "catastro", "fachada", "valor", "comparables", "notas"];
     // Niveles de detalle del informe según el cliente
     const LEVELS = {
+      // Dossier de captación: 1-2 páginas para entregar al propietario en la primera visita
+      capt: { label: "Dossier de captación", style: "resumen", kind: "captacion",
+        secs: ["ident", "catastro", "fachada", "urbanismo", "ite", "cee", "valor", "mercado", "comparables", "entorno", "captacion"] },
       prop: { label: "Propietario", secs: ["ident", "catastro", "fachada", "satelite", "valor", "comparables", "ventazona", "mercado", "evolucion", "cee", "docs", "notas", "captacion"] },
       comp: { label: "Comprador", secs: ["ident", "resumen", "catastro", "fachada", "satelite", "valor", "mercado", "cee", "afecciones", "nota", "epoca", "seguridad", "poblacion", "escuelas", "negociacion", "entorno", "gastos", "hipoteca", "notas"] },
       tec: { label: "Técnico / inversor", secs: ["ident", "resumen", "catastro", "fachada", "satelite", "valor", "comparables", "mercado", "evolucion", "cee", "afecciones", "urbanismo", "suelo", "ortofotos", "nota", "epoca", "seguridad", "poblacion", "escuelas", "negociacion", "entorno", "rentabilidad", "notas"] }
@@ -595,7 +599,7 @@
       const free = currentPlan() === "free";
       const showBrand = !free && agent.show !== false && (agent.name || agent.agency || agent.logo);
       const brand = showBrand && /^#[0-9a-f]{6}$/i.test(agent.color) ? agent.color : VV_GREEN;
-      const kindTitle = rc.kind === "comprador" ? "Dossier del inmueble" : rc.kind === "alquiler" ? "Informe de alquiler" : "Informe de valoración";
+      const kindTitle = rc.kind === "comprador" ? "Dossier del inmueble" : rc.kind === "alquiler" ? "Informe de alquiler" : rc.kind === "captacion" ? "Dossier de su inmueble" : "Informe de valoración";
       const parts = [];
       parts.push(`<div class="top">
         <div>
@@ -692,6 +696,15 @@
           ? `<div class="cee-lbl-wrap">${window.VVCeeLabel.svg({ cons: rc.ceeCons, consVal: rc.ceeConsVal, emi: rc.ceeEmi, emiVal: rc.ceeEmiVal, source: "Datos del certificado energético aportado", date: rc.ceeDate ? `emitido el ${rc.ceeDate}` : "" })}</div>` : "";
         const reg = extra.cee || `<div class="muted">Consultando…</div>`;
         parts.push(rSec("Certificado energético", own ? own + (/cee-lbl-wrap/.test(reg) ? "" : `<div class="muted" style="font-size:8pt">${reg.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 220)}</div>`) : reg));
+      }
+      if (S.ite) {
+        const it = state.ite;
+        const lvl = it?.level === "warn" ? "⚠️ " : it?.level === "ok" ? "✅ " : "";
+        parts.push(rSec("Estado del edificio", it
+          ? rRow("Inspección técnica (ITE)", `${lvl}${esc(it.text)}`) + (it.hint ? `<div class="muted" style="font-size:8pt">${esc(it.hint)}</div>` : "")
+            + rRow("Año de construcción", cat?.building?.year || state.ant || "—")
+          : `<div class="muted">Sin datos de la inspección para este inmueble.</div>`,
+          "Fuente: año del Catastro y la ordenanza o decreto de inspección que aplica al municipio. Pide al administrador de la finca el informe ITE/IEE vigente."));
       }
       if (S.afecciones) {
         const af = state.afecciones;
@@ -834,7 +847,7 @@
                 <h3>Tipo de informe</h3>
                 <div class="pro-grid2">
                   <label class="pro-field">Para
-                    <select id="rbKind"><option value="venta">Propietario (valoración)</option><option value="comprador">Comprador (dossier)</option><option value="alquiler">Alquiler</option></select></label>
+                    <select id="rbKind"><option value="venta">Propietario (valoración)</option><option value="comprador">Comprador (dossier)</option><option value="alquiler">Alquiler</option><option value="captacion">Propietario (dossier de captación)</option></select></label>
                   <label class="pro-field">Nombre del cliente<input id="rbClient" value="${esc(rc.client)}" placeholder="Opcional" /></label>
                 </div>
                 <div class="rb-quick rb-styles" style="margin-top:8px;"><span>Formato:</span>${Object.entries(REPORT_STYLES).map(([k, l]) => `<button type="button" class="pro-btn sm ${(rc.style || "clasico") === k ? "" : "ghost"}" data-rbstyle="${k}">${esc(l)}</button>`).join("")}</div>
@@ -999,6 +1012,8 @@
       $$("[data-quick]", box).forEach((b) => b.addEventListener("click", () => {
         const q = b.dataset.quick;
         SECTIONS.forEach(([k]) => { rcfg.sections[k] = q === "all" ? true : q === "basic" ? BASIC.includes(k) : LEVELS[q] ? LEVELS[q].secs.includes(k) : false; });
+        if (LEVELS[q]?.kind) { rc.kind = LEVELS[q].kind; $("#rbKind", box).value = rc.kind; }
+        if (LEVELS[q]?.style) $(`[data-rbstyle="${LEVELS[q].style}"]`, box)?.click();
         $$("[data-quick]", box).forEach((x) => x.classList.toggle("ghost", x !== b));
         $$("[data-sec]", box).forEach((c) => { c.checked = rcfg.sections[c.dataset.sec]; });
         persist();

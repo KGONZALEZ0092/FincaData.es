@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root>
+  <kyero><feed_version>3</feed_version></kyero>
+  <property>
+    <id>K-101</id><date>2026-12-30 10:00:00</date><ref>ALE-101</ref>
+    <price>365000</price><currency>EUR</currency><price_freq>sale</price_freq>
+    <type>apartment</type><town>Barcelona</town><province>Barcelona</province>
+    <location><latitude>41.39540</latitude><longitude>2.16180</longitude></location>
+    <beds>3</beds><baths>2</baths><surface_area><built>92</built></surface_area>
+    <desc><es>Piso en finca regia del Eixample, techos altos. Honorarios de agencia no incluidos. Ref. ALE-101</es></desc>
+    <images><image id="1"><url>https://cdn.agencia.test/101/1.jpg</url></image></images>
+  </property>
+  <property>
+    <id>K-102</id><price>1450</price><price_freq>month</price_freq><type>flat</type><town>Badalona</town>
+    <location><latitude>41.45</latitude><longitude>2.247</longitude></location>
+    <beds>2</beds><baths>1</baths><surface_area><built>68</built></surface_area>
+    <desc><es>Alquiler de piso reformado &amp; luminoso</es></desc>
+  </property>
+  <property><price>1</price></property>
+  <property>
+    <id>K-103<!-- XML roto a propósito: se recupera -->
