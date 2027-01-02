@@ -1,6 +1,6 @@
 {
  "fuente": "Landerist (landerist.com), anuncios de webs de inmobiliarias. Licencia CC BY 4.0.",
- "fecha": "2027-01-01",
+ "fecha": "2027-01-02",
  "campos": [
   "lat",
   "lng",
@@ -2749,7 +2749,6 @@
   "Cedeira",
   "Viveiro",
   "Ortigueira",
-  "Xove",
   "O Vicedo",
   "Cariño"
  ],
@@ -3025,20 +3024,20 @@
   "87_-16",
   "87_-17"
  ],
- "anuncios": 67289,
- "venta": 57430,
- "alquiler": 9859,
+ "anuncios": 67300,
+ "venta": 57440,
+ "alquiler": 9860,
  "por_tipo": {
-  "home": 54098,
-  "land": 1964,
+  "home": 54108,
+  "land": 1965,
   "premise": 5618,
-  "office": 1047,
+  "office": 1050,
   "industrial": 405,
-  "garage": 3353,
-  "building": 478,
+  "garage": 3351,
+  "building": 477,
   "storage": 326
  },
- "retirados": 50736,
- "revisados": 185155,
- "duplicados": 3601
+ "retirados": 50757,
+ "revisados": 185259,
+ "duplicados": 3606
 }
