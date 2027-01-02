@@ -275,3 +275,153 @@
   let lastRc = "";
   setInterval(() => { const rc = txt("#pubRc"); if (rc && rc !== lastRc) { lastRc = rc; if (tabsEl) select("resumen"); } }, 700);
 })();
+
+// =====================================================================
+// Móvil (hasta 768 px): buscador arriba, capas rápidas y herramientas abajo, ficha como panel arrastrable
+// =====================================================================
+(function () {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const click = (sel) => { const b = $(sel); if (b) b.click(); return !!b; };
+  const mq = window.matchMedia("(max-width: 768px)");
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ico = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/>',
+    layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    doc: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+  };
+
+  // ---- Buscador y campana ----
+  const top = document.createElement("form");
+  top.className = "v2m-top"; top.setAttribute("role", "search");
+  top.innerHTML = `<label class="v2m-search">${ico(IC.search)}<input type="search" enterkeyhint="search" autocomplete="off" placeholder="Dirección o ref. catastral" aria-label="Buscar dirección, referencia catastral o coordenadas"></label>
+    <button type="button" class="v2m-bell" aria-label="Avisos">${ico(IC.bell)}<span class="v2m-badge" data-bell-count hidden></span></button>`;
+  document.body.appendChild(top);
+  const inp = top.querySelector("input");
+  top.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = inp.value.trim(); if (!q) return;
+    const real = $("#inpDataSearch"); if (!real) return;
+    real.value = q; real.dispatchEvent(new Event("input", { bubbles: true }));
+    click("#btnDataSearch"); inp.blur();
+  });
+  top.querySelector(".v2m-bell").addEventListener("click", () => window.VVAvisos?.open?.());
+
+  // ---- Herramientas: panel con botones grandes ----
+  const TOOLS = [
+    ["🏠", "Mi panel", () => window.VVCaptacion?.openPanel?.()],
+    ["🎯", "Prospección", () => click("#btnProspect")],
+    ["🆕", "Anuncios nuevos", () => window.VVNovedades?.open?.() ?? click("#btnNovedadesMobile")],
+    ["🌡", "Termómetro", () => click("#btnTermometroMobile")],
+    ["📊", "Informe de zona", () => click("#btnZoneReportMobile")],
+    ["🧊", "Vista 3D", () => click("#btnOpen3dMobile")],
+    ["💶", "Valoración", () => click("#btnDataMobileValor")],
+    ["⚖️", "Comparador", () => click("#btnOpenCompareMobile")],
+    ["📏", "Medir", () => click("#btnToggleRulerMobile")],
+    ["🧭", "Ruta de A a B", () => click("#btnRouteMobile")],
+    ["⏳", "Fotos antiguas", () => click("#btnOrtoDesktop")],
+    ["🧮", "Calculadoras", () => click("#btnProCalc") || window.VVPro?.openCalculators?.()],
+  ];
+  const sheet = document.createElement("div");
+  sheet.className = "v2m-sheet"; sheet.hidden = true; sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", "Herramientas");
+  sheet.innerHTML = `<div class="v2m-sheet-h"><strong>Herramientas</strong><button type="button" data-close aria-label="Cerrar">✕</button></div>
+    <div class="v2m-grid">${TOOLS.map(([e, l], i) => `<button type="button" data-t="${i}"><span class="e">${e}</span><span>${esc(l)}</span></button>`).join("")}</div>`;
+  const veil = document.createElement("div"); veil.className = "v2m-veil"; veil.hidden = true;
+  document.body.append(veil, sheet);
+  const closeSheet = () => { sheet.hidden = true; veil.hidden = true; };
+  const openSheet = () => { sheet.hidden = false; veil.hidden = false; try { window.VVIcons?.apply?.(sheet); } catch (_) {} sheet.querySelector("[data-t]")?.focus(); };
+  sheet.addEventListener("click", (e) => {
+    if (e.target.closest("[data-close]")) { closeSheet(); return; }
+    const b = e.target.closest("[data-t]"); if (!b) return;
+    closeSheet(); TOOLS[+b.dataset.t][2]();
+  });
+  veil.addEventListener("click", closeSheet);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !sheet.hidden) closeSheet(); });
+
+  // ---- Botones fijos delante de las capas rápidas ----
+  function addLead() {
+    const chips = $(".v2-chips"); if (!chips) return false;
+    if (!chips.querySelector(".v2m-lead")) {
+      const lead = document.createElement("span"); lead.className = "v2m-lead";
+      lead.innerHTML = `<button type="button" data-m="tools" class="lead">${ico(IC.grid)}Herramientas</button>
+        <button type="button" data-m="layers" class="lead">${ico(IC.layers)}Capas</button>
+        <button type="button" data-m="ficha" class="lead" hidden>${ico(IC.doc)}Ver ficha</button>`;
+      chips.prepend(lead);
+      lead.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-m]"); if (!b) return;
+        e.stopPropagation();
+        if (b.dataset.m === "tools") openSheet();
+        if (b.dataset.m === "layers") click("#btnLayersPanel");
+        if (b.dataset.m === "ficha") click("#btnShowPopupMobile");
+      });
+    }
+    return true;
+  }
+  // Las capas rápidas se vuelven a pintar al personalizarlas: se vuelven a poner los botones fijos
+  new MutationObserver(() => { const c = $(".v2-chips"); if (c && !c.querySelector(".v2m-lead")) addLead(); }).observe(document.body, { childList: true, subtree: false });
+  const waitChips = setInterval(() => { if (addLead()) { clearInterval(waitChips); new MutationObserver(() => { const c = $(".v2-chips"); if (c && !c.querySelector(".v2m-lead")) addLead(); }).observe($(".v2-chips"), { childList: true }); } }, 400);
+  // «Ver ficha» cuando hay una ficha cerrada que se puede volver a abrir
+  setInterval(() => {
+    const b = $('.v2m-lead [data-m="ficha"]'), box = $("#leftPublicBox");
+    if (b && box) b.hidden = !(box.classList.contains("hidden-popup") && window.VV?.state?.catastro);
+  }, 800);
+
+  // ---- Ficha: panel inferior arrastrable (resumen, media pantalla, completa) ----
+  const box = $("#leftPublicBox");
+  if (box) {
+    const grab = document.createElement("div");
+    grab.className = "v2m-grab"; grab.setAttribute("role", "button"); grab.tabIndex = 0;
+    grab.setAttribute("aria-label", "Cambiar el tamaño de la ficha");
+    grab.innerHTML = "<span></span>";
+    box.prepend(grab);
+    const STATES = ["peek", "half", "full"];
+    let st = "half";
+    const setState = (s) => {
+      st = s; box.style.height = "";
+      document.body.classList.toggle("v2m-peek", s === "peek");
+      document.body.classList.toggle("v2m-full", s === "full");
+      grab.setAttribute("aria-label", s === "full" ? "Reducir la ficha" : "Ampliar la ficha");
+    };
+    let y0 = null, h0 = 0, moved = false;
+    const startDrag = (e) => {
+      if (!mq.matches) return;
+      y0 = e.clientY; h0 = box.getBoundingClientRect().height; moved = false;
+      box.classList.add("v2m-drag");
+      // Mientras se arrastra manda la altura del dedo, no la del estado
+      box.style.height = h0 + "px";
+      document.body.classList.remove("v2m-peek", "v2m-full");
+      e.target.setPointerCapture?.(e.pointerId);
+    };
+    const onMove = (e) => {
+      if (y0 == null) return;
+      const dy = y0 - e.clientY;
+      if (Math.abs(dy) > 6) moved = true;
+      if (moved) box.style.height = Math.max(120, Math.min(innerHeight - 90, h0 + dy)) + "px";
+    };
+    const endDrag = () => {
+      if (y0 == null) return;
+      box.classList.remove("v2m-drag");
+      const h = box.getBoundingClientRect().height, H = innerHeight;
+      y0 = null;
+      if (!moved) { setState(STATES[(STATES.indexOf(st) + 1) % 3]); return; }
+      setState(h < H * 0.34 ? "peek" : h > H * 0.68 ? "full" : "half");
+    };
+    grab.addEventListener("pointerdown", startDrag);
+    grab.addEventListener("pointermove", onMove);
+    grab.addEventListener("pointerup", endDrag);
+    grab.addEventListener("pointercancel", endDrag);
+    grab.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setState(STATES[(STATES.indexOf(st) + 1) % 3]); }
+      if (e.key === "ArrowUp") setState(st === "peek" ? "half" : "full");
+      if (e.key === "ArrowDown") setState(st === "full" ? "half" : "peek");
+    });
+    // Al abrir otra parcela, la ficha vuelve a media pantalla (si estaba en resumen)
+    let lastRc = "";
+    setInterval(() => { const rc = ($("#pubRc")?.textContent || "").trim(); if (rc && rc !== lastRc) { lastRc = rc; if (st === "peek") setState("half"); } }, 700);
+    // En pantalla completa del botón de la ficha manda ese modo
+    mq.addEventListener?.("change", () => setState("half"));
+  }
+})();
